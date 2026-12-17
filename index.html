@@ -22,14 +22,17 @@ header{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justif
 header::-webkit-scrollbar{display:none}
 header>*{flex:none}
 header button{padding:4px 7px;font-size:12px;border-radius:8px;white-space:nowrap}
+@media(max-width:1440px){header{gap:3px;padding:5px 6px}header button{padding:4px 5px;font-size:11.5px}h1{font-size:15px}}
 h1{font-size:16px;margin:0 2px 0 0;color:var(--sky);white-space:nowrap} body.dark h1{color:#9fd0ff}
 button{font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer}
 button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
 button.active{background:var(--yellow);color:#222;border-color:#d9b400;font-weight:700}
 button:disabled{opacity:.45;cursor:default}
 main{padding:6px 10px 30px;max-width:1600px;margin:0 auto}
-.legend{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px 9px;font-size:12px;margin-bottom:5px}
-.sw{display:inline-block;width:26px;height:12px;border-radius:6px;vertical-align:-1px;margin-right:5px;border:1px solid rgba(0,0,0,.18)}
+.legend{display:flex;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;gap:3px 10px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px 9px;font-size:11.5px;margin-bottom:5px}
+.legend::-webkit-scrollbar{display:none}
+.legend>*{flex:none}
+.sw{display:inline-block;width:20px;height:11px;border-radius:6px;vertical-align:-1px;margin-right:4px;border:1px solid rgba(0,0,0,.18)}
 .sw.green{background:var(--green)} .sw.gray{background:var(--gray)}
 .sw.fly{background:linear-gradient(105deg,color-mix(in srgb,var(--fly) 58%,var(--green)) 0 44%,rgba(255,255,255,.30) 49.5% 50.5%,color-mix(in srgb,var(--fly) 16%,var(--green)) 56%,var(--green) 74% 100%)}
 .sw.arrived{background:linear-gradient(105deg,var(--gray) 0 44%,rgba(255,255,255,.30) 49.5% 50.5%,var(--green) 56% 100%)}
@@ -101,10 +104,12 @@ body.dark .axis .dateseg{background:#2a2f36} body.dark .axis .dateseg.sat{backgr
 .connect-ghost{position:absolute;z-index:3;border:2px dashed var(--tow);border-radius:8px;background:color-mix(in srgb,var(--tow) 14%,transparent);pointer-events:none}
 .connect-chip{position:absolute;z-index:10;transform:translateY(-100%);background:var(--tow);color:#fff;font-size:11px;font-weight:800;line-height:1.5;padding:1px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px rgba(23,35,59,.25)}
 svg.connect-line{position:absolute;left:0;top:0;pointer-events:none;z-index:4;overflow:visible}
-.bar .dep{position:absolute;right:2px;top:-16px;font-weight:800;font-size:14px;background:transparent;white-space:nowrap}
-.bar .arr{position:absolute;left:2px;top:-16px;font-weight:700;font-size:13px;background:transparent;white-space:nowrap}
-.bar .reg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:transparent;pointer-events:none}
-.bar .tm{position:absolute;top:23px;font-size:11px;color:var(--muted);white-space:nowrap}
+.bar .dep{position:absolute;right:2px;top:-15px;font-weight:800;font-size:13px;line-height:1.15;background:transparent;white-space:nowrap}
+.bar .arr{position:absolute;left:2px;top:-15px;font-weight:700;font-size:13px;line-height:1.15;background:transparent;white-space:nowrap}
+.bar .reg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:transparent;pointer-events:none;white-space:nowrap}
+.bar .tm{position:absolute;top:23px;font-size:10.5px;line-height:1.15;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* ラベル背景は付けない（既存仕様）。ハッチ・グリッド上でも読めるよう細い縁取りだけ */
+.bar .arr,.bar .dep,.bar .tm,.bar .towlabel{text-shadow:0 1px 0 var(--panel),1px 0 0 var(--panel),-1px 0 0 var(--panel),0 -1px 0 var(--panel)}
 .bar .tm.l{left:0}.bar .tm.r{right:0}
 .bar .delayseg{position:absolute;top:0;bottom:0;background:var(--red);border-radius:0 6px 6px 0;opacity:.85;pointer-events:none} /* DLA超過分は定刻出発の右へ伸ばす */
 .bar .overlapseg{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(229,72,77,.8) 0 3px,transparent 3px 7px);z-index:2}
@@ -231,13 +236,17 @@ body.dark #swapbar{background:#3a1d24;color:#ffd7d9}
   .axis .half{display:none}
 }
 
-.bar.narrow .arr,.bar.narrow .dep{font-size:11px;top:-14px}
-/* ラベル衝突回避（スマホ）: 低優先ラベルは縮小→省略。省略分はタップ詳細で確認可 */
+.bar.narrow .arr,.bar.narrow .dep{font-size:12px;top:-14px}
+/* ラベル衝突回避（全幅）: 低優先ラベルは縮小→省略。省略分はタップ詳細で確認可 */
 .lbl-small{font-size:9px!important}
 .lbl-hidden{display:none!important}
 .bar .arr,.bar .dep{z-index:5}
-.bar.narrow .tm{font-size:9px}
-.bar.narrow .reg{font-size:11px}
+.bar.narrow .tm{font-size:10px}
+.bar.narrow .reg{font-size:12px}
+.bar.narrow .apu{font-size:10px}
+/* 狭いバーでは便名と同位置のトーイング元/先ラベル（#35B⇢等）を出さない。
+   トーイングは青点線＋トーイング一覧で分かる。便名の重なりを最優先で防ぐ */
+.bar.narrow .towlabel.tl,.bar.narrow .towlabel.tr{display:none}
 @media (max-width:700px){
  header{flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;gap:5px;scrollbar-width:none}
  header::-webkit-scrollbar{display:none}
@@ -1715,22 +1724,22 @@ function enableNowDrag(handle,line){
     const h=document.querySelector(".nowhandle");if(h)h.focus();
   });
 }
-/* ===== ラベル衝突回避（スマホ幅のみ） =====
-   優先度: 便名(1) ＞ 到着/出発時刻・時間軸(2) ＞ ETA差分/ADS-Bタグ(3) ＞ REG/APU/トーイング先/GDT等(4)。
-   重なる場合は 横ずらし → 上下段ずらし → 低優先を縮小 → 省略（タップ詳細では見える）。
-   便名は省略せず、ずらし幅を広げて絶対に重ねない。現在時刻▼は障害物として先に置く。 */
+/* ===== ラベル衝突回避（全幅。モニター/PCでも効かせる） =====
+   優先度: 便名(1) ＞ 到着/出発時刻・時間軸(2) ＞ ETA差分/ADS-Bタグ(3) ＞ トーイング先等(4)。
+   便名は横ずらし→上下段ずらしで省略せず重ねない。時刻は横ずらし→縮小→省略。
+   トーイング元/先ラベルは浮かせず、重なれば省略（青点線＋一覧で分かる）。
+   REG・夜間ラベルはバー内固定（ずらすと逆に崩れるため対象外）。現在時刻▼は障害物として先に置く。 */
 function deconflictLabels(){
-  if(window.innerWidth>1024)return; // PCは不変
   const chart=$("chart");if(!chart)return;
   // 再判定時は前回のずらし/縮小/省略をリセットしてから測る
   chart.querySelectorAll(".lbl-small,.lbl-hidden").forEach(el=>el.classList.remove("lbl-small","lbl-hidden"));
   chart.querySelectorAll(".bar .arr,.bar .dep,.bar .tm,.bar .adsbtag,.bar .reg,.bar .towlabel,.bar .nightlabel,.axis .hour,.schedghost .schedtm").forEach(el=>{el.style.translate=""});
   const cr=chart.getBoundingClientRect();
   const items=[];
-  const add=(sel,prio,dir)=>chart.querySelectorAll(sel).forEach(el=>{
+  const add=(sel,prio,dir,mode)=>chart.querySelectorAll(sel).forEach(el=>{
     const r=el.getBoundingClientRect();
     if(r.width<2||r.height<2)return;
-    items.push({el,prio,dir:dir||0,x:r.left-cr.left,y:r.top-cr.top,w:r.width,h:r.height});
+    items.push({el,prio,dir:dir||0,mode:mode||"",x:r.left-cr.left,y:r.top-cr.top,w:r.width,h:r.height});
   });
   // 現在時刻▼を最優先の障害物として先に配置
   const placed=[];
@@ -1738,21 +1747,27 @@ function deconflictLabels(){
   if(nh){const r=nh.getBoundingClientRect();
     placed.push({x:r.left-cr.left+8,y:r.top-cr.top,w:Math.max(10,r.width-16),h:Math.min(20,r.height)});}
   add(".bar .arr",1,-1); add(".bar .dep",1,1);
-  add(".bar .tm:not(.eta-late):not(.eta-early)",2,0);
-  add(".axis .hour",2,0);
-  add(".bar .tm.eta-late,.bar .tm.eta-early",3,0);
-  add(".bar .adsbtag",3,0);
-  add(".schedghost .schedtm",3,-1);
-  add(".bar .reg",4,0);
-  add(".bar .towlabel",4,0);
-  add(".bar .nightlabel",4,0);
+  add(".bar .tm:not(.eta-late):not(.eta-early)",2,0,"h"); // 時刻は横ずらしのみ（上下に浮かせない）
+  add(".axis .hour",2,0,"fixed"); // 時間軸は動かさず、重なれば省略側が引く
+  add(".bar .tm.eta-late,.bar .tm.eta-early",3,0,"h");
+  add(".bar .adsbtag",3,0,"h");
+  add(".schedghost .schedtm",3,-1,"h");
+  add(".bar .towlabel",4,0,"hide"); // 重なれば省略（浮かせない）
+  // REG・夜間ラベルはバー内固定のため対象外。夜間ラベルだけ障害物として先に置く
+  // （REGはバー全幅の矩形になるため障害物にすると中抜きラベル等を潰してしまう）
+  chart.querySelectorAll(".bar .nightlabel").forEach(el=>{
+    const r=el.getBoundingClientRect();
+    if(r.width>=2&&r.height>=2)placed.push({x:r.left-cr.left,y:r.top-cr.top,w:r.width,h:r.height});
+  });
   // tm.l/tm.r のずらし方向
   items.forEach(it=>{if(it.el.classList.contains("l"))it.dir=-1;if(it.el.classList.contains("r"))it.dir=1;});
   items.sort((a,b)=>a.prio-b.prio||a.y-b.y||a.x-b.x);
   const hit=(x,y,w,h)=>placed.some(q=>x<q.x+q.w+2&&x+w+2>q.x&&y<q.y+q.h+1&&y+h+1>q.y);
   const cands=it=>{
     const d=it.dir||1,list=[[0,0]];
+    if(it.mode==="fixed"||it.mode==="hide")return list; // 動かさない／重なれば省略
     [8,16,26,38].forEach(v=>{list.push([d*v,0],[-d*v,0])});
+    if(it.mode==="h")return list; // 時刻・タグは横ずらしのみ
     [-12,12,-22,22].forEach(dy=>{list.push([0,dy],[d*14,dy],[-d*14,dy],[d*28,dy],[-d*28,dy])});
     if(it.prio===1){ // 便名はさらに広く探す
       [52,70,92].forEach(v=>{list.push([d*v,0],[-d*v,0],[d*v,-12],[-d*v,-12],[d*v,12],[-d*v,12])});
@@ -1761,6 +1776,7 @@ function deconflictLabels(){
     return list;
   };
   items.forEach(it=>{
+    if(it.mode==="fixed"){placed.push({x:it.x,y:it.y,w:it.w,h:it.h});return;} // 時間軸は省略しない
     let done=false;
     for(const[dx,dy]of cands(it)){
       if(!hit(it.x+dx,it.y+dy,it.w,it.h)){
@@ -2575,9 +2591,10 @@ if(lsGet("hnd-spot-theme")==="dark"){document.body.classList.add("dark");$("btnT
 function fitZoom(){
   const w=$("chartWrap").clientWidth||1200;
   const land=window.matchMedia("(orientation:landscape) and (max-height:500px)").matches;
-  // 横向きスマホ: 画面幅いっぱいに広げ、時間軸スケールも横幅に応じて拡大（844px幅で約1.06px/分・約12時間表示）。
-  // 縦向き・PCは従来通り。圧縮して全時間帯を詰め込むことはしない。
-  pxPerMin=land?Math.max(.9,(w-80)/720):Math.max(.78,(w-80)/(20*60));
+  // 初期表示は約11〜12時間分（圧縮して20時間を詰め込まない。横スクロール前提）。
+  // 1024px→約1.40 / 1280px→約1.79 / 1440px→約1.95 px/分で、短いバーでも便名・時刻が重ならない。
+  // 縦向きスマホは従来通り。全体を俯瞰したい時はズームアウト（−）で。
+  pxPerMin=(land||w>=900)?Math.min(1.95,Math.max(1.35,(w-80)/660)):Math.max(.78,(w-80)/(20*60));
 }
 if("scrollRestoration" in history)history.scrollRestoration="manual";
 $("btnAdsb").onclick=()=>setAdsb(!adsbOn);
