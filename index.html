@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https:; frame-src https://www.youtube-nocookie.com https://embed.windy.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HND SPOTオペレーション</title>
 <style>
@@ -627,13 +629,11 @@ section.panel[data-help="restrictions"] h2{font-size:16px;margin-bottom:8px}
 .chart-wrap,.board-wrap,.night-wrap{overflow-x:auto!important;overflow-y:hidden!important;max-height:none!important}
 .ops-card,#warnings,section.panel{overflow:visible!important;max-height:none!important}
 table.board thead th{position:static!important}
-dialog,dialog[open],#dlgTaf,#dlgTafAmd,#dlgWxHist{max-height:none!important;overflow:visible!important}
-dialog[open]{display:block!important}
-.dlg-body{overflow:visible!important;flex:none!important;min-height:0!important}
-.dlg-head{position:static!important}
+dialog{max-height:92dvh;overflow:auto}dialog::backdrop{background:rgba(15,23,42,.45)}
+.dlg-body{min-height:0}
 dialog{position:absolute;left:50%;transform:translateX(-50%);margin:0;z-index:80}
 #dlgBackdrop{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:70;display:none}
-#ctxMenu{position:absolute!important;max-height:none!important;overflow:visible!important}
+#ctxMenu{position:fixed;max-height:92dvh;overflow:auto;z-index:200}
 #ctxMenu button{padding:5px 8px}
 textarea{overflow:hidden!important;field-sizing:content;max-height:none!important}
 
@@ -972,6 +972,31 @@ const fmt=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,
 const fmtInput=m=>(m<0?"-":m>=1440?"+":"")+fmt(m); // 編集欄では前日-/翌+ を保持
 const todayStr=()=>{const d=new Date(Date.now()-3*3600*1000);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}; // 運航日（03:00切替）: 00:00〜02:59は前日扱い。nowMin()の24:00〜26:59と整合
 const MONITOR=new URLSearchParams(location.search).get("view")==="monitor"; // ?view=monitor = モニター用閲覧専用
+/* ===== hardening core (state/rules/adapters/ui/monitor境界。単一ファイル内モジュール) ===== */
+const escJs=v=>JSON.stringify(String(v??"")).replace(/&/g,"\\u0026").replace(/</g,"\\u003c").replace(/>/g,"\\u003e"); // inline handler属性内JS文字列用。esc()は属性デコード後に'が復活するため流用禁止
+const NET={backoffUntil:new Map(),offline:!navigator.onLine};
+addEventListener("offline",()=>{NET.offline=true;document.body&&document.body.classList.add("offline")});
+addEventListener("online",()=>{NET.offline=false;document.body&&document.body.classList.remove("offline")});
+async function safeFetch(url,opts={}){
+  const u=String(url);const host=(()=>{try{return new URL(u,location.href).host}catch(e){return "invalid"}})();
+  const until=NET.backoffUntil.get(host)||0;
+  if(Date.now()<until)throw new Error("HTTP 429 backoff");
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),opts.timeoutMs||12000);
+  const onAbort=()=>ctl.abort();if(opts.signal){if(opts.signal.aborted)ctl.abort();else opts.signal.addEventListener("abort",onAbort,{once:true})}
+  try{
+    const res=await fetch(u,{...opts,signal:ctl.signal});
+    if(res.status===429||res.status===503){const ra=+res.headers.get("retry-after");NET.backoffUntil.set(host,Date.now()+Math.min(900,Math.max(60,Number.isFinite(ra)?ra:300))*1000)}
+    const cap=opts.maxBytes||2_000_000;let buf;
+    if(res.body&&res.body.getReader){const rd=res.body.getReader();const chunks=[];let total=0;
+      for(;;){const{done,value}=await rd.read();if(done)break;total+=value.byteLength;if(total>cap){await rd.cancel();throw new Error("response too large")}chunks.push(value)}
+      buf=new Uint8Array(total);let off=0;for(const c of chunks){buf.set(c,off);off+=c.byteLength}
+    }else{buf=new Uint8Array(await res.arrayBuffer());if(buf.byteLength>cap)throw new Error("response too large")}
+    const text=new TextDecoder().decode(buf);
+    return{ok:res.ok,status:res.status,headers:res.headers,text:async()=>text,json:async()=>JSON.parse(text)};
+  }finally{clearTimeout(timer);if(opts.signal)opts.signal.removeEventListener("abort",onAbort)}
+}
+const assertWritable=()=>{if(MONITOR)throw new Error("monitor is read-only")};
+
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{if(MONITOR)return true;try{localStorage.setItem(k,v);return true}catch(e){return false}}; // モニターは保存しない（編集側のデータを上書きしない）
 function parseT(s,base){
@@ -1049,7 +1074,7 @@ function defaultOtherFlights(){ // 2026-12-18 羽田公式出発（#25他社な�
 function sanitizeOtherFlights(v){ // 保存データに無い（旧データ）＝デフォルト9便。空配列は「他社なし」として保持する
   if(!Array.isArray(v))return defaultOtherFlights();
   const out=[];
-  v.forEach(o=>{const m=makeOther(o);
+  v.slice(0,100).forEach(o=>{const m=makeOther(o);
     if(m&&!out.some(x=>x.flight===m.flight&&x.spot===m.spot&&x.end===m.end))out.push(m)});
   out.sort((a,b)=>a.end-b.end);
   // 旧デフォルト（2026-12-18分・全便推定滞在35分）のまま保存されている場合は前便推定入り新デフォルトへ移行（他社バーは手編集対象でないため。別日・カスタム分は不変）
@@ -1178,11 +1203,11 @@ let sanitizeDropped=[]; // 読み込み時に除外した便（便名(理由)）
 function sanitizeState(st){
   if(!st||typeof st!=="object"||!Array.isArray(st.flights))return null;
   const num=v=>typeof v==="number"&&Number.isFinite(v)?v:null;
-  const str=v=>typeof v==="string"?v:"";
+  const str=(v,n=64)=>typeof v==="string"?v.slice(0,n):"";const inRange=v=>num(v)!=null&&v>=-1440&&v<=2880?v:null;
   const flights=[];
-  st.flights.forEach(f=>{
+  st.flights.slice(0,500).forEach(f=>{
     if(!f||typeof f!=="object")return;
-    const start=num(f.start);let end=num(f.end);
+    const start=inRange(f.start);let end=inRange(f.end);
     if(f.spot===LEGACY_SPOT)f={...f,spot:(f.night||f.standby)?"206":"19"}; // 旧#35B参照は安全に移行（夜間/駐機→#206、旅客→#19）
     if(start==null||end==null||!SPOTS.includes(f.spot)){sanitizeDropped.push((f.dep||f.arr||"不明")+"("+(SPOTS.includes(f.spot)?"時刻不正":"スポット不正")+")");return}
     if(end<=start){if(f.standby)end=33*60;else{sanitizeDropped.push((f.dep||f.arr||"不明")+"(終了≦開始)");return}} // 終了≦開始の壊れた行は捨てる（STBYは翌09:00）
@@ -1195,20 +1220,24 @@ function sanitizeState(st){
     const towAt=(arrSpot&&arrSpot!==f.spot&&num(f.towAt)!=null&&start<f.towAt&&f.towAt<end)?f.towAt:null; // 夜間到着PBB→駐機トーイング時刻（不正なら無効化し従来表示）
     flights.push({id:fid,arr:str(f.arr),dep:str(f.dep),reg:str(f.reg),ac:(typeof f.ac==="string"&&f.ac)?f.ac:"reg:"+str(f.reg),spot:f.spot,arrSpot,towAt,
       start,end,from:str(f.from),to:str(f.to),apu:!!f.apu,night:!!f.night,standby:!!f.standby,
-      dla:num(f.dla),cancelled:!!f.cancelled,maint:f.maint||false,runup:!!f.runup,towFrom:SPOTS.includes(f.towFrom)?f.towFrom:"",towTo:SPOTS.includes(f.towTo)?f.towTo:"",nuki});
+      dla:inRange(f.dla),cancelled:!!f.cancelled,maint:!!f.maint,runup:!!f.runup,towFrom:SPOTS.includes(f.towFrom)?f.towFrom:"",towTo:SPOTS.includes(f.towTo)?f.towTo:"",nuki});
   });
-  const restrictions=(Array.isArray(st.restrictions)?st.restrictions:[])
+  const restrictions=(Array.isArray(st.restrictions)?st.restrictions.slice(0,200):[])
     .filter(r=>r&&SPOTS.includes(r.spot)&&num(r.start)!=null&&num(r.end)!=null&&r.start<r.end)
-    .map((r,i)=>({id:Number.isFinite(r.id)?r.id:i+1,spot:r.spot,start:r.start,end:r.end}));
-  const acceptedWarnings=(Array.isArray(st.acceptedWarnings)?st.acceptedWarnings:[])
+    .map((r,i)=>({id:Number.isFinite(r.id)?r.id:i+1,spot:r.spot,start:r.start,end:r.end}));restrictions.forEach((r,i)=>{while(restrictions.some((x,j)=>j<i&&x.id===r.id))r.id++});
+  const acceptedWarnings=(Array.isArray(st.acceptedWarnings)?st.acceptedWarnings.slice(0,200):[])
     .filter(a=>a&&typeof a.key==="string"&&a.key)
-    .map(a=>({key:a.key,msg:str(a.msg),day:str(a.day)}));
+    .filter(a=>a.key.length<=512&&/^\d{4}-\d{2}-\d{2}$/.test(a.day||"")).map(a=>({key:a.key,msg:str(a.msg,512),day:a.day}));
   const otherFlights=sanitizeOtherFlights(st.otherFlights); // 旧保存データ（項目なし）はデフォルト他社8便、既存SKY便・手動編集はそのまま
   return {version:st.version,flights,restrictions,acceptedWarnings,otherFlights};
 }
-let state, baseline, undoStack=[];
+let state, baseline, undoStack=[], redoStack=[];
 sanitizeDropped=[];const rawState=lsGet("hnd-spot-v1");
 try{state=sanitizeState(JSON.parse(rawState))}catch(e){}
+if(rawState&&(!state||!state.flights.length)&&!MONITOR){ // 破損・全便不正は黙って捨てず退避して知らせる
+  lsSet("hnd-spot-backup-dropped",rawState);
+  setTimeout(()=>toast("⚠ 保存データを読み取れなかったため初期配置で起動しました（元データは退避済み）"),600);
+}
 if(sanitizeDropped.length&&!MONITOR){ // 黙って捨てず、元データを退避して知らせる
   lsSet("hnd-spot-backup-dropped",rawState);
   const dropped=[...sanitizeDropped];
@@ -1286,9 +1315,10 @@ else if(state.version!==15){ // v11移行: 022は到着30分で出ていく想�
       allocateNightArrival(f,state.flights,otherFlightsOf(state));
     });
   state.version=15;migrated=true} // version違いでも便データは引き継ぐ（全置換しない）
+if(migrated&&!MONITOR)setTimeout(()=>save(),0); // 移行を保存し二重適用を防ぐ（monitorは保存しない）
 try{baseline=sanitizeState(JSON.parse(lsGet("hnd-spot-base")))}catch(e){}
 if(!baseline||!baseline.flights.length)baseline=JSON.parse(JSON.stringify(state));
-else baseline.version=10;
+else baseline.version=15;
 // 前日夜間駐機からの繋がりは、今夜の夜間駐機到着（730・026・024・522）の形を模して映すだけ
 const PREV_NIGHT={"001":{arr:"730",start:-80,from:"CTS"},"703":{arr:"026",start:-75,from:"FUK"},
   "101":{arr:"024",start:-140,from:"FUK"},"511":{arr:"522",start:-65,from:"OKA"}};
@@ -1300,9 +1330,14 @@ uid=Math.max(0,...state.flights.map(f=>f.id))+1;
 let pxPerMin=1.15, refMin=null, swapMode=false, swapFirst=null, swapSecond=null, swapSide="dep", editId=null, editRestrictionId=null; // refMin=null:現在時刻に追従 / 数値:指定時刻（分）で判定
 let regFocus=null; // 同REGハイライト対象REG（表示のみ・保存データには入れない）
 let saveWarned=false;
-function save(){if(MONITOR)return;const ok=lsSet("hnd-spot-v1",JSON.stringify(state))&&lsSet("hnd-spot-base",JSON.stringify(baseline));
-  if(!ok&&!saveWarned){saveWarned=true;setTimeout(()=>toast("⚠ 保存できませんでした（ブラウザの保存領域を確認してください）"),100)}}
-function pushUndo(){undoStack.push(JSON.stringify({state,baseline}));if(undoStack.length>50)undoStack.shift()} // 変更テキスト基準も一緒にUndo
+function save(){if(MONITOR)return false;const a=JSON.stringify(state),b=JSON.stringify(baseline);
+  const pa=lsGet("hnd-spot-v1"),pb=lsGet("hnd-spot-base");
+  let ok=lsSet("hnd-spot-v1",a)&&lsSet("hnd-spot-base",b);
+  if(ok){try{ok=lsGet("hnd-spot-v1")===a&&lsGet("hnd-spot-base")===b;JSON.parse(a);JSON.parse(b)}catch(e){ok=false}}
+  if(!ok){try{if(pa!=null)localStorage.setItem("hnd-spot-v1",pa);else localStorage.removeItem("hnd-spot-v1");if(pb!=null)localStorage.setItem("hnd-spot-base",pb);else localStorage.removeItem("hnd-spot-base")}catch(e){}
+    if(!saveWarned){saveWarned=true;setTimeout(()=>toast("⚠ 保存できませんでした（前回保存へ復旧を試行済み）"),100)}}
+  return ok}
+function pushUndo(){if(MONITOR)return;undoStack.push(JSON.stringify({state,baseline}));if(undoStack.length>50)undoStack.shift();redoStack=[]}
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
 const x=m=>64+(m-T0)*pxPerMin;
 const rowY=s=>53+SPOTS.indexOf(s)*46; // 53=日付ストリップ18px込みの時間軸の高さ
@@ -1509,7 +1544,7 @@ async function fetchOfficial(manual){
         const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);
         let html;
         try{
-          const res=await fetch("https://proxy.cors.dev/"+encodeURIComponent(target),{signal:ctl.signal,cache:"no-store"});
+          const res=await safeFetch("https://proxy.cors.dev/"+encodeURIComponent(target),{signal:ctl.signal,cache:"no-store"});
           if(!res.ok)throw new Error("HTTP "+res.status);
           html=await res.text(); // 本文読み取りまでタイムアウトを効かせる
         }finally{clearTimeout(timer)}
@@ -1719,6 +1754,7 @@ function renderInternalButton(){
   const st=$("internalStatus");if(st)st.textContent=internalStatusText()||"OFF（取得しません）";
 }
 async function fetchInternal(manual){ // 読み取り専用GETのみ。失敗は静かに前回表示維持（手動時だけトースト）
+  if(MONITOR)return; // monitor境界: 外部同期で状態変異しない
   if(internalBusy||!internalCfg.on||!internalCfg.url)return;
   internalBusy=true;internalNextAt=Date.now()+internalCfg.intervalMin*60000;
   try{
@@ -1727,7 +1763,7 @@ async function fetchInternal(manual){ // 読み取り専用GETのみ。失敗は
     const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),15000);
     let data;
     try{
-      const res=await fetch(u.href,{method:"GET",signal:ctl.signal,cache:"no-store",
+      const res=await safeFetch(u.href,{method:"GET",signal:ctl.signal,cache:"no-store",
         headers:{"Accept":"application/json"}});
       if(!res.ok)throw new Error("HTTP "+res.status);
       data=await res.json();
@@ -1848,7 +1884,7 @@ function parseGateJson(text){
   conflict.forEach(d=>delete found[d]); // 同一便で矛盾する記録は採用しない
   return found;
 }
-function applyGateToFlights(parsed){ // 運航日切替時の1回だけ: 公式ゲートで出発スポットを更新（通常時は表示のみ）
+function applyGateToFlights(parsed){if(MONITOR)return; // 運航日切替時の1回だけ: 公式ゲートで出発スポットを更新（通常時は表示のみ）
   const deps=gateDepartures();let n=0;
   Object.keys(deps).forEach(dep=>{
     const f=deps[dep],g=parsed[dep];
@@ -1864,7 +1900,7 @@ function rolloverCheck(){ // 運航日切替（03:00）。モニター表示で�
   if(prev===today)return;
   lsSet("hnd-spot-opday",today);
   if(!prev)return; // 初回起動: 何もリセットしない
-  undoStack=[];state.acceptedWarnings=[];
+  undoStack=[];redoStack=[];state.acceptedWarnings=[];
   baseline=JSON.parse(JSON.stringify(state));save();
   lsSet("hnd-spot-gate-pending",today); // 次に公式ゲートが取れたら1回だけSPOTへ反映
   gateByDep={};gateAt=0;gatePrevFresh=null;
@@ -1906,7 +1942,7 @@ async function fetchGate(){
     const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),15000);
     let text;
     try{
-      const res=await fetch("https://proxy.cors.dev/"+GATE_URL,{signal:ctl.signal,cache:"no-store"});
+      const res=await safeFetch("https://proxy.cors.dev/"+GATE_URL,{signal:ctl.signal,cache:"no-store"});
       if(!res.ok)throw new Error("HTTP "+res.status);
       text=await res.text();
     }finally{clearTimeout(timer)}
@@ -1960,12 +1996,12 @@ let precipOn=false, thunderOn=false, tornadoOn=false, cloudOn=false, amedasOn=fa
 const tileCache={};
 function tileImg(url){let im=tileCache[url];if(im)return im;im=new Image();im.crossOrigin="anonymous";
   im.onload=()=>{if(!tileImg._q){tileImg._q=setTimeout(()=>{tileImg._q=null;renderRadar()},120)}};
-  im.onerror=()=>{im._err=true};im.src=url;tileCache[url]=im;return im}
+  im.onerror=()=>{im._err=true};im.src=url;tileCache[url]=im;const ks=Object.keys(tileCache);if(ks.length>200)ks.slice(0,ks.length-200).forEach(k=>delete tileCache[k]);return im}
 async function fetchJmaTimes(){
   if(jmaTimes&&Date.now()-jmaAt<5*60*1000)return jmaTimes;
   const url="https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json";
   for(const u of [url,"https://proxy.cors.dev/"+url]){
-    try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)continue;const j=await r.json();
+    try{const r=await safeFetch(u,{cache:"no-store"});if(!r.ok)continue;const j=await r.json();
       const arr=(Array.isArray(j)?j:[]).filter(x=>x&&x.basetime&&x.validtime).sort((a,b)=>a.validtime<b.validtime?-1:1);
       if(arr.length){jmaTimes=arr[arr.length-1];jmaAt=Date.now();return jmaTimes}}catch(e){}
   }
@@ -1973,7 +2009,7 @@ async function fetchJmaTimes(){
 }
 async function fetchJsonCors(url,text){
   for(const u of [url,"https://proxy.cors.dev/"+url]){
-    try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)continue;return text?await r.text():await r.json()}catch(e){}
+    try{const r=await safeFetch(u,{cache:"no-store"});if(!r.ok)continue;return text?await r.text():await r.json()}catch(e){}
   }return null;
 }
 async function fetchHimaTimes(){
@@ -2183,7 +2219,7 @@ function adsbShortReg(full){ // JA73NC→NC / JA737N→7N（既存の短縮2文�
   return /[A-Z]/.test(sh)?sh:"";
 }
 let silentFlashSuppress=new Set(); // 静かな自動修正（ADS-B REG）で点滅させない便id
-function applyAdsbRegs(byNum){
+function applyAdsbRegs(byNum){if(MONITOR)return 0;
   if(!adsbOn||!byNum)return 0; // ADS-B OFF時はしない
   const now=nowMin();let changed=0;
   Object.entries(byNum).forEach(([num,info])=>{
@@ -2224,13 +2260,14 @@ async function fetchAdsb(manual){
     const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);
     let data;
     try{
-      const res=await fetch(ADSB_URL,{signal:ctl.signal,cache:"no-store"});
+      const res=await safeFetch(ADSB_URL,{signal:ctl.signal,cache:"no-store"});
       if(!res.ok)throw new Error("HTTP "+res.status);
       data=await res.json(); // 本文読み取りまでタイムアウトを効かせる
     }finally{clearTimeout(timer)}
     const next={};const nextOther={};const all=[];const regSeen={}; // 便名→受信REG（短縮形）の集合
     const otherCs=new Set(otherFlightsOf(state).map(o=>otherCallsign(o.flight)).filter(Boolean)); // 他社便も同じ1リクエストで照合（取得頻度は増やさない）
-    (Array.isArray(data.ac)?data.ac:[]).forEach(ac=>{
+    if(!data||!Array.isArray(data.ac))throw new Error("ADS-B応答形式不正"); // 化けた応答で前回表示を消さない
+    data.ac.forEach(ac=>{
       const cs=String(ac.flight||"").trim().toUpperCase();
       const info=adsbClassify(ac);
       if(typeof ac.lat==="number"&&typeof ac.lon==="number")
@@ -3478,7 +3515,7 @@ function renderRotation(){
     });
     const cls=regFocus?(r===regFocus?" reg-match":" reg-dim"):"";
     const head=r==="--"?`<span class="rot-reg">REG不明</span>`
-      :`<button type="button" class="rot-reg" onclick="toggleRegFocus('${esc(r)}')" title="同REGハイライト切替">${esc(r)}</button>`;
+      :`<button type="button" class="rot-reg" onclick="toggleRegFocus(${escJs(r)})" title="同REGハイライト切替">${esc(r)}</button>`;
     const PATTERN={"100":"103","002":"007","102":"009","706":"613","302":"711","004":"011","710":"517","512":"713","006":"013","106":"105","304":"015","514":"307","712":"717","008":"017","010":"019","714":"109","012":"021","110":"723","716":"113","516":"521","014":"023","016":"025","112":"309","720":"727","018":"027","020":"117","618":"729"};
     const nodes=list.map((f,i)=>{
       const prevDay=f.start<0; // 前夜到着分は朝の出発だけ表示（到着便名を繰り返さない）
@@ -3556,7 +3593,7 @@ function openSpotCandidates(id){
       <span>${c.overlap?`⚠ 重なり計${c.overlap}分（${esc(c.labels.join("・"))}）`:"空き（SKY/他社/制限と重なりなし）"}</span>
       <span>バッファ 前${c.buf.prev?c.buf.prev.gap+"分":"—"} / 後${c.buf.next?c.buf.next.gap+"分":"—"}</span>
       ${c.notes.length?`<span class="note">${esc(c.notes.join("・"))}</span>`:""}
-      <button type="button" onclick="applySpotCandidate(${f.id},'${c.spot}',${c.overlap})">このスポットへ変更</button></div>`).join(""));
+      <button type="button" onclick="applySpotCandidate(${f.id},${escJs(c.spot)},${Number(c.overlap)||0})">このスポットへ変更</button></div>`).join(""));
 }
 function applySpotCandidate(id,spot,overlap){
   if(MONITOR)return;
@@ -3848,7 +3885,7 @@ function openFlightDetail(id){
      <div class="rowline" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px">
        <button type="button" onclick="document.getElementById('dlgFlightDetail').close();jumpToFlight(${f.id})">チャートへ</button>
        <button type="button" onclick="document.getElementById('dlgFlightDetail').close();jumpToBoardRow(${f.id})">一覧行へ</button>
-       <button type="button" onclick="document.getElementById('dlgFlightDetail').close();toggleRegFocus('${esc(f.reg)}')">同REGハイライト</button>
+       <button type="button" onclick="document.getElementById('dlgFlightDetail').close();toggleRegFocus(${escJs(f.reg)})">同REGハイライト</button>
        ${MONITOR?"":`<button type="button" onclick="document.getElementById('dlgFlightDetail').close();openSpotCandidates(${f.id})">スポット候補</button>
        <button type="button" onclick="document.getElementById('dlgFlightDetail').close();openConnCandidates(${f.id})">接続候補</button>
        <button type="button" onclick="document.getElementById('dlgFlightDetail').close();openBoardMemo(${f.id})">メモ・タグ</button>
@@ -3981,7 +4018,7 @@ function renderBoard(){
     `<td class="board-selcol"><input type="checkbox" ${boardSel.has(f.id)?"checked":""} onchange="toggleBoardSel(${f.id},this.checked)" aria-label="一括選択"></td>`+
     `<td class="c-arrcol">${flightBtn(f.arr)}</td><td class="c-arrcol">${fmt(f.start)}</td><td class="c-arrcol">${esc(f.from||"—")}</td>`+
     `<td>${esc(spotTxt)}</td>`+
-    `<td><button type="button" class="board-view board-reg${regFocus&&normReg(f.reg)===regFocus?" active":""}" onclick="toggleRegFocus('${esc(f.reg)}')" title="同REGハイライト切替">${esc(f.reg)}</button></td>`+
+    `<td><button type="button" class="board-view board-reg${regFocus&&normReg(f.reg)===regFocus?" active":""}" onclick="toggleRegFocus(${escJs(f.reg)})" title="同REGハイライト切替">${esc(f.reg)}</button></td>`+
     `<td class="c-depcol">${flightBtn(f.dep)}</td>`+
     `<td class="c-depcol">${fmt(f.end)}${dla?` <span class="etd">ETD ${fmt(f.dla)} +${dla}</span>`:""}</td>`+
     `<td class="c-depcol">${esc(f.to||"—")}</td>`+
@@ -4228,7 +4265,7 @@ function enableLeftDrag(handle,el,f){
   if(!handle)return;
   handle.addEventListener("pointerdown",ev=>{
     if(ev.button!==undefined&&ev.button!==0)return; // 右クリックは同REGハイライト用
-    if(swapMode||f.start<0)return;
+    if(MONITOR||swapMode||f.start<0)return;
     ev.stopPropagation();ev.preventDefault();
     // ETAで左端が動いている時は表示位置を起点にする（掴んだ瞬間に定刻へ跳ばない）
     const x0=ev.clientX,origStart=Math.round((+el.dataset.dispStart||f.start)/5)*5,origLeft=parseFloat(el.style.left),origW=parseFloat(el.style.width);
@@ -4955,11 +4992,11 @@ function loadTodayDefault(day){ // 今日の登録を検証して返す。無い
   const prevDropped=sanitizeDropped;sanitizeDropped=[];
   const st=sanitizeState(parsed),dropped=sanitizeDropped.length;sanitizeDropped=prevDropped;
   if(!st||!st.flights.length||dropped)return null; // 一部でも読めない保存は使わず初期配置へ
-  st.version=10;return st;
+  st.version=15;return st;
 }
 function saveTodayDefault(day){ // 現在の形を今日のデフォルトとして保存。成功でtrue
   if(MONITOR)return false;
-  const snapshot={day,savedAt:Date.now(),version:10,
+  const snapshot={day,savedAt:Date.now(),version:15,
     flights:JSON.parse(JSON.stringify(state.flights)),
     restrictions:JSON.parse(JSON.stringify(state.restrictions||[])),
     otherFlights:JSON.parse(JSON.stringify(otherFlightsOf(state)))};
@@ -4999,10 +5036,16 @@ $("btnReset").onclick=()=>{
   render();scrollToRange();
   toast(target.source==="saved"?`今日（${day}）の保存した形に戻しました`:"今日取得データ（初期配置）に戻しました");
 };
-$("btnUndo").onclick=()=>{
-  const prev=undoStack.pop();if(!prev){toast("元に戻せる変更はありません");return}
-  const o=JSON.parse(prev);state=o.state;if(o.baseline)baseline=o.baseline;render();toast("元に戻しました（変更を1つ取り消し）");
-};
+function doUndo(){if(MONITOR)return;const prev=undoStack[undoStack.length-1];if(!prev){toast("元に戻せる変更はありません");return}
+  try{const o=JSON.parse(prev),ns=sanitizeState(o.state),nb=sanitizeState(o.baseline);
+    if(!ns||!nb||!ns.flights.length)throw new Error("invalid undo snapshot");
+    undoStack.pop();redoStack.push(JSON.stringify({state,baseline}));state=ns;baseline=nb;uid=Math.max(0,...state.flights.map(f=>f.id))+1;render();toast("元に戻しました")}catch(e){toast("⚠ Undoデータを読み取れませんでした（履歴は保持）")}}
+function doRedo(){if(MONITOR)return;const nxt=redoStack[redoStack.length-1];if(!nxt){toast("やり直せる変更はありません");return}
+  try{const o=JSON.parse(nxt),ns=sanitizeState(o.state),nb=sanitizeState(o.baseline);
+    if(!ns||!nb||!ns.flights.length)throw new Error("invalid redo snapshot");
+    redoStack.pop();undoStack.push(JSON.stringify({state,baseline}));state=ns;baseline=nb;uid=Math.max(0,...state.flights.map(f=>f.id))+1;render();toast("やり直しました")}catch(e){toast("⚠ Redoデータを読み取れませんでした（履歴は保持）")}}
+$("btnUndo").onclick=doUndo;
+{const u=$("btnUndo");if(u&&!$("btnRedo")){const r=document.createElement("button");r.id="btnRedo";r.textContent="↪ やり直す";r.onclick=doRedo;u.after(r)}}
 $("btnTheme").onclick=()=>{
   document.body.classList.toggle("dark");
   lsSet("hnd-spot-theme",document.body.classList.contains("dark")?"dark":"light");
@@ -5252,7 +5295,7 @@ async function fetchRwy(metar){
   const url="https://www.ntrack.mlit.go.jp/NtrackTop/show";
   for(const u of ["https://proxy.cors.dev/"+url,url]){
     try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),10000);
-      const r=await fetch(u,{signal:ctl.signal,cache:"no-store"});clearTimeout(t);
+      const r=await safeFetch(u,{signal:ctl.signal,cache:"no-store"});clearTimeout(t);
       if(!r.ok)continue;const txt=(await r.text()).replace(/<[^>]+>/g," ").replace(/\s+/g," ");
       const m=txt.match(/ILS\s*[XYZ]?\s*(?:34[LR]|16[LR]|22|23|04|05)[^<]{0,60}/i);
       if(m){wxRwy=cleanRwyLabel(m[0]).slice(0,60);wxRwyEst=false;return}
@@ -5419,7 +5462,7 @@ window.opsWxHistory=()=>{
 async function opsFetchWx(manual){
   if(wxBusy||(!manual&&Date.now()-wxAt<15*60*1000))return;wxBusy=true;
   const get=async url=>{const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);
-    try{const r=await fetch(url,{signal:ctl.signal,cache:"no-store"});
+    try{const r=await safeFetch(url,{signal:ctl.signal,cache:"no-store"});
     if(!r.ok)throw new Error("HTTP "+r.status);return (await r.text()).trim()}finally{clearTimeout(timer)}};
   try{
     const txt=await get("https://proxy.cors.dev/https://aviationweather.gov/api/data/metar?ids=RJTT&format=raw&hours=24");
@@ -5855,7 +5898,7 @@ opsFetchWx(false);render();
           intervalMin:[1,2,3,4,5].includes(+c.intervalMin)?+c.intervalMin:3}}catch(e){}
       if(!internalCfg.on){internalEtaById={};internalStatusById={}}
       internalNextAt=0;renderInternalButton();
-      if(internalCfg.on)fetchInternal(false);else render();
+      render(); // monitorでは外部同期を発火しない
       return;
     }
     if(ev.key!=="hnd-spot-v1"&&ev.key!=="hnd-spot-base")return;
@@ -5874,39 +5917,5 @@ opsFetchWx(false);render();
 })();
 </script>
 
-<script>
-/* 縦スクロール撤廃: モーダルは内部スクロールせずページ全体スクロールで見る */
-(function(){
-  var bd=document.createElement("div");bd.id="dlgBackdrop";document.body.appendChild(bd);
-  function syncBackdrop(){
-    var any=[].some.call(document.querySelectorAll("dialog"),function(d){return d.open});
-    bd.style.display=any?"block":"none";
-  }
-  document.querySelectorAll("dialog").forEach(function(d){
-    d.addEventListener("close",syncBackdrop);
-  });
-  bd.addEventListener("click",function(){
-    var open=[].filter.call(document.querySelectorAll("dialog"),function(d){return d.open});
-    if(open.length)open[open.length-1].close();
-  });
-  document.addEventListener("keydown",function(ev){
-    if(ev.key!=="Escape")return;
-    var open=[].filter.call(document.querySelectorAll("dialog"),function(d){return d.open});
-    if(open.length)open[open.length-1].close();
-  });
-  HTMLDialogElement.prototype.showModal=function(){
-    if(this.open)return;
-    this.style.top=(window.scrollY+12)+"px";
-    this.show();
-    syncBackdrop();
-    this.querySelectorAll("textarea").forEach(autoGrow);
-  };
-  function autoGrow(ta){ta.style.height="auto";ta.style.height=(ta.scrollHeight+2)+"px"}
-  document.addEventListener("input",function(ev){
-    if(ev.target&&ev.target.tagName==="TEXTAREA")autoGrow(ev.target);
-  });
-  document.querySelectorAll("textarea").forEach(autoGrow);
-})();
-</script>
 </body>
 </html>
