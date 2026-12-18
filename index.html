@@ -146,6 +146,7 @@ body.help-mode [data-help]:hover,body.help-mode .bar:hover,body.help-mode .spot-
 #helpPop b{display:block;margin-bottom:2px;font-size:15px}
 #helpPop button{position:absolute;right:4px;top:4px;border:none;background:transparent;color:#fff;padding:2px 7px;font-size:16px;cursor:pointer}
 .restriction{position:absolute;top:4px;bottom:4px;background:repeating-linear-gradient(45deg,rgba(229,72,77,.35) 0 4px,transparent 4px 9px);border:1px dashed rgba(229,72,77,.6);border-radius:4px;pointer-events:none}
+.restriction.auto{background:repeating-linear-gradient(45deg,rgba(232,161,58,.32) 0 4px,transparent 4px 9px);border:1px solid rgba(201,122,20,.75)}
 svg.towlines{position:absolute;left:64px;top:53px;pointer-events:none;z-index:1;overflow:visible;opacity:.9}
 section.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:12px}
 section.panel h2{font-size:16px;margin:0 0 8px}
@@ -679,7 +680,9 @@ function F(arr,dep,reg,spot,start,end,from,to,o={}){
    SKY便とは別データ（state.otherFlights）で、変更テキスト・一覧表・トーイング一覧には混ぜない。
    編集・ドラッグ不可、REG表示なし。出発時刻だけ判明している便は前便データが無いため、
    出発60分前から駐機しているイメージの仮バー（推定滞在60分）で表示する。
-   arr（到着/スポットイン時刻）が明示された便だけ推定でない滞在として扱う。
+   前便推定到着（FR/ADS-B履歴等、不確かでも可）が分かれば、出発が正しい前提で
+   その時刻を仮開始（estStart、開始時刻に「~」）として採用する。到着ゲート未確認でもよい。
+   arr（到着/スポットイン時刻）が明示されestStartでない便だけ推定でない滞在として扱う。
    デフォルトは2026-12-18羽田公式出発分（#21×7・#29×1、#25は他社なし）。
    更新は社内公式JSONのotherFlights全置換、またはテキスト取込の他社便行（JAL573 #21 07:45）。 */
 const OTHER_EST_STAY=60; // 推定滞在（分）: 出発60分前〜出発
@@ -702,32 +705,75 @@ function makeOther(o){ // 他社便1件を正規化。不正ならnull。start�
   const endRaw=o.end??o.dep;
   const end=typeof endRaw==="number"?endRaw:parseT(endRaw);
   if(!flight||!SPOTS.includes(spot)||spot===LEGACY_SPOT||end==null||!Number.isFinite(end))return null;
-  const startRaw=o.start??o.arrStart??o.arr; // arrStart/arr=前便到着時刻（確実な場合のみ。無ければ推定滞在60分）
+  const startRaw=o.start??o.arrStart??o.arr; // arrStart/arr=前便到着時刻（推定・不確かでも可。無ければ推定滞在60分）
   let start=typeof startRaw==="number"?startRaw:(startRaw==null||startRaw===""?null:parseT(startRaw,end));
-  let estimated=o.estimated!=null?!!o.estimated:start==null;
-  if(start==null||!Number.isFinite(start)||start>=end||end-start>720){start=end-OTHER_EST_STAY;estimated=true}
+  let estStart=!!(o.estStart||o.arrEstimated||o.estimatedStart); // 前便推定到着を仮開始にした便
+  let estimated=o.estimated!=null?!!o.estimated:(start==null||estStart);
+  if(start==null||!Number.isFinite(start)||start>=end||end-start>720){start=end-OTHER_EST_STAY;estimated=true;estStart=false}
   let estDep=typeof o.estDep==="number"?o.estDep:(o.estDep==null||o.estDep===""?null:parseT(o.estDep,end));
   if(estDep==null||!Number.isFinite(estDep)||estDep<=end)estDep=null; // 定刻以内は遅延なし
   const code=v=>typeof v==="string"&&/^[A-Za-z]{3}$/.test(v.trim())?v.trim().toUpperCase():"";
-  return{flight,spot,start,end,estimated,from:code(o.from),to:code(o.to),estDep,
+  return{flight,spot,start,end,estimated,estStart,from:code(o.from),to:code(o.to),estDep,
     status:o.status!=null?String(o.status).slice(0,40):""};
 }
-function defaultOtherFlights(){ // 2026-12-18 羽田公式出発（#25他社なし）。出発のみ判明＝推定滞在60分
-  return[["JAL573","21","07:45"],["JAL433","21","09:50"],["JAL693","21","14:30"],["JAL295","21","16:35"],
-    ["JAL189","21","17:55"],["JAL167","21","19:20"],["JAL229","21","20:55"],["JAL213","29","07:45"]]
-    .map(([flight,spot,dep])=>makeOther({flight,spot,end:dep}));
+function defaultOtherFlights(){ // 2026-12-18 羽田公式出発（#25他社なし）。前便推定が取れた便は仮開始（estStart・不確かでも採用、出発は公式）
+  // JAL573: 前夜21:55羽田着（前便JAL638）／JAL433: 当日09:01羽田着（前便JAL606・NGS発）／JAL213: 前夜21:51羽田着（前便JAL558・AKJ発）。到着ゲートは未確認のため仮。
+  // JAL693/295/189/167/229は機材未割当等で前便推定が取れず出発60分前の仮バー。
+  return[{flight:"JAL573",spot:"21",end:"07:45",start:"-21:55",estStart:true},
+    {flight:"JAL433",spot:"21",end:"09:50",start:"09:01",estStart:true,from:"NGS"},
+    {flight:"JAL693",spot:"21",end:"14:30"},{flight:"JAL295",spot:"21",end:"16:35"},
+    {flight:"JAL189",spot:"21",end:"17:55"},{flight:"JAL167",spot:"21",end:"19:20"},
+    {flight:"JAL229",spot:"21",end:"20:55"},
+    {flight:"JAL213",spot:"29",end:"07:45",start:"-21:51",estStart:true,from:"AKJ"}]
+    .map(o=>makeOther(o));
 }
 function sanitizeOtherFlights(v){ // 保存データに無い（旧データ）＝デフォルト8便。空配列は「他社なし」として保持する
   if(!Array.isArray(v))return defaultOtherFlights();
   const out=[];
   v.forEach(o=>{const m=makeOther(o);
     if(m&&!out.some(x=>x.flight===m.flight&&x.spot===m.spot&&x.end===m.end))out.push(m)});
-  return out.sort((a,b)=>a.end-b.end);
+  out.sort((a,b)=>a.end-b.end);
+  // 旧デフォルト（2026-12-18分・全便推定滞在60分）のまま保存されている場合は前便推定入り新デフォルトへ移行（他社バーは手編集対象でないため。別日・カスタム分は不変）
+  const def=defaultOtherFlights();
+  if(out.length===def.length&&out.every(o=>o.start===o.end-OTHER_EST_STAY&&def.some(d=>d.flight===o.flight&&d.spot===o.spot&&d.end===o.end)))return def;
+  return out;
 }
 const otherFlightsOf=st=>(st&&Array.isArray(st.otherFlights))?st.otherFlights:defaultOtherFlights();
-function otherMaxOverlap(testSegs){ // SKY区間群と他社バーの最大重なり（ドラッグ/編集の10分超ブロック判定用）
+/* ---- 他社使用制限帯（自動生成） ----
+   #21・#25・#29は共用SPOTで、この3スポットだけが対象。他スポットの制限は別理由のため従来どおり手動制限のみで、自動生成しない。
+   他社（JAL等）が使う間は必然的に制限扱い: 各他社便の滞在（推定滞在含む）の前後15分をバッファとし、
+   同スポットで次の他社便までの隙間が90分以内なら「他社が続く」ものとして間も含め1つの制限時間区域に連結する
+   （例: #21 夕方はJAL295〜JAL229が連結。午前と午後の大きな空きは連結しない）。
+   state.restrictions（手動・編集可）には保存せず他社バーから都度派生させるため、他社バー更新に自動追随し、
+   手動制限と二重保存にならない。表示・競合判定・空き判定では手動制限と区別して扱う。 */
+const SHARED_SPOTS=["21","25","29"];
+const AUTO_RESTRICTION_BUFFER=15; // 前後バッファ（分）
+const AUTO_RESTRICTION_MERGE_GAP=90; // 次の他社便開始までこの分以内なら隙間も含め連結
+function autoRestrictions(st){
+  const bySpot={};
+  otherFlightsOf(st).forEach(o=>{if(SHARED_SPOTS.includes(o.spot))(bySpot[o.spot]=bySpot[o.spot]||[]).push(o)});
+  const out=[];
+  Object.entries(bySpot).forEach(([spot,list])=>{
+    list.sort((a,b)=>a.start-b.start);
+    let cur=null;
+    list.forEach(o=>{
+      if(cur&&o.start-cur.rawEnd<=AUTO_RESTRICTION_MERGE_GAP){
+        cur.rawEnd=Math.max(cur.rawEnd,o.end);cur.end=cur.rawEnd+AUTO_RESTRICTION_BUFFER;cur.flights.push(o.flight);
+      }else{
+        if(cur)out.push(cur);
+        cur={spot,start:o.start-AUTO_RESTRICTION_BUFFER,end:o.end+AUTO_RESTRICTION_BUFFER,rawEnd:o.end,auto:true,flights:[o.flight]};
+      }
+    });
+    if(cur)out.push(cur);
+  });
+  return out.sort((a,b)=>a.spot.localeCompare(b.spot)||a.start-b.start);
+}
+function allRestrictions(st){ // 手動制限＋自動制限（区別用にautoフラグ付き）
+  return [...((st&&st.restrictions)||[]).map(r=>({...r,auto:false})),...autoRestrictions(st)];
+}
+function otherMaxOverlap(testSegs){ // SKY区間群と他社バー／自動制限帯の最大重なり（ドラッグ/編集の10分超ブロック判定用）
   let max=0;
-  otherFlightsOf(state).forEach(o=>testSegs.forEach(ms=>{
+  [...otherFlightsOf(state),...autoRestrictions(state)].forEach(o=>testSegs.forEach(ms=>{
     if(ms.spot===o.spot)max=Math.max(max,Math.min(ms.end,o.end)-Math.max(ms.start,o.start))}));
   return max;
 }
@@ -799,7 +845,7 @@ function defaultData(){
     {id:2,spot:"41",start:parseT("06:00"),end:parseT("09:00")},
     {id:3,spot:"41",start:parseT("18:00"),end:parseT("19:00")},
   ];
-  return {version:11,flights,restrictions,acceptedWarnings:[],otherFlights:defaultOtherFlights()}; // 他社バー=2026-12-18羽田公式出発（#21 JAL573/433/693/295/189/167/229・#29 JAL213、推定滞在60分） // version10=現職追加回答（中抜き戻し出発35分前/トーイング同時2機/PBB前後15分希望・許容10分/APU判定）
+  return {version:11,flights,restrictions,acceptedWarnings:[],otherFlights:defaultOtherFlights()}; // 他社バー=2026-12-18羽田公式出発（#21 JAL573/433/693/295/189/167/229・#29 JAL213、前便推定仮開始含む） // version10=現職追加回答（中抜き戻し出発35分前/トーイング同時2機/PBB前後15分希望・許容10分/APU判定）
 }
 let sanitizeDropped=[]; // 読み込み時に除外した便（便名(理由)）。起動時に通知＋元データ退避する
 function sanitizeState(st){
@@ -849,7 +895,7 @@ else if(state.version!==11){ // v11移行: 022は到着30分で出ていく想�
     const seg={spot:f022.arrSpot,start:f022.start,end:f022.start+30};
     const clash=state.flights.some(o=>o.id!==f022.id&&segments(o).some(sg=>sg.spot===seg.spot&&sg.start<seg.end&&seg.start<sg.end))
       ||otherFlightsOf(state).some(o=>o.spot===seg.spot&&o.start<seg.end&&seg.start<o.end)
-      ||state.restrictions.some(r=>r.spot===seg.spot&&r.start<seg.end&&seg.start<r.end);
+      ||allRestrictions(state).some(r=>r.spot===seg.spot&&r.start<seg.end&&seg.start<r.end);
     if(clash){f022.arrSpot="";f022.towAt=null;allocateNightArrival(f022,state.flights,otherFlightsOf(state),[30])}
     else f022.towAt=f022.start+30;
   }
@@ -1244,11 +1290,11 @@ function applyInternalData(data){
     const list=[];
     data.otherFlights.forEach(o=>{if(!o||typeof o!=="object")return;
       const dep=internalTime(o.dep??o.schedDep??o.depTime??o.end,null);
-      const arrRaw=o.arr??o.arrStart??o.schedArr??o.arrTime??o.start; // arrStart=前便到着時刻（確実な場合のみ入れる）
+      const arrRaw=o.arr??o.arrStart??o.schedArr??o.arrTime??o.start; // arrStart=前便到着時刻（推定・不確かでも可。arrEstimated/estStart:trueで仮開始）
       const arr=(arrRaw==null||arrRaw==="")?null:internalTime(arrRaw,dep);
       const estRaw=o.estDep??o.estimatedDep;
       const made=makeOther({flight:o.flight??o.depFlight??o.flightNo,
-        spot:internalSpot(o.spot??o.gate??o.depSpot),start:arr,end:dep,estimated:arr==null,
+        spot:internalSpot(o.spot??o.gate??o.depSpot),start:arr,end:dep,estimated:arr==null||!!(o.estStart||o.arrEstimated||o.estimatedStart),estStart:!!(o.estStart||o.arrEstimated||o.estimatedStart),
         from:o.from,to:o.to,estDep:(estRaw==null||estRaw==="")?null:internalTime(estRaw,dep),status:o.status});
       if(made&&!list.some(x=>x.flight===made.flight&&x.spot===made.spot&&x.end===made.end))list.push(made)});
     list.sort((a,b)=>a.end-b.end);
@@ -1887,7 +1933,7 @@ function allocateNightArrival(f,pool,otherPool,stays){ // otherPool: 他社バ�
   const others=(pool||state.flights).filter(o=>o.id!==f.id);
   const occ=[];others.forEach(o=>segments(o).forEach(sg=>occ.push(sg)));
   (otherPool||otherFlightsOf(state)).forEach(o=>occ.push({spot:o.spot,start:o.start,end:o.end})); // 他社バーも占有として扱う
-  (state.restrictions||[]).forEach(r=>occ.push({spot:r.spot,start:r.start,end:r.end}));
+  allRestrictions(state).forEach(r=>occ.push({spot:r.spot,start:r.start,end:r.end}));
   const towTimes=[];
   others.forEach(o=>{const nk=nukiOf(o),nt=nightTowOf(o);
     if(nk)towTimes.push(nk.out,nk.back);if(nt)towTimes.push(nt.at);
@@ -1924,7 +1970,7 @@ function checkWarnings(st=state){
   const freePBB=seg=>PBB_SPOTS.find(sp=>{const buf={start:seg.start-15,end:seg.end+15}; // PBB前後15分希望バッファ込みで空き判定（許容10分）
     return !segs.some(o=>o.f.id!==seg.f.id&&o.spot===sp&&overlaps(o,buf)>0)&&
     !others.some(o=>o.spot===sp&&overlaps(o,buf)>0)&&
-    !st.restrictions.some(r=>r.spot===sp&&overlaps(r,buf)>0)});
+    !allRestrictions(st).some(r=>r.spot===sp&&overlaps(r,buf)>0)});
   // PBB被りの提案順（品質ルール）: ①到着便を他PBBへ先に ②出発便は動かさない（客がゲート待機）。
   // 役割が明確な時だけ便名を名指しする（誤提案防止）。後から入る側=到着側、先に居る側=出発側。
   const pbbProposal=(a,b)=>{
@@ -1953,14 +1999,14 @@ function checkWarnings(st=state){
     if(s.spot!==o.spot)return;
     const os=Math.max(s.start,o.start),oe=Math.min(s.end,o.end),ov=oe-os;
     if(ov<=0)return;
-    if(st.restrictions.some(r=>r.spot===s.spot&&Math.min(oe,r.end)-Math.max(os,r.start)>0))return;
+    if(allRestrictions(st).some(r=>r.spot===s.spot&&Math.min(oe,r.end)-Math.max(os,r.start)>0))return;
     const key=`other|${segKey(s)}|${o.flight}/${o.spot}/${o.start}/${o.end}|${ov}`;
     const msg=`#${s.spot} ${s.f.dep||s.f.arr}便が他社便${o.flight}（${o.estimated?"推定滞在":"滞在"}${fmt(o.start)}〜${fmt(o.end)}・出発${fmt(o.end)}）と${ov}分重なっています`;
     if(ov>10)w.push({level:"error",popup:!o.estimated,popupKey:`other|${segKey(s)}|${o.flight}/${o.spot}/${o.end}`,id:s.f.id,key,msg:msg+"（許容10分超）"});
     else w.push({level:"caution",id:s.f.id,key,msg:msg+"（許容10分以内・待たせ許容）"});
   }));
-  st.restrictions.forEach(r=>segs.forEach(s=>{
-    if(s.spot===r.spot&&overlaps(s,r)>0)w.push({level:"error",popup:true,id:s.f.id,key:`restriction|${segKey(s)}${s.ghost?"|ghost":""}|${r.spot}/${r.start}/${r.end}`,msg:`#${r.spot} 制限帯 ${fmt(r.start)}〜${fmt(r.end)} に${s.f.dep||s.f.arr}便が抵触`});
+  allRestrictions(st).forEach(r=>segs.forEach(s=>{
+    if(s.spot===r.spot&&overlaps(s,r)>0)w.push({level:"error",popup:true,id:s.f.id,key:`restriction|${segKey(s)}${s.ghost?"|ghost":""}|${r.spot}/${r.start}/${r.end}${r.auto?"|auto/"+r.flights.join(","):""}`,msg:r.auto?`#${r.spot} 他社使用制限帯（自動・前後15分） ${fmt(r.start)}〜${fmt(r.end)} に${s.f.dep||s.f.arr}便が抵触（他社 ${r.flights.join("・")}）`:`#${r.spot} 制限帯 ${fmt(r.start)}〜${fmt(r.end)} に${s.f.dep||s.f.arr}便が抵触`});
   }));
   segs.forEach(seg=>{
     const f=seg.f,info=SPOT_INFO[seg.spot];
@@ -2014,7 +2060,7 @@ function checkWarnings(st=state){
         const freeNightPBB=NIGHT_PBB_SPOTS.find(sp=>
           !segs.some(o=>o.f.id!==f.id&&o.spot===sp&&overlaps(o,f)>0)&&
           !others.some(o=>o.spot===sp&&overlaps(o,f)>0)&&
-          !st.restrictions.some(r=>r.spot===sp&&overlaps(r,f)>0));
+          !allRestrictions(st).some(r=>r.spot===sp&&overlaps(r,f)>0));
         if(freeNightPBB)w.push({level:"caution",id:f.id,key:`night-pbb-free|${f.arr}/${f.dep}/${f.reg}/${f.spot}/${f.start}/${f.end}|free=${freeNightPBB}`,msg:`${nm} 夜間駐機 #${f.spot}。PBB #${freeNightPBB} が空いているので夜間はPBB優先がおすすめです（翌朝の出発スポットとの競合は要確認）`});
       }
     }
@@ -2117,9 +2163,11 @@ function render(){
     const gl=document.createElement("div");gl.className="gridlines";
     gl.style.background=timeBandBg(true);row.appendChild(gl);chart.appendChild(row);
   });
-  // restrictions
-  state.restrictions.forEach(r=>{
-    const d=document.createElement("div");d.className="restriction";
+  // restrictions（手動=赤斜線／他社使用の自動生成=橙斜線。自動は共用SPOT #21・#25・#29のみ）
+  allRestrictions(state).forEach(r=>{
+    const d=document.createElement("div");d.className="restriction"+(r.auto?" auto":"");
+    d.dataset.auto=r.auto?"1":"";
+    d.title=r.auto?`#${r.spot} 他社使用制限帯（自動・前後15分） ${fmt(r.start)}〜${fmt(r.end)} 他社 ${r.flights.join("・")}`:`#${r.spot} 制限帯 ${fmt(r.start)}〜${fmt(r.end)}`;
     d.style.left=x(r.start)+"px";d.style.width=(r.end-r.start)*pxPerMin+"px";
     d.style.top=(rowY(r.spot)+5)+"px";d.style.height="36px";chart.appendChild(d);
   });
@@ -2178,7 +2226,7 @@ function render(){
     (ovOtherMap[oi]||[]).forEach(([os,oe])=>{
       inner+=`<span class="overlapseg" style="left:${(os-o.start)*pxPerMin}px;width:${(oe-os)*pxPerMin}px"></span>`});
     b.innerHTML=inner;
-    b.title=`他社便 ${o.flight} #${o.spot} ${o.estimated?`推定滞在 ${fmt(o.start)}〜${fmt(o.end)}（出発60分前から駐機イメージの仮バー。到着時刻は未確認）`:`滞在 ${fmt(o.start)}〜${fmt(o.end)}`} / 出発 ${fmt(o.end)}${o.to?" →"+o.to:""}${o.from?" / "+o.from+"発":""}${estDelay?` / 出発見込み ${fmt(o.estDep)}（+${estDelay}分）`:""}${o.status?` / ${o.status}`:""}${ai?` / ADS-B ${ai.label}（推定・${new Date(adsbAt).toTimeString().slice(0,5)}取得、REGは表示しません）`:""} / 編集不可（社内公式JSON otherFlights・テキスト取込で更新）`;
+    b.title=`他社便 ${o.flight} #${o.spot} ${o.estStart?`前便推定到着（仮） ~${fmt(o.start)}〜${fmt(o.end)}（出発は公式・到着ゲート未確認）`:o.estimated?`推定滞在 ${fmt(o.start)}〜${fmt(o.end)}（出発60分前から駐機イメージの仮バー。到着時刻は未確認）`:`滞在 ${fmt(o.start)}〜${fmt(o.end)}`} / 出発 ${fmt(o.end)}${o.to?" →"+o.to:""}${o.from?" / "+o.from+"発":""}${estDelay?` / 出発見込み ${fmt(o.estDep)}（+${estDelay}分）`:""}${o.status?` / ${o.status}`:""}${ai?` / ADS-B ${ai.label}（推定・${new Date(adsbAt).toTimeString().slice(0,5)}取得、REGは表示しません）`:""} / 編集不可（社内公式JSON otherFlights・テキスト取込で更新）`;
     chart.appendChild(b);
   });
   state.flights.forEach(f=>{
@@ -2510,8 +2558,11 @@ function fitTowNuki(){
   });
 }
 function renderRestrictions(){
-  $("restrictions").innerHTML=state.restrictions.map(r=>
-    `<div>#${esc(r.spot)} ${fmt(r.start)}〜${fmt(r.end)} <button onclick="openRestriction(${r.id})">編集</button></div>`).join("")||"なし";
+  const manual=state.restrictions.map(r=>
+    `<div>#${esc(r.spot)} ${fmt(r.start)}〜${fmt(r.end)} <button onclick="openRestriction(${r.id})">編集</button></div>`);
+  const auto=autoRestrictions(state).map(r=>
+    `<div>#${esc(r.spot)} ${fmt(r.start)}〜${fmt(r.end)} <span class="mini">自動（他社使用・前後15分・${esc(r.flights.join("・"))}）</span></div>`);
+  $("restrictions").innerHTML=[...manual,...auto].join("")||"なし";
 }
 /* ---- drag: vertical move + drag-connect ----
    縦ドラッグは従来どおりスポット変更。接続可能な相手便の行に近づくと
@@ -3110,7 +3161,7 @@ const HELP={
   btnAdsb:["ADS-B試作","無料ADS-B（adsb.lol、羽田中心250nm、cors.dev経由）をON/OFFします。既定OFF、ONの間も手動更新＋5分間隔だけ穏やかに取得します。SKY便名で照合し、飛行中／着陸／スポットイン推定を表示します。他社バーも同じ取得でcallsign（JAL573→JL573）照合し、飛行中＝出発済推定・羽田近傍で地上かつ出発時刻超過＝遅延推定（赤い超過分）を表示します（REGは表示せず、REG自動修正はSKYのみ）。飛行中は位置・速度からETAを概算し、定刻と3分以上ずれるとバーの左端をETA寄りに動かします（定刻は薄い破線ゴーストで残り、遅延区間は赤、早着区間は水色。定刻データは書き換えません）。便名が一致した便の実測REGが表示と違う場合は、接続先便も含めて静かに実測REGへ修正します（変更テキストには出ません。OFF時は修正しません）。スポット番号自体はADS-Bでは分かりません。失敗時は既存の推定表示を維持します。"],
   btnAdsbRefresh:["ADS-B更新","ADS-Bを今すぐ1回だけ取得します。連打防止のため30秒以内の再取得はしません。"],
   adsb:["ADS-B試作","無料ADS-Bで圏内（羽田250nm）のSKY便を照合した結果です。飛行中／着陸／スポットイン推定とETAは位置・高度・速度からの概算推定で、実運航の判断には使わないでください。ETAで左端が動いても定刻データは変わりません。"],
-  btnInternal:["社内公式データ連携","社内システムのJSON URLを設定すると、1〜5分間隔（既定3分）で読み取り専用GETし、便名が一致した便だけにREG・スポット・見込み（estArr/estDep）・欠航・中抜き・スポット制限を公式値で反映します（公式を正。手編集は次の取得で戻ります）。既定OFF、OFFで取得と見込み表示を止めます（反映済みデータは戻りません）。未マッチ便は追加しません。他社便は otherFlights 配列（flight:JAL573／spot:21／dep:07:45、arr（前便到着時刻・arrStartも可）/from/to/estDep/status任意）で渡すと他社バーを全置換し、無ければ現在の他社バーを維持します（arrが無い他社便は出発60分前からの推定滞在で表示）。失敗時は静かに前回表示を維持し、競合・注意チェック先頭に最終取得からの経過（N分前）が出ます。モニター表示では設定変更できません。JSON仕様はREADME参照。"],
+  btnInternal:["社内公式データ連携","社内システムのJSON URLを設定すると、1〜5分間隔（既定3分）で読み取り専用GETし、便名が一致した便だけにREG・スポット・見込み（estArr/estDep）・欠航・中抜き・スポット制限を公式値で反映します（公式を正。手編集は次の取得で戻ります）。既定OFF、OFFで取得と見込み表示を止めます（反映済みデータは戻りません）。未マッチ便は追加しません。他社便は otherFlights 配列（flight:JAL573／spot:21／dep:07:45、arr（前便到着時刻・arrStartも可、推定ならarrEstimated:true）/from/to/estDep/status任意）で渡すと他社バーを全置換し、無ければ現在の他社バーを維持します（arrが無い他社便は出発60分前からの推定滞在で表示）。失敗時は静かに前回表示を維持し、競合・注意チェック先頭に最終取得からの経過（N分前）が出ます。モニター表示では設定変更できません。JSON仕様はREADME参照。"],
   btnOfficial:["公式ETA補助","スカイマーク公式発着案内のETAを補助としてON/OFFします。既定OFF、ONの間も近い到着便（現在-1時間〜+3時間）がある路線だけ最大3路線を10分間隔で薄っすら取得します。ETAは実測ADS-Bが主で、公式ETAはADS-Bで取れない便だけの参考に使います。それも無ければ定刻表示のままです。路線コードが確認できたCTS/FUK/UKB着のみ対象で、KOJ/OKA/SHI着は公式未取得としてADS-B概算に任せます。公式にゲート・REGはありません。CORSのためcors.dev経由で、失敗時は既存表示を維持します。"],
   btnOfficialRefresh:["公式ETA補助更新","公式ETA（補助）を今すぐ1回だけ取得します。連打防止のため60秒以内の再取得はしません。"],
   official:["公式ETA（補助）","スカイマーク公式発着案内から取得した到着見込みの参考表示です。ETAは実測ADS-Bが主で、公式はADS-Bで取れない便だけバーの左端に反映します（定刻は薄い破線ゴースト、遅延区間は赤）。取れない便は定刻のままです。実運航の判断には公式ページで再確認してください。"],
@@ -3125,10 +3176,10 @@ const HELP={
   wxcharts:["羽田 気象コメント / TAF図","気象庁の羽田空港（RJTT）気象コメント（ADJH01_RJTT）とTAF図（QMCD98_RJTT）のサムネイルです。クリックで拡大表示します。"],
   livecam:["HNDライブカメラ","羽田空港のYouTubeライブカメラです。再生ボタンを押すまで動画は読み込まれません（遅延読込）。"],
   radar:["羽田上空","ADS-Bの緯度経度をFR24風にプロットします（15/50/150/450km）。黄色がSKY便、青が他社、灰色が地上。機影は進行方向、実線は航跡、破線は5分先の速度ベクトル（推定）。50km以下では滑走路（16R/34L・16L/34R・04/22・05/23）と延長中心線、他社便名ラベルも表示。機影に触れると便名・機種・高度・速度・方位が出ます。土地は国土地理院、気象は気象庁（降水/雷/竜巻ナウキャスト、雲=ひまわり赤外、風・気温=AMeDAS矢印+気温）。Windyボタンで公式embed（風、kt）を重ね表示、リンクでも開けます。取得間隔は従来どおり穏やか（ZIP版5分）で、FR24のような秒単位の滑らかさはありません。"],
-  restrictions:["スポット制限","使えないスポットの時間帯です。チャートでは赤斜線で表示され、便が抵触すると競合チェックに出ます。「編集」で時刻を直せます。"],
+  restrictions:["スポット制限","使えないスポットの時間帯です。手動制限は赤斜線で「編集」から時刻を直せます。#21・#25・#29は共用SPOTで、他社が使う間も必然的に制限扱いとなり、他社バーから前後15分バッファ付きの自動制限帯（橙斜線）が生成されます。間に隙間があっても他社が続く場合は間も含めて1つの制限時間区域に連結します。他スポットの制限は別理由で従来どおり手動のみです。便が抵触すると競合チェックに出ます。"],
   nowknob:["▼ 基準時刻のつまみ","左右にドラッグすると、その時刻時点のステータス色（飛行中／これから出発／出発済）で表示されます。上部の「現在時刻に戻す」で現在時刻基準に戻ります。"],
   lefthandle:["バーの左端","左右にドラッグすると到着時刻を変更できます（到着遅れの反映）。グランド35分を切るとDLA SETするか聞かれます。"],
-  otherbar:["他社バー","#21/#25/#29等PBBの他社使用便です（SKYと同じ太さ・形式で薄い色、便名だけ控えめ、REG表示なし）。編集・ドラッグはできず、クリックしても編集は開きません。到着時刻が未確認の便は出発60分前から駐機しているイメージの仮バー（推定滞在60分）で、ツールチップに推定である旨が出ます。SKY便と重なると競合・注意チェックに出ます（制限帯にも抵触する場合は制限帯警告に一本化）。更新は社内公式JSONのotherFlights全置換（arrStartは確実な前便到着・スポットインが分かる時だけ任意で付けるとバー開始に反映。Flightradar24／ADS-B履歴で前便到着時刻が分かっても到着ゲート不明・未来便REG未割当ならarrStartは付けず推定滞在のままにします。本日分は全便出発1時間前の仮バーです）、またはインプットデータの他社便行（JAL573 #21 07:45）です。変更テキスト・一覧表・トーイング一覧には入りません。"],
+  otherbar:["他社バー","#21/#25/#29等PBBの他社使用便です（SKYと同じ太さ・形式で薄い色、便名だけ控えめ、REG表示なし）。編集・ドラッグはできず、クリックしても編集は開きません。前便推定到着が分かれば不確かでも仮開始（開始時刻に「~」）として採用し、分からなければ出発60分前から駐機しているイメージの仮バー（推定滞在60分）で、ツールチップに推定である旨が出ます。SKY便と重なると競合・注意チェックに出ます（制限帯にも抵触する場合は制限帯警告に一本化）。更新は社内公式JSONのotherFlights全置換（arrStartは前便推定到着（不確かでも可、出発が正しければよい）を付けると仮開始としてバー開始に反映します（arrEstimated:true／estStart:trueで「~」付き仮表示。到着ゲート未確認でも採用）。本日分はJAL573前夜21:55・JAL433 09:01・JAL213前夜21:51が仮開始、他は出発1時間前の仮バーです）、またはインプットデータの他社便行（JAL573 #21 07:45）です。変更テキスト・一覧表・トーイング一覧には入りません。共用SPOTの#21・#25・#29では他社使用時間帯が前後15分バッファ付きで自動的に制限帯（橙斜線）になり、隙間があっても他社が続く場合は連結されます。"],
   bar:["便バー","夜間最終便は到着PBB区間（到着便名＋時刻）と駐機区間に分かれ、青点線がトーイング時刻です。到着PBB区間を上下ドラッグすると到着スポットが変わり、駐機スポットへ落とすと夜間トーイング解除になります。タップで編集画面が開きます。上下ドラッグでスポット変更、左端ドラッグで到着時刻変更ができます。接続可能な相手便（夜間STAY機材・到着のみ便など）の行に近づけると相手が青く光り、青点線と吸着枠でプレビューされて行に吸着します（バーの長さは変わりません）。そのまま離すと同一機材接続が成立し、夜間STAYスポットからトーイングなしで直接出発する形になります。左が到着便、右が出発便、真ん中が機材REGです。"],
   spot:["スポット","その行のスポット番号です。PBBは#19-22・#25・#29で旅客便を優先アサインします。夜間駐機はPBBが空いていればPBB優先で、夜間PBB駐機可は#19・#20・#22・#25だけです（#21・#29は夜間他社使用のため夜間駐機不可）。#41・#501・#401Rはレンタルのため夜間駐機は原則使わない最終手段、#206-208はバス可だが推奨しない、#1BAY・#2BAY・#1Cは駐機のみです。便バーを上下にドラッグすると別のスポットへ移せます。"],
   axis:["時間軸","時間列のすぐ上の細い日付ストリップは0:00境目で3日分をFRI 12/18形式のみで表示し（運航日区間は強調・平日薄グレー/土曜薄青/日曜薄赤）、横スクロール中も今見ている日付のラベルが左端に残ります。時間は上が日本時間（太線が正時・中線が:30）、下がUTCです。赤い帯が現在の1時間です。▼つまみを動かすと指定時刻時点の色で確認できます。"],
@@ -3709,7 +3760,7 @@ setInterval(()=>{if(!document.hidden)opsFetchWx(false)},15*60*1000);
 /* --- 計算群 --- */
 function opsVacancy(){const out=[];PBB_SPOTS.forEach(sp=>{
 const busy=opsSegs().filter(s=>s.spot===sp).map(s=>[s.start,s.end])
-.concat(state.restrictions.filter(r=>r.spot===sp).map(r=>[r.start,r.end]))
+.concat(allRestrictions(state).filter(r=>r.spot===sp).map(r=>[r.start,r.end]))
 .concat(otherFlightsOf(state).filter(o=>o.spot===sp).map(o=>[o.start,o.end])).sort((a,b)=>a[0]-b[0]); // 他社バーも占有
 let cur=300;busy.forEach(([s,e])=>{if(s-cur>=20&&cur<1500)out.push({sp,start:cur,end:Math.min(s,1500)});cur=Math.max(cur,e)});
 if(1500-cur>=20)out.push({sp,start:cur,end:1500})});
@@ -3886,7 +3937,7 @@ const byReg={};state.flights.forEach(f=>{if(!f.reg)return;byReg[f.reg]=byReg[f.r
 if(f.dep)byReg[f.reg].n++;byReg[f.reg].ground+=Math.max(0,f.end-f.start)});
 h+=card("15 機材稼働",Object.entries(byReg).sort((a,b)=>b[1].ground-a[1].ground).slice(0,14)
 .map(([r,v])=>`${esc(r)} ${v.n}セクター 地上${Math.floor(v.ground/60)}:${String(v.ground%60).padStart(2,"0")}`).join("<br>"));
-const pred={};state.restrictions.forEach(r=>{const k=`#${r.spot} ${fmt(r.start)}〜${fmt(r.end)}`;pred[k]=(pred[k]||0)+1});
+const pred={};allRestrictions(state).forEach(r=>{const k=`#${r.spot} ${fmt(r.start)}〜${fmt(r.end)}${r.auto?"（自動）":""}`;pred[k]=(pred[k]||0)+1});
 h+=card("19 制限予測（推定）",Object.entries(pred).map(([k,v])=>`${k} 明日も制限の可能性（現在${v}件）`).join("<br>")||"制限なし");
 const fee=opsFee();
 h+=card("37 停留料概算",
