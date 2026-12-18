@@ -26,9 +26,11 @@ header .fold-menu{position:fixed;right:8px;top:46px;z-index:60;display:none;flex
 header .fold-menu.open{display:flex}
 header .fold-menu button{text-align:left;padding:7px 9px;font-size:12.5px}
 #restrictions{display:grid;gap:2px;font-variant-numeric:tabular-nums}
-#restrictions .rrow{display:grid;grid-template-columns:64px 118px minmax(0,1fr) auto;gap:8px;align-items:center;padding:2px 4px;border-bottom:1px dashed var(--grid);font-size:12.5px;line-height:1.35}
+#restrictions .rrow{display:grid;grid-template-columns:56px 112px minmax(0,1fr) 72px;column-gap:10px;align-items:center;padding:3px 4px;border-bottom:1px dashed var(--grid);font-size:12.5px;line-height:1.35}
+#restrictions .rrow .mini{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #restrictions .rrow:last-child{border-bottom:none}
-#restrictions .rrow button{padding:1px 10px;font-size:11.5px;border-radius:999px;line-height:1.5}
+#restrictions .rrow button{width:100%;min-height:28px;padding:3px 0;font-size:12px;font-weight:700;letter-spacing:.1em;white-space:nowrap;border-radius:999px;line-height:1.4}
+@media(max-width:700px){#restrictions .rrow{grid-template-columns:48px 104px minmax(0,1fr) 64px;column-gap:6px}}
 #btnAddRestriction{padding:1px 10px;font-size:11.5px;border-radius:999px;margin-top:4px;line-height:1.5}
 #btnRestrictionPaste{padding:1px 10px;font-size:11.5px;border-radius:999px;line-height:1.5}
 section.panel[data-help="restrictions"]{padding:8px 12px}
@@ -41,7 +43,7 @@ button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-w
 button.active{background:var(--yellow);color:#222;border-color:#d9b400;font-weight:700}
 button:disabled{opacity:.45;cursor:default}
 main{padding:6px 10px 30px;max-width:1600px;margin:0 auto}
-.legend{display:flex;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;gap:3px 10px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px 9px;font-size:11.5px;margin-bottom:5px}
+.legend{display:flex;flex-wrap:wrap;white-space:nowrap;gap:3px 10px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px 9px;font-size:11.5px;margin-bottom:5px}
 .legend::-webkit-scrollbar{display:none}
 .legend>*{flex:none}
 .sw{display:inline-block;width:20px;height:11px;border-radius:6px;vertical-align:-1px;margin-right:4px;border:1px solid rgba(0,0,0,.18)}
@@ -179,6 +181,8 @@ body.help-mode [data-help]:hover,body.help-mode .bar:hover,body.help-mode .spot-
 svg.towlines{position:absolute;left:64px;top:53px;pointer-events:none;z-index:1;overflow:visible;opacity:.9}
 section.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:12px}
 section.panel h2{font-size:16px;margin:0 0 8px}
+#warnings{max-height:none;overflow:visible}
+section.panel[data-help="warnings"]{overflow:visible}
 .warn{padding:7px 10px;border-left:4px solid var(--red);background:rgba(229,72,77,.08);margin:5px 0;cursor:pointer;border-radius:0 8px 8px 0;font-size:14px}
 .warn.caution{border-color:#e8a13a;background:rgba(232,161,58,.10)}
 .warn{display:flex;align-items:center;gap:10px}
@@ -302,8 +306,8 @@ details.board-sub summary{cursor:pointer;font-weight:800;font-size:13.5px}
 #ctxMenu button.danger{color:var(--red);font-weight:700}
 .towrow[data-id]{cursor:pointer;border-radius:6px}
 .towrow[data-id]:hover{background:color-mix(in srgb,var(--blue) 10%,var(--panel))}
-.towlist{font-variant-numeric:tabular-nums;font-size:13px;line-height:1.45;overflow:hidden}
-.towlist.many{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-content:space-evenly}
+.towlist{font-variant-numeric:tabular-nums;font-size:12.5px;line-height:1.4;overflow:hidden}
+.towlist.many{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-content:start}
 .wxcharts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wxchart{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;padding:0;text-align:left;font:inherit}
 .wxchart .cap{display:flex;justify-content:space-between;gap:6px;padding:4px 8px;font-size:12px;font-weight:800;color:var(--text);background:var(--row-alt)}
@@ -318,10 +322,10 @@ main,.towlive,.towlive-main,.towlive-side,section.panel{min-width:0;max-width:10
 .wxcharts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .wxchart{min-width:0}.wxchart .cap span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .towlist .t{font-weight:700}
-.towlist>div.towrow{display:grid;grid-template-columns:5.2ch 8.2ch 6ch 1.6ch 6ch 3.8ch minmax(0,1fr);column-gap:.45ch;align-items:baseline;padding:1px;min-width:0}
+.towlist>div.towrow{display:grid;grid-template-columns:4.8ch 7.2ch 5.2ch 1.2ch 5.2ch 3.2ch minmax(0,26ch);column-gap:.3ch;justify-content:start;align-items:baseline;padding:1px;min-width:0}
 .towrow>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .towrow .note{white-space:normal;overflow-wrap:anywhere;color:var(--muted)}
-@media(max-width:700px){.towlist{font-size:12.5px}.towlist>div.towrow{grid-template-columns:4.9ch 7.6ch 5.6ch 1.4ch 5.6ch 3.4ch minmax(0,1fr);column-gap:.35ch}}
+@media(max-width:700px){.towlist{font-size:12px}.towlist>div.towrow{grid-template-columns:4.6ch 6.8ch 5ch 1.1ch 5ch 3ch minmax(0,1fr);column-gap:.25ch}}
 dialog{border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--text);max-width:640px;width:calc(100vw - 24px);max-height:92vh;overflow:auto;padding:0}
 dialog::backdrop{background:rgba(10,20,40,.45)}
 .dlg-head{position:sticky;top:0;background:var(--panel);display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);z-index:2}
@@ -355,7 +359,10 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;padding:10px;bo
 #dlgQuality .qitem{padding:8px 10px;border-left:4px solid #e8a13a;background:rgba(232,161,58,.10);margin:6px 0;border-radius:0 8px 8px 0;font-size:14px;line-height:1.55}
 #dlgQuality .qitem.error{border-color:var(--red);background:rgba(229,72,77,.08)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#17233b;color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:50;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
-#swapbar{display:none;gap:8px;align-items:center;background:#fff3f3;border:1px solid var(--red);color:#7a1f22;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}
+#swapbar{display:none;gap:8px;align-items:center;flex-wrap:wrap;background:#fff3f3;border:1px solid var(--red);color:#7a1f22;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}
+#swapbar .swap-side{padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+#swapbar .swap-side.active{background:var(--red);color:#fff;border-color:var(--red)}
+#swapmsg{flex:1 1 260px;min-width:0;line-height:1.45}
 body.dark #swapbar{background:#3a1d24;color:#ffd7d9}
 @media (max-width:600px){
   main{padding:8px 6px 24px} header{padding:5px 6px} h1{font-size:16px;width:auto}
@@ -384,7 +391,7 @@ body.dark #swapbar{background:#3a1d24;color:#ffd7d9}
  h1{font-size:15px;width:auto;flex:none;margin-right:2px}
  button{flex:none;padding:6px 8px;font-size:12px;border-radius:8px}
  main{padding:6px 4px 20px}
- .legend{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;font-size:11px;padding:4px 8px;margin-bottom:5px;scrollbar-width:none}
+ .legend{flex-wrap:wrap;white-space:nowrap;font-size:11px;padding:4px 8px;margin-bottom:5px}
  .chart-wrap{max-height:calc(100dvh - 118px);border-radius:8px}
  .bar{top:14px}
  section.panel{padding:8px 10px;margin-top:8px}
@@ -497,7 +504,7 @@ body.dark .ops-card h3{color:#9fd0ff}
  body.handover-print #printHandover{display:block!important;font-size:12px;margin-top:10px;white-space:pre-wrap}
  body.handover-print #wxLine,body.handover-print #opsPanel{display:none!important}
 }
-@media(max-width:700px){#flightSearch{width:70px}.ops-grid{grid-template-columns:1fr}#wxLine{font-size:10px}#wxLine .metar{font-size:10px}}
+@media(max-width:700px){#flightSearch{width:70px}.ops-grid{grid-template-columns:1fr}#wxLine{font-size:10px;flex-wrap:wrap;height:auto;row-gap:2px;overflow-x:visible}#wxLine .metar{font-size:10px}}
 
 
 /* ===== トーイング/中抜き 右側ライブ ===== */
@@ -526,32 +533,22 @@ body.dark .live-head a{color:#9fd0ff}
 .radar-status b{color:var(--text)}
 .radar-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:3px}
 .radar-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
-/* 左右BOX縦幅揃え: 通常は全体高さを固定し、左右とも同じ高さで下端を揃える。
-   ただし小幅PC・件数多・運用支援表示時は、固定高さの中でトーイング/中抜きの行が
-   圧縮されて重なり・文字潰れになるため、全体を「最低高さ」にして内容分だけ伸ばす
-   （左右の下端揃えは維持し、右レーダー列が余りを吸収）。行自体は絶対に圧縮しない。 */
+/* 左右BOXは高さを揃えず自然な高さ（下端揃え撤回）。トーイング/中抜き・
+   競合・注意は縦スクロールなしで全件そのまま伸ばす。行は圧縮しない。 */
 @media(min-width:1051px){
- .towlive{align-items:stretch;min-height:clamp(620px,calc(85vw - 273px),790px)}
- .towlive-main,.towlive-side{height:100%;min-height:0}
- .towlive-main{display:flex;flex-direction:column;gap:10px}
- .towlive-side{display:flex;flex-direction:column;gap:10px}
- .towlive-side>section.panel[data-help="livecam"]{flex:0 0 auto}
- .towlive-side>section.panel[data-help="radar"]{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
- .radar-status{min-height:36px}
- .radar-legend{margin-top:auto;padding-top:4px}
- .towlive-main>section.panel[data-help="warnings"]{flex:0 0 auto;overflow:visible}
- #opsSlot{flex:8 1 220px;min-height:180px} /* 表示時のみ（非表示は下のdisplay:none）。潰れず全体が伸びる */
+ .towlive{align-items:start}
+ .towlive-main,.towlive-side{min-height:0}
+ .towlive-main>section.panel[data-help="warnings"]{overflow:visible}
  #opsSlot:empty,#opsSlot:has(#opsPanel[hidden]){display:none}
- #opsSlot #opsPanel{height:100%;overflow-y:auto;scrollbar-gutter:stable}
- .towlive-main>section.panel[data-help="towlist"],.towlive-main>section.panel[data-help="nukilist"]{flex:1 1 auto;min-height:min-content;min-width:0;display:flex;flex-direction:column;padding:9px 12px}
+ #opsSlot #opsPanel{overflow:visible}
+ .towlive-main>section.panel[data-help="towlist"],.towlive-main>section.panel[data-help="nukilist"]{min-width:0;padding:8px 10px}
  .towlive-main>section.panel[data-help="towlist"] h2,.towlive-main>section.panel[data-help="nukilist"] h2{font-size:14px;margin-bottom:2px}
- .towlive-main .towlist{flex:1 0 auto;min-height:min-content;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-evenly;font-size:13px;line-height:1.4}
- .towlive-main .towlist.many{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:space-evenly}
- .towlive-main>section.panel[data-help="wxcharts"]{flex:0 0 204px;padding:8px 12px}
+ .towlive-main .towlist{min-width:0;overflow:hidden;font-size:12.5px;line-height:1.4}
+ .towlive-main .towlist.many{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:start}
+ .towlive-main>section.panel[data-help="wxcharts"]{padding:8px 12px}
  .towlive-main>section.panel[data-help="wxcharts"] h2{font-size:14px;margin-bottom:4px}
- .towlive-main .towlist>div{flex:none;min-height:min-content;padding:2px 1px;border-bottom:1px dashed var(--grid)}
+ .towlive-main .towlist>div{padding:1px;border-bottom:1px dashed var(--grid)}
  .towlive-main .towlist>div:last-child{border-bottom:none}
- .towlive-main .towlist .t{width:54px}
 }
 @media(max-width:1050px){.towlive{grid-template-columns:minmax(0,1fr)}.towlive-side{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}}
 @media(max-width:700px){.towlive-side{grid-template-columns:1fr}.towlist.many{grid-template-columns:minmax(0,1fr)}}
@@ -601,7 +598,7 @@ body.monitor .nowline .nowhandle{pointer-events:none}
   </span>
 </header>
 <main>
-  <div id="swapbar"><span id="swapmsg"></span><button class="primary" id="swapConfirm">確定</button><button id="swapCancel">キャンセル</button></div>
+  <div id="swapbar"><span id="swapmsg"></span><button type="button" class="swap-side" id="swapSideArr" aria-pressed="false">到着側交換</button><button type="button" class="swap-side" id="swapSideDep" aria-pressed="true">出発側交換</button><button class="primary" id="swapConfirm">確定</button><button id="swapCancel">キャンセル</button></div>
   <div class="legend" id="legend" data-help="legend"></div>
   <div class="chart-wrap" id="chartWrap"><div class="chart" id="chart"></div></div>
   <section class="panel" id="listPanel" hidden data-help="list"><h2>一覧表</h2>
@@ -1171,7 +1168,7 @@ const PREV_NIGHT={"001":{arr:"730",start:-80,from:"CTS"},"703":{arr:"026",start:
   if(m&&f.start<0&&!f.arr){f.arr=m.arr;f.start=m.start;f.from=m.from}
 }));
 uid=Math.max(0,...state.flights.map(f=>f.id))+1;
-let pxPerMin=1.15, refMin=null, swapMode=false, swapFirst=null, swapSecond=null, editId=null, editRestrictionId=null; // refMin=null:現在時刻に追従 / 数値:指定時刻（分）で判定
+let pxPerMin=1.15, refMin=null, swapMode=false, swapFirst=null, swapSecond=null, swapSide="dep", editId=null, editRestrictionId=null; // refMin=null:現在時刻に追従 / 数値:指定時刻（分）で判定
 let regFocus=null; // 同REGハイライト対象REG（表示のみ・保存データには入れない）
 let saveWarned=false;
 function save(){if(MONITOR)return;const ok=lsSet("hnd-spot-v1",JSON.stringify(state))&&lsSet("hnd-spot-base",JSON.stringify(baseline));
@@ -2056,6 +2053,7 @@ function adsbShortReg(full){ // JA73NC→NC / JA737N→7N（既存の短縮2文�
   const sh=r.slice(-2);
   return /[A-Z]/.test(sh)?sh:"";
 }
+let silentFlashSuppress=new Set(); // 静かな自動修正（ADS-B REG）で点滅させない便id
 function applyAdsbRegs(byNum){
   if(!adsbOn||!byNum)return 0; // ADS-B OFF時はしない
   const now=nowMin();let changed=0;
@@ -2077,7 +2075,7 @@ function applyAdsbRegs(byNum){
     const group=state.flights.filter(f=>(f.ac||("reg:"+f.reg))===ac);
     if(!group.length||group.every(f=>f.reg===short))return;
     const oldRegs=[...new Set(group.map(f=>f.reg))];
-    group.forEach(f=>f.reg=short); // 接続先便も同機材として追随
+    group.forEach(f=>{f.reg=short;silentFlashSuppress.add(f.id)}); // 接続先便も同機材として追随（しれっと修正なので点滅させない）
     baseline.flights.forEach(b=>{if((b.ac||("reg:"+b.reg))===ac||group.some(f=>f.id===b.id))b.reg=short}); // 変更テキストに出さない
     [state,baseline].forEach(st=>(st.acceptedWarnings||[]).forEach(a=>{ // 許容済み警告を復活させない
       oldRegs.forEach(o=>{if(o&&o!==short)a.key=a.key.split("/"+o+"/").join("/"+short+"/")});
@@ -3425,7 +3423,7 @@ function openConnCandidates(id){
     .sort((a,b)=>b.minGdt-a.minGdt||a.prox-b.prox).slice(0,6);
   showCandPanel(`<div class="rowline"><b>接続変更候補: ${esc(flightLabel(f))} ${esc(f.reg)} #${esc(f.spot)} GDT${f.end-f.start}分${delayF?`（ETA+${delayF}分）`:""}</b>
     <button type="button" onclick="closeCandPanel()">閉じる</button></div>
-    <p class="note" style="margin:2px 0">到着便・REGを相手と入れ替えます（スポット・STDは不変）。新GDTはETA遅れ考慮。</p>`+
+    <p class="note" style="margin:2px 0">到着側交換です: 到着便・STA・到着スポット・REG（機材）を相手と入れ替え、出発側（出発便・STD・出発スポット）は不変。新GDTはETA遅れ考慮。</p>`+
     (cands.length?cands.map(c=>`<div class="cand-row">
       <b>相手 ${esc(flightLabel(c.g))}</b><span>${esc(c.g.reg)} #${esc(c.g.spot)} STA ${fmt(c.g.start)} STD ${fmt(c.g.end)}</span>
       <span>新GDT 自便${c.gdtF}分 / 相手${c.gdtG}分</span>
@@ -3437,13 +3435,19 @@ function applyConnCandidate(id,gid){
   if(MONITOR)return;
   const f=state.flights.find(x=>x.id===id),g=state.flights.find(x=>x.id===gid);
   if(!f||!g)return;
-  if(!confirm(`接続を変更しますか？\n${flightLabel(f)} ${f.reg} ⇄ ${flightLabel(g)} ${g.reg}\n到着便・出発地・REGを入れ替えます（スポット・STD不変）。`))return;
+  const sim=JSON.parse(JSON.stringify(state));
+  const sf=sim.flights.find(x=>x.id===f.id),sg=sim.flights.find(x=>x.id===g.id);
+  const notes=swapSides(sf,sg,"arr");
+  const before=visibleWarnings(),after=visibleWarnings(sim);
+  const errKeys=new Set(before.filter(w=>w.level==="error").map(w=>w.key));
+  const newErr=after.filter(w=>w.level==="error"&&!errKeys.has(w.key));
+  if(newErr.length){toast("⚠ 到着側交換すると競合が増えます: "+newErr[0].msg);return}
+  if(!confirm(`到着側交換しますか？\n${flightLabel(f)} ${f.reg} ⇄ ${flightLabel(g)} ${g.reg}\n到着便・STA・到着スポット・REGを入れ替え、出発側（出発便・STD・出発スポット）は不変です。`+(notes.length?`\n⚠ ${notes.join("\n")}`:"")))return;
   pushUndo();
-  [f.arr,g.arr]=[g.arr,f.arr];[f.from,g.from]=[g.from,f.from];
-  [f.reg,g.reg]=[g.reg,f.reg];[f.ac,g.ac]=[g.ac,f.ac];
+  swapSides(f,g,"arr");
   [f,g].forEach(x=>{if(x.dla&&dlaProposal(x.start)<=x.end)x.dla=null});
   closeCandPanel();render();
-  toast(`接続変更しました: ${flightLabel(f)} / ${flightLabel(g)}（Undo可）`);
+  toast(`到着側交換しました: ${flightLabel(f)} / ${flightLabel(g)}（Undo可）`);
 }
 /* ---- 一括編集 ---- */
 function updateBulkBar(){
@@ -3882,28 +3886,9 @@ function renderTowList(){
   $("nukilist").innerHTML=html(nuki);
   $("towlist").classList.toggle("many",tow.length>=13);
   $("nukilist").classList.toggle("many",nuki.length>=13);
-  // 左右縦幅揃え: 余り高さは件数比ではなく行数比で配分（2列表示は行数が半分。
-  // 件数比だと中抜きBOXが潰れて重なる）。不足分はCSS側で全体を伸ばして全件表示。
-  const tp=document.querySelector('section[data-help="towlist"]'),np=document.querySelector('section[data-help="nukilist"]');
-  const rowsOf=n=>Math.max(1,n>=13?Math.ceil(n/2):n);
-  if(tp)tp.style.flexGrow=rowsOf(tow.length);
-  if(np)np.style.flexGrow=rowsOf(nuki.length);
-  requestAnimationFrame(fitTowNuki);
+  // ボックスは自然な高さで全件表示（下端揃え・文字サイズ自動圧縮なし）
 }
-function fitTowNuki(){
-  // 縦スクロールなしで全件表示: 件数とBOX高さから文字サイズを自動調整（10〜13px）。
-  // 小幅PC（1051〜1199px）は左列が狭く2列の文字が切れやすいため上限12px。
-  // スマホ幅は1列表示なので行数は件数そのまま。
-  const cap=(window.innerWidth>=1051&&window.innerWidth<1200)?12:13;
-  ["towlist","nukilist"].forEach(id=>{
-    const el=$(id);if(!el)return;
-    const n=el.children.length;if(!n)return;
-    const cols=(el.classList.contains("many")&&window.innerWidth>700)?2:1;
-    const rows=Math.ceil(n/cols);
-    const h=el.clientHeight;
-    if(h>0){const fs=Math.max(10,Math.min(cap,Math.floor(h/rows/1.42)));el.style.fontSize=fs+"px"}
-  });
-}
+function fitTowNuki(){/* 自然な高さで全件表示するため文字圧縮はしない */}
 function renderRestrictions(){
   const manual=state.restrictions.map(r=>
     `<div class="rrow"><span><b>#${esc(r.spot)}</b></span><span>${fmt(r.start)}〜${fmt(r.end)}</span><span class="mini">手動</span><button onclick="openRestriction(${r.id})">編集</button></div>`);
@@ -4145,17 +4130,76 @@ function tryMoveSpot(f,seg,newSpot){
   else if(max>0)toast(`#${newSpot} に移動（${max}分重なり・待たせ許容）`);else toast(`#${newSpot} に移動しました`);
   return true;
 }
-/* ---- connection swap ---- */
+/* ---- connection swap（前半／後半をぶった切って交換。便まるごと入れ替えではない） ---- */
+/* 到着側交換: 到着便・STA・出発地・到着スポット(arrSpot)・REG/ac（機材）を入れ替え、
+   出発側（出発便・STD・出発スポット=spot）は元のまま。
+   出発側交換: 出発便・STD・目的地・出発スポット(spot)・DLAを入れ替え、
+   到着側とREGは元のまま。REGは常に対到着側（機材）に付き、前半と後半で分かれない。
+   中抜き・トーイングはレコード側に残し、新しいSTA/STDで成立しなければ
+   中抜き解除／トーイング仮時刻（出発45分前目安）を付け、確定前に明示する。 */
+function swapFixTow(f,notes){
+  const effArr=f.arrSpot||f.spot;
+  f.arrSpot=(effArr&&effArr!==f.spot)?effArr:"";
+  if(f.towFrom&&f.towFrom===(f.arrSpot||f.spot))f.towFrom="";
+  if(f.towTo&&f.towTo===f.spot)f.towTo="";
+  const nk=f.nuki&&f.nuki.spot&&f.nuki.spot!==f.spot?f.nuki:null;
+  if(f.nuki&&(!nk||!(f.start<nk.out&&nk.out<nk.back&&nk.back<f.end))){
+    notes.push(`${f.arr}→${f.dep}便の中抜き（#${f.nuki.spot}）は新しい接続時刻で成立しないため解除されます`);
+    f.nuki=null;
+  }
+  if(f.arrSpot&&f.arrSpot!==f.spot&&!nukiOf(f)){
+    if(!(typeof f.towAt==="number"&&f.start<f.towAt&&f.towAt<f.end)){
+      f.towAt=(f.end-45>f.start+5)?f.end-45:(f.start+15<f.end-5)?f.start+15:null;
+      notes.push(`${f.arr}→${f.dep}便は #${f.arrSpot}⇢#${f.spot} トーイングが発生します${f.towAt!=null?`（仮 ${fmt(f.towAt)}・出発45分前目安、後で調整可）`:"（時刻未定）"}`);
+    }
+  }else if(!f.arrSpot)f.towAt=null;
+  return f;
+}
+function swapSides(a,b,side){ // a,bはクローン前提。notes付きで返す
+  const notes=[];
+  const aArrSpot=a.arrSpot||a.spot,bArrSpot=b.arrSpot||b.spot;
+  if(side==="arr"){
+    [a.arr,b.arr]=[b.arr,a.arr];[a.from,b.from]=[b.from,a.from];
+    [a.start,b.start]=[b.start,a.start];
+    [a.reg,b.reg]=[b.reg,a.reg];[a.ac,b.ac]=[b.ac,a.ac];
+    a.arrSpot=bArrSpot;b.arrSpot=aArrSpot;
+  }else{
+    a.arrSpot=aArrSpot;b.arrSpot=bArrSpot; // 到着スポットを明示化してから出発スポットだけ交換（到着側は動かさない）
+    [a.dep,b.dep]=[b.dep,a.dep];[a.to,b.to]=[b.to,a.to];
+    [a.end,b.end]=[b.end,a.end];[a.spot,b.spot]=[b.spot,a.spot];
+    [a.dla,b.dla]=[b.dla,a.dla];
+  }
+  swapFixTow(a,notes);swapFixTow(b,notes);
+  return notes;
+}
+function swapEligible(f){return f&&f.arr&&f.dep&&!f.night&&!f.standby&&!f.cancelled&&f.start>=0}
+function swapPreviewText(){
+  const a=state.flights.find(f=>f.id===swapFirst),b=state.flights.find(f=>f.id===swapSecond);
+  if(!a||!b){$("swapmsg").textContent=swapSide==="arr"
+    ?"到着側交換: 1つ目の接続ペアをタップ（到着便・到着スポット・REGを相手と入れ替え、出発側は元のまま）"
+    :"出発側交換: 1つ目の接続ペアをタップ（出発便・出発スポットを相手と入れ替え、到着側・REGは元のまま）";return}
+  const sa=JSON.parse(JSON.stringify(a)),sb=JSON.parse(JSON.stringify(b));
+  const notes=swapSides(sa,sb,swapSide);
+  const line=f=>`SKY${f.arr}（#${f.arrSpot||f.spot}）→SKY${f.dep}（#${f.spot}）REG ${f.reg}`;
+  $("swapmsg").textContent=`${swapSide==="arr"?"到着側交換":"出発側交換"}プレビュー: ${line(sa)} ／ ${line(sb)}`+(notes.length?` ⚠ ${notes.join("／")}`:"");
+}
+function setSwapSide(side){
+  swapSide=side;
+  $("swapSideArr").classList.toggle("active",side==="arr");
+  $("swapSideDep").classList.toggle("active",side==="dep");
+  $("swapSideArr").setAttribute("aria-pressed",side==="arr");
+  $("swapSideDep").setAttribute("aria-pressed",side==="dep");
+  swapPreviewText();
+}
 function onBarClick(id){
   if(MONITOR)return;
   const cf=state.flights.find(f=>f.id===id);
   if(cf&&cf.start<0){toast("前日夜間駐機バーは編集できません");return}
   if(!swapMode){openFlight(id);return}
-  if(swapFirst==null){swapFirst=id;markPreview();$("swapmsg").textContent="入れ替え先の便をタップしてください";return}
+  if(!swapEligible(cf)){toast("⚠ 接続入れ替えは日中の到着→出発ペアだけが対象です（夜間駐機／スタンバイ／欠航／到着のみ・出発のみは不可）");return}
+  if(swapFirst==null){swapFirst=id;markPreview();$("swapmsg").textContent="入れ替え先の接続ペアをタップしてください（到着側交換／出発側交換は上のボタンで選択）";return}
   if(id===swapFirst)return;
-  swapSecond=id;markPreview();
-  const a=state.flights.find(f=>f.id===swapFirst),b=state.flights.find(f=>f.id===swapSecond);
-  $("swapmsg").textContent=`${a.dep}便（#${a.spot}）⇄ ${b.dep}便（#${b.spot}）赤点線プレビュー中`;
+  swapSecond=id;markPreview();swapPreviewText();
   $("swapConfirm").disabled=false;
 }
 function markPreview(){
@@ -4166,29 +4210,29 @@ function endSwap(){swapMode=false;swapFirst=swapSecond=null;$("swapbar").style.d
 $("btnSwap").onclick=()=>{
   if(swapMode){endSwap();return}
   swapMode=true;swapFirst=swapSecond=null;$("btnSwap").classList.add("active");
-  $("swapbar").style.display="flex";$("swapmsg").textContent="接続入れ替え: 1つ目の便をタップ";$("swapConfirm").disabled=true;
+  $("swapbar").style.display="flex";$("swapConfirm").disabled=true;setSwapSide(swapSide);
 };
+$("swapSideArr").onclick=()=>setSwapSide("arr");
+$("swapSideDep").onclick=()=>setSwapSide("dep");
 $("swapCancel").onclick=endSwap;
 $("swapConfirm").onclick=()=>{
   const a=state.flights.find(f=>f.id===swapFirst),b=state.flights.find(f=>f.id===swapSecond);
   if(!a||!b)return;
+  if(!swapEligible(a)||!swapEligible(b)){toast("⚠ 夜間駐機／スタンバイ／欠航便は接続入れ替えできません");return}
   const sim=JSON.parse(JSON.stringify(state));
   const sa=sim.flights.find(f=>f.id===a.id),sb=sim.flights.find(f=>f.id===b.id);
-  [sa.dep,sb.dep]=[sb.dep,sa.dep];[sa.end,sb.end]=[sb.end,sa.end];[sa.to,sb.to]=[sb.to,sa.to];[sa.dla,sb.dla]=[sb.dla,sa.dla];
-  if(a.night||b.night||a.standby||b.standby){toast("⚠ 夜間駐機／スタンバイ便は接続入れ替えできません");return}
-  if((nukiOf(sa)&&!(sa.start<nukiOf(sa).out&&nukiOf(sa).out<nukiOf(sa).back&&nukiOf(sa).back<sa.end))||
-     (nukiOf(sb)&&!(sb.start<nukiOf(sb).out&&nukiOf(sb).out<nukiOf(sb).back&&nukiOf(sb).back<sb.end))){
-    toast("⚠ 入れ替えると中抜き時刻が成立しません");return}
+  const notes=swapSides(sa,sb,swapSide);
   const before=visibleWarnings(),after=visibleWarnings(sim);
   const errKeys=new Set(before.filter(w=>w.level==="error").map(w=>w.key));
   const cauKeys=new Set(before.filter(w=>w.level==="caution").map(w=>w.key));
   const newErr=after.filter(w=>w.level==="error"&&!errKeys.has(w.key)); // 件数でなく新規エラーで判定
   const newCau=after.filter(w=>w.level==="caution"&&!cauKeys.has(w.key));
   if(newErr.length){toast("⚠ 入れ替えると競合が増えます: "+newErr[0].msg);return}
-  if(newCau.length&&!confirm("入れ替えると注意が増えます。続けますか？\n"+newCau.slice(0,3).map(w=>w.msg).join("\n")))return;
+  const confirmNotes=[...notes,...newCau.slice(0,3).map(w=>w.msg)];
+  if(confirmNotes.length&&!confirm(`${swapSide==="arr"?"到着側交換":"出発側交換"}で注意があります。続けますか？\n`+confirmNotes.join("\n")))return;
   pushUndo();
-  [a.dep,b.dep]=[b.dep,a.dep];[a.end,b.end]=[b.end,a.end];[a.to,b.to]=[b.to,a.to];[a.dla,b.dla]=[b.dla,a.dla];
-  endSwap();render();toast("接続を入れ替えました");
+  const realNotes=swapSides(a,b,swapSide);
+  endSwap();render();toast(`${swapSide==="arr"?"到着側交換":"出発側交換"}しました（Undo可）`+(realNotes.length?"・トーイング／中抜きはプレビューどおり":""));
 };
 /* ---- flight popup ---- */
 function fillSpotSelect(sel,allowEmpty,towOrder){
@@ -4546,7 +4590,10 @@ $("inApply").onclick=()=>{
 /* ---- change text ---- */
 function changeLines(){
   const lines={機材変更:[],スポット変更:[],中抜き:[],トーイング:[]};
-  const baseById={};baseline.flights.forEach(f=>baseById[f.id]=f);
+  const baseById={},baseByDep={},baseByArr={};
+  baseline.flights.forEach(f=>{baseById[f.id]=f;
+    if(f.dep&&!baseByDep[f.dep])baseByDep[f.dep]=f;
+    if(f.arr&&!baseByArr[f.arr])baseByArr[f.arr]=f});
   const curIds=new Set(state.flights.map(f=>f.id));
   baseline.flights.forEach(b=>{if(!curIds.has(b.id))lines.機材変更.push(`・SKY${b.arr||"---"}→SKY${b.dep||"---"} 削除（#${b.spot} / ${b.reg}）`)});
   state.flights.forEach(f=>{
@@ -4555,7 +4602,13 @@ function changeLines(){
     if(b.reg!==f.reg)lines.機材変更.push(`・SKY${f.dep||f.arr} REG ${b.reg}→${f.reg}（#${f.spot}）`);
     if(b.dep!==f.dep||b.arr!==f.arr)
       lines.機材変更.push(`・SKY${b.arr||"---"}→SKY${b.dep||"---"} ⇒ SKY${f.arr||"---"}→SKY${f.dep||"---"}（#${f.spot}）`);
-    if(b.spot!==f.spot)lines.スポット変更.push(`・SKY${f.dep||f.arr} #${b.spot}→#${f.spot}`);
+    // スポット変更は便名基準（接続交換で出発スポットが便と一緒に動いた場合は変更ではない）
+    const bDep=f.dep?baseByDep[f.dep]:null;
+    if(bDep&&bDep.spot!==f.spot)lines.スポット変更.push(`・SKY${f.dep} #${bDep.spot}→#${f.spot}`);
+    else if(!bDep&&b.spot!==f.spot)lines.スポット変更.push(`・SKY${f.dep||f.arr} #${b.spot}→#${f.spot}`);
+    const bArrF=f.arr?baseByArr[f.arr]:null;
+    const bArrSpot=bArrF?(bArrF.arrSpot||bArrF.spot):(b.arrSpot||b.spot),fArrSpot=f.arrSpot||f.spot;
+    if(bArrSpot!==fArrSpot&&!nightTowOf(f))lines.スポット変更.push(`・SKY${f.arr||f.dep} 到着#${bArrSpot}→#${fArrSpot}`);
     const bNuki=nukiOf(b),fNuki=nukiOf(f);
     const bn=bNuki?`中抜き#${bNuki.spot} ${fmt(bNuki.out)}出/${fmt(bNuki.back)}戻`:"中抜きなし";
     const fn=fNuki?`中抜き#${fNuki.spot} ${fmt(fNuki.out)}出/${fmt(fNuki.back)}戻`:"中抜きなし";
@@ -4589,7 +4642,7 @@ let helpMode=false;
 const HELP={
   btnInput:["インプットデータ","1行=1便のテキストを貼り付けて取り込みます。取り込む前にプレビューで読み取り結果を確認できます。他社便は「JL573 #21 07:45」の行で取り込め（時刻2つなら到着 出発）、他社便行がある時だけ他社バーを全置換します（無ければ現在の他社バー維持）。出発のみの他社便は出発45分前からの推定滞在で表示します。"],
   btnManual:["マニュアル入力","新規便を手入力で追加します（保存するまで追加されません）。既存便を直す時はチャートのバーをタップしてください。前日夜間駐機バーは編集できません。"],
-  btnSwap:["接続入れ替え","このボタンを押してから便バーを2つタップすると、出発便の接続を入れ替えます。確定前に赤点線でプレビューされます。"],
+  btnSwap:["接続入れ替え","接続ペアの前半と後半をぶった切って交換します（便まるごと入れ替えではありません）。このボタンを押して便バーを2つタップし、「到着側交換」（到着便・STA・到着スポット・REGを入れ替え、出発側は元のまま）か「出発側交換」（出発便・STD・出発スポットを入れ替え、到着側・REGは元のまま）を選んで確定します。REGは常に対到着側（機材）に付きます。到着≠出発スポットになる場合はトーイングが発生し、プレビューと確定前確認に仮時刻付きで出ます。中抜きが成立しなくなる場合も明示して解除します。競合が増える交換は確定できません。Undoで戻せます。"],
   btnChange:["変更テキスト","基準から変えた機材・スポット・中抜き・トーイングだけを、全社チャット向けのテキストにします。コピーして貼るだけです。送信タイミングは人が見て送ります（自動送信なし）。"],
   btnRange:["表示範囲","チャートを5:00〜翌1:00の日中帯の先頭（5:00）に戻します。開いた時は現在時刻付近から表示されます。時間軸は前日20:00〜翌09:00まであり、前日20時以降・翌09時までは今日パターンを模した前日/翌日バー（破線・斜線、表示のみ）です。横スクロールで見られます（圧縮はしません）。"],
   btnNow:["現在時刻に戻す","▼つまみを動かして指定時刻の色にしている時に、現在時刻基準の表示に戻し、現在時刻付近までスクロールします。"],
@@ -5301,9 +5354,9 @@ if(kind==="dlaOne"&&f){pushUndo();f.dla=+arg;opsLog(opsName(f)+" DLA SET "+fmt(+
 if(kind==="dlaAll"){const ps=opsDlaProposals();if(!ps.length)return;pushUndo();
 ps.forEach(x=>x.f.dla=x.proposal);opsLog("DLA一括"+ps.length+"件");render();toast("DLA SET "+ps.length+"件アクセプト");return}
 if(kind==="cancel"&&f){pushUndo();f.cancelled=!f.cancelled;opsLog(opsName(f)+(f.cancelled?" 欠航扱い":" 欠航解除"));render();return}
-if(kind==="swapDep"&&f){const b=state.flights.find(x=>x.id===+arg);if(!b)return;pushUndo();
-[f.dep,b.dep]=[b.dep,f.dep];[f.end,b.end]=[b.end,f.end];[f.to,b.to]=[b.to,f.to];
-opsLog("接続候補適用 "+opsName(f)+"⇄"+opsName(b));render();return}
+if(kind==="swapDep"&&f){const b=state.flights.find(x=>x.id===+arg);if(!b||!swapEligible(f)||!swapEligible(b))return;pushUndo();
+swapSides(f,b,"dep");
+opsLog("出発側交換 "+opsName(f)+"⇄"+opsName(b));render();return}
 if(kind==="moveSpot"&&f){const seg=segments(f)[0];tryMoveSpot(f,seg,arg);return}
 if(kind==="sim"){const sel=$("simFlight");const sf=state.flights.find(x=>x.id===+sel.value);
 opsSim=sf?opsChainSim(sf,Math.max(0,+$("simDelay").value||0)):"";renderOps(true);return}
@@ -5357,7 +5410,7 @@ const swap=state.flights.filter(x=>x.id!==f.id&&x.dep&&x.end>f.end+20).sort((a,b
 return `${opsName(f)} GDT${f.end-f.start}分 #${f.spot}<br>`+
 `<button onclick="opsAction('dlaOne',${f.id},${dlaProposal(f.start)})">DLA ${fmt(dlaProposal(f.start))}</button>`+
 (free?`<button onclick="opsAction('moveSpot',${f.id},'${free.sp}')">空きPBB #${free.sp}へ</button>`:"")+
-(swap?`<button onclick="opsAction('swapDep',${f.id},${swap.id})">${swap.dep}便と接続交換</button>`:"")}).join("<hr>"):"GDT35分未満なし");
+(swap?`<button onclick="opsAction('swapDep',${f.id},${swap.id})">${swap.dep}便と出発側交換</button>`:"")}).join("<hr>"):"GDT35分未満なし");
 const bus=opsSegs().filter(s=>!s.nuki&&(!s.f.night||s.nightArr)&&!s.f.standby&&(s.f.arr||s.f.dep)&&["openbus","busdiscouraged","open"].includes((SPOT_INFO[s.spot]||{}).type));
 h+=card("7 バス手配（リードタイム30分）",bus.length?bus.map(s=>{const ev=s.f.dep?s.f.end:s.f.start,arrange=ev-30,late=ref>=arrange&&ref<ev;return `手配目安 ${fmt(arrange)}（30分前） ${opsName(s.f)} #${s.spot}${late?' <span class="tag warn">手配時刻過ぎ・要確認</span>':""}`}).join("<br>")+'<div class="mini">バススポット使用時は30分前手配が目安です。</div>':"バススポット便なし");
 const landed=Object.keys(adsbByArr||{}).filter(k=>["landed","spotin"].includes(adsbByArr[k].phase));
@@ -5517,7 +5570,8 @@ const f=state.flights.find(x=>x.id===+b.dataset.id);
 if(f&&f.cancelled)b.classList.add("cancelled")});
 const cur={};state.flights.forEach(f=>cur[f.id]=JSON.stringify(f));
 if(opsPrevFlights&&!opsFirstRender){
-const changed=Object.keys(cur).filter(id=>opsPrevFlights[id]!==cur[id]);
+const changed=Object.keys(cur).filter(id=>opsPrevFlights[id]!==cur[id]&&!silentFlashSuppress.has(+id)); // 実際に変わった便だけ点滅（関連便・静か修正は光らせない）
+silentFlashSuppress.clear();
 if(changed.length){
 changed.forEach(id=>document.querySelectorAll(`.bar[data-id="${id}"]`).forEach(b=>b.classList.add("diff-flash","impact")));
 const names=changed.map(id=>{const f=state.flights.find(x=>x.id===+id);return f?opsName(f):id}).slice(0,4);
