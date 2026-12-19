@@ -1678,17 +1678,17 @@ function otherActual(o){ // JAL ATA/ATD（羽田公式change_time・表示レイ
   return{ata,atd,etd};
 }
 const otherOcc=o=>{const a=otherActual(o);return{start:a.ata!=null?a.ata:o.start,end:a.atd!=null?a.atd:(a.etd!=null?a.etd:o.end),...a}}; // 実績占有区間
-function defaultOtherFlights(){ // 2026-12-19 羽田公式出発（#25他社なし）。前便判明便は前便到着から、他は出発35分前開始の仮バー
-  // JL573: 朝は他SPOTからトーイングインし、SKY001便（#21・06:20出発）が出た後に入る。開始=出発35分前の07:10（仮）。
-  // JL433は前便JL606 STA09:00、JL693は前便JL164 STA13:15、JL147は前便JL480 STA14:50、JL637は前便JL612 STA16:45、JL229は前便JL440 STA19:55から表示。JL377前便JL396は臨時便で時刻未確認のため出発35分前の仮バー。
-  return[{flight:"JL573",spot:"21",end:"07:45",towIn:true,status:"他SPOTからトーイングイン（001出発後）"},
-    {flight:"JL153",spot:"29",end:"07:50",to:"MSJ"},
-    {flight:"JL433",arrFlight:"JL606",spot:"21",end:"09:50",start:"09:00",estStart:true,from:"NGS",status:"前便JL606 STA09:00"},
+function defaultOtherFlights(){ // 2026-12-20 羽田公式出発（#25他社なし）。前便判明便は前便到着から、他は出発35分前開始の仮バー
+  // JL433は前便JL606 STA09:00、JL693は前便JL164 STA13:15、JL295は前便JL214 STA14:40、JL229は前便JL440 STA19:55から表示。JL377前便JL396は臨時便で時刻未確認のため出発35分前の仮バー。
+  return[{flight:"JL551",spot:"21",end:"07:35"},
+    {flight:"JL213",spot:"29",end:"07:45"},
+    {flight:"JL433",arrFlight:"JL606",spot:"21",end:"09:50",start:"09:00",estStart:true,status:"前便JL606 STA09:00"},
     {flight:"JL693",arrFlight:"JL164",spot:"21",end:"14:30",start:"13:15",estStart:true,status:"前便JL164 STA13:15"},
-    {flight:"JL147",arrFlight:"JL480",spot:"21",end:"16:00",start:"14:50",estStart:true,from:"TAK",to:"AOJ",status:"前便JL480 STA14:50"},
-    {flight:"JL637",arrFlight:"JL612",spot:"21",end:"17:35",start:"16:45",estStart:true,from:"NGS",to:"KMJ",status:"前便JL612 STA16:45"},
+    {flight:"JL295",arrFlight:"JL214",spot:"21",end:"16:35",start:"14:40",estStart:true,status:"前便JL214 STA14:40"},
+    {flight:"JL159",spot:"21",end:"17:40"},
     {flight:"JL377",arrFlight:"JL396",spot:"21",end:"18:35",status:"前便JL396（時刻未確認）"},
-    {flight:"JL229",arrFlight:"JL440",spot:"21",end:"20:55",start:"19:55",estStart:true,from:"MYJ",status:"前便JL440 STA19:55"}]
+    {flight:"JL151",spot:"21",end:"19:45"},
+    {flight:"JL229",arrFlight:"JL440",spot:"21",end:"20:55",start:"19:55",estStart:true,status:"前便JL440 STA19:55"}]
     .map(o=>makeOther(o));
 }
 function sanitizeOtherFlights(v){ // 保存データに無い（旧データ）＝デフォルト9便。空配列は「他社なし」として保持する
@@ -1932,30 +1932,30 @@ function defaultData(){
     F("024","101","NK","22","-21:40","07:20","FUK","UKB"),
     F("","003","NF","19","06:35","07:30","","FUK",{towFrom:"25"}),
     F("","705","NN","22","07:50","08:15","","CTS",{towFrom:"1C"}),
-    F("","513","NR","19","07:55","08:25","","OKA",{towFrom:"1BAY"}),
+    F("","513","NR","25","07:55","08:25","","OKA",{towFrom:"1BAY"}),
     F("","303","NP","20","08:00","08:40","","KOJ",{towFrom:"2BAY"}),
     F("100","103","NX","22","08:30","09:10","UKB","UKB"),
     F("002","007","NG","19","08:35","09:15","FUK","FUK"),
-    F("300","519","7R","29","08:55","15:35","KOJ","OKA",{nuki:["206","10:15","15:00"],extra:{arrSpot:"29"}}),
-    F("102","009","7U","19","10:25","11:15","UKB","FUK"),
-    F("510","523","NY","29","09:50","18:50","OKA","OKA",{nuki:["501","10:20","18:15"],extra:{arrSpot:"19"}}),
-    F("706","613","7X","22","09:55","11:05","CTS","SHI"),
+    F("300","519","7R","22","08:55","15:35","KOJ","OKA",{nuki:["206","10:15","15:00"],extra:{arrSpot:"29"}}),
+    F("102","009","7U","21","10:25","11:15","UKB","FUK"),
+    F("510","523","NY","22","09:50","18:50","OKA","OKA",{nuki:["501","10:20","18:15"],extra:{arrSpot:"19"}}),
+    F("706","613","7X","19","09:55","11:05","CTS","SHI"),
     F("302","711","ND","20","10:10","11:00","KOJ","CTS"),
-    F("004","011","NC","21","10:25","11:50","FUK","FUK"),
-    F("710","517","7T","19","12:20","13:05","CTS","OKA"),
+    F("004","011","NC","25","10:25","11:50","FUK","FUK"),
+    F("710","517","7T","21","12:20","13:05","CTS","OKA"),
     F("512","713","NG","20","11:25","12:20","OKA","CTS"),
     F("006","013","NJ","22","11:55","12:35","FUK","FUK"),
-    F("106","105","NX","21","12:20","13:00","UKB","UKB"),
-    F("304","015","NP","25","13:00","13:40","KOJ","FUK"),
+    F("106","105","NX","19","12:20","13:00","UKB","UKB"),
+    F("304","015","NP","20","13:00","13:40","KOJ","FUK"),
     F("514","307","7Q","22","13:10","14:00","OKA","KOJ"),
-    F("712","717","NM","20","13:20","14:05","CTS","CTS"),
+    F("712","717","NM","25","13:20","14:05","CTS","CTS"),
     F("008","017","ND","19","13:30","14:20","FUK","FUK"),
-    F("010","019","NG","20","14:20","15:00","FUK","FUK"),
-    F("714","109","AB","19","14:55","15:30","CTS","UKB"),
+    F("010","019","NG","29","14:20","15:00","FUK","FUK"),
+    F("714","109","AB","25","14:55","15:30","CTS","UKB"),
     F("012","021","NN","20","15:25","16:05","FUK","FUK"),
-    F("110","723","AC","25","15:50","16:55","UKB","CTS"),
-    F("716","113","NT","29","16:25","17:40","CTS","UKB"),
-    F("516","521","NQ","19","16:25","17:05","OKA","OKA"),
+    F("110","723","AC","19","15:50","16:55","UKB","CTS"),
+    F("716","113","NT","22","16:25","17:40","CTS","UKB"),
+    F("516","521","NQ","29","16:25","17:05","OKA","OKA"),
     F("014","023","NC","20","16:30","17:20","FUK","FUK"),
     F("016","025","NJ","25","16:55","18:25","FUK","FUK"),
     F("112","309","AB","19","17:40","18:25","UKB","KOJ"),
@@ -1977,7 +1977,7 @@ function defaultData(){
     {id:1,spot:"41",start:parseT("06:00"),end:parseT("09:00")},
     {id:2,spot:"41",start:parseT("18:00"),end:parseT("19:00")},
   ];
-  return {version:21,flights,restrictions,acceptedWarnings:[],otherFlights:defaultOtherFlights()}; // 他社バー=2026-12-19羽田公式出発（#21 JL573は001出発後07:10開始（出発35分前）・433/693/147/637/377/229・#29 JL153、前便推定仮開始含む） // version10=現職追加回答（中抜き戻し出発35分前/トーイング同時2機/PBB前後15分希望・許容10分/APU判定）
+  return {version:21,flights,restrictions,acceptedWarnings:[],otherFlights:defaultOtherFlights()}; // 他社バー=2026-12-20羽田公式出発（#21 JL551/433/693/295/159/377/151/229・#29 JL213、前便推定仮開始含む） // version10=現職追加回答（中抜き戻し出発35分前/トーイング同時2機/PBB前後15分希望・許容10分/APU判定）
 }
 let sanitizeDropped=[]; // 読み込み時に除外した便（便名(理由)）。起動時に通知＋元データ退避する
 function sanitizeState(st){
@@ -7612,7 +7612,7 @@ const ph=document.createElement("div");ph.id="printHandover";document.body.appen
 const pn=document.createElement("div");pn.id="printNightPlan";document.body.appendChild(pn);
 // 変更テキスト理由タグ(9)
 const tagBox=document.createElement("div");tagBox.style.cssText="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px";
-tagBox.innerHTML=["遅延","未搭乗旅客捜索","機材変更","スポット制限","整備","欠航対応","その他"].map(t=>`<button type="button" onclick="opsReasonTag('${t}')"></button>`).join("");
+tagBox.innerHTML=["遅延","未搭乗旅客捜索","機材変更","スポット制限","整備","欠航対応","その他"].map(t=>`<button type="button" onclick="opsReasonTag('${t}')">${esc(t)}</button>`).join("");
 $("chText").parentNode.insertBefore(tagBox,$("chText"));
 // スポット制限貼り付け取り込み(8)
 const rp=document.createElement("div");rp.style.marginTop="6px";
@@ -7621,7 +7621,7 @@ rp.innerHTML=`<textarea id="restrictionPaste" placeholder="制限貼り付け �
 const restrPane=$("tabPaneRestr")||document.querySelector("[data-help='restrictions']"); // 夜間駐機・トーイングタブ内のスポット制限カード
 if(restrPane){restrPane.appendChild(rp);$("btnRestrictionPaste").onclick=opsImportRestrictions}
 })();
-window.opsReasonTag=t=>{const el=$("chText");if(!el.value.includes(""))el.value="\n"+el.value;el.focus()};
+window.opsReasonTag=t=>{const el=$("chText");const tag="【"+t+"】";if(!el.value.includes(tag))el.value=tag+"\n"+el.value;el.focus()};
 window.opsSearch=q=>{q=String(q||"").trim().toUpperCase().replace(/^SKY/,"");if(!q)return;
 const of=otherFlightsOf(state).find(x=>x.flight===q||otherCallsign(x.flight)===q);
 if(of){const b=document.querySelector(`.bar.other[data-other="${of.flight}"]`);
