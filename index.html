@@ -409,7 +409,7 @@ body.dark #swapbar{background:#3a1d24;color:#ffd7d9}
   body.board-print section#listPanel{display:block!important;page:boardA4;border:none;margin:0;padding:0}
   body.board-print #listBody{display:block!important}
   body.board-print .chart-wrap,body.board-print .legend,body.board-print #wxLine,body.board-print .towlive{display:none!important}
-  body.board-print .board-tools,body.board-print #boardBulk,body.board-print #boardSim,body.board-print #boardCand,
+  body.board-print .list-tabs,body.board-print #tabPaneRotation,body.board-print #tabPaneTow,body.board-print #tabPaneRestr,body.board-print .board-tools,body.board-print #boardBulk,body.board-print #boardSim,body.board-print #boardCand,
   body.board-print #boardMemo,body.board-print details.board-sub,body.board-print #boardTsvFallback{display:none!important}
   body.board-print .board-wrap{max-height:none;overflow:visible;border:none}
   body.board-print table.board{font-size:9.5px}
@@ -733,6 +733,11 @@ body.dark .rotg-seg.outline{color:var(--muted)}
 .axis .axiscorner{z-index:31!important;background:var(--panel)!important}
 .spot-label{z-index:10!important;background:var(--panel)!important}
 .row:nth-child(even) .spot-label{background:var(--row-alt)!important}
+.list-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.list-tabs{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.list-tabs button{padding:3px 12px;border-radius:999px;font-size:12px;font-weight:700}
+.list-tabs button.active{background:var(--sky,#1565c0);color:#fff;border-color:transparent}
+@media(max-width:640px){.list-tabs{margin-left:0}.list-tabs button{padding:3px 8px}}
 </style>
 </head>
 <body>
@@ -768,7 +773,7 @@ body.dark .rotg-seg.outline{color:var(--muted)}
   <div id="swapbar"><span id="swapmsg"></span><button class="primary" id="swapConfirm">確定</button><button id="swapCancel">キャンセル</button></div>
   <div class="legend" id="legend" data-help="legend"></div>
   <div class="chart-wrap" id="chartWrap"><div class="chart" id="chart"></div></div>
-  <section class="panel" id="listPanel" data-help="list" style="cursor:pointer" title="クリックで一覧表を開く／閉じる"><h2 style="margin:0"><button type="button" id="listToggle" aria-expanded="false" style="display:block;width:100%;text-align:left;font:inherit;font-weight:900;background:none;border:none;padding:0;cursor:pointer;color:inherit">▶ 一覧表</button></h2><div id="listBody" hidden>
+  <section class="panel" id="listPanel" data-help="list" style="cursor:pointer" title="クリックで開く／閉じる"><h2 class="list-head" style="margin:0"><button type="button" id="listToggle" aria-expanded="false" style="text-align:left;font:inherit;font-weight:900;background:none;border:none;padding:0;cursor:pointer;color:inherit">▶ 一覧表</button><span class="list-tabs" role="tablist" aria-label="表示切替"><button type="button" role="tab" data-list-tab="list" class="active">一覧表</button><button type="button" role="tab" data-list-tab="rotation">ローテーション</button><button type="button" role="tab" data-list-tab="tow">機材移動</button><button type="button" role="tab" data-list-tab="restr">スポット制限</button></span></h2><div id="listBody" hidden><div id="tabPaneList">
   <div id="boardDelay" aria-live="polite"></div>
   <div class="board-tools">
     <span class="seg" role="group" aria-label="到着/出発切替">
@@ -815,19 +820,17 @@ body.dark .rotg-seg.outline{color:var(--muted)}
   <textarea id="boardTsvFallback" hidden readonly aria-label="TSV手動コピー用"></textarea>
   <div class="board-wrap"><table class="board" id="board"></table></div>
   <details class="board-sub" id="boardNightWrap"><summary>夜間駐機一覧</summary><div id="boardNight"></div></details>
-  <details class="board-sub"><summary>機材ローテーション（REG×時間ガント 05:00〜24:00／飛行区間のみ着色・地上は空港コード）</summary><div id="boardRotation"></div></details>
+  </div><div id="tabPaneRotation" hidden><div id="boardRotation"></div></div><div id="tabPaneTow" hidden><h3 style="margin:4px 0">機材移動（トーイング・中抜き／優先：STD順）</h3><div class="towlist" id="towlist"></div><h3 style="margin:10px 0 4px">中抜き</h3><div class="towlist" id="nukilist"></div></div><div id="tabPaneRestr" hidden><div id="restrictions"></div><button id="btnAddRestriction">＋制限を追加</button></div><div id="tabPaneListTail">
   <details class="board-sub" id="boardHistWrap"><summary>変更履歴</summary>
     <div class="rowline" style="margin:6px 0"><span class="note">日時・便・変更前→後（このブラウザに保存、既存便データとは別キー）</span>
     <button type="button" onclick="clearBoardHistory()">履歴クリア</button></div>
     <div id="boardHistory"></div>
   </details>
-  </div></section>
+  </div></div></section>
   <div class="towlive">
     <div class="towlive-main">
       <section class="panel" data-help="warnings"><h2>競合・注意チェック</h2><div id="warnings"></div></section>
       <div id="opsSlot"></div>
-      <section class="panel" data-help="towlist"><h2>機材移動（トーイング・中抜き／優先：STD順）</h2><div class="towlist" id="towlist"></div></section>
-      <section class="panel" data-help="nukilist"><h2>中抜き</h2><div class="towlist" id="nukilist"></div></section>
     </div>
     <aside class="towlive-side no-print">
       <section class="panel" data-help="livecam">
@@ -853,8 +856,6 @@ body.dark .rotg-seg.outline{color:var(--muted)}
       </section>
     </aside>
   </div>
-  <section class="panel no-print" data-help="restrictions"><h2>スポット制限</h2><div id="restrictions"></div>
-    <button id="btnAddRestriction">＋制限を追加</button></section>
 </main>
 
 <dialog id="dlgFlight">
@@ -1099,11 +1100,11 @@ function makeOther(o){ // 他社便1件を正規化。不正ならnull。start�
 const otherLabel=o=>o&&o.arrFlight?`${o.arrFlight}→${o.flight}`:(o?o.flight:""); // 他社バーは到着便名→出発便名
 function defaultOtherFlights(){ // 2026-12-19 羽田公式出発（#25他社なし）。前便判明便は前便到着から、他は出発35分前開始の仮バー
   // JL573: 朝は他SPOTからトーイングインし、SKY001便（#21・06:20出発）が出た後に入る。開始=出発35分前の07:10（仮）。
-  // JL433は前便JL606 STA09:00、JL237は前便JL456 STA13:30、JL147は前便JL480 STA14:50、JL637は前便JL612 STA16:45、JL229は前便JL440 STA19:55から表示。JL377前便JL396は臨時便で時刻未確認のため出発35分前の仮バー。
+  // JL433は前便JL606 STA09:00、JL693は前便JL164 STA13:15、JL147は前便JL480 STA14:50、JL637は前便JL612 STA16:45、JL229は前便JL440 STA19:55から表示。JL377前便JL396は臨時便で時刻未確認のため出発35分前の仮バー。
   return[{flight:"JL573",spot:"21",end:"07:45",towIn:true,status:"他SPOTからトーイングイン（001出発後）"},
     {flight:"JL153",spot:"29",end:"07:50",to:"MSJ"},
     {flight:"JL433",arrFlight:"JL606",spot:"21",end:"09:50",start:"09:00",estStart:true,from:"NGS",status:"前便JL606 STA09:00"},
-    {flight:"JL237",arrFlight:"JL456",spot:"21",end:"14:35",start:"13:30",estStart:true,from:"TKS",to:"OKJ",status:"前便JL456 STA13:30"},
+    {flight:"JL693",arrFlight:"JL164",spot:"21",end:"14:30",start:"13:15",estStart:true,status:"前便JL164 STA13:15"},
     {flight:"JL147",arrFlight:"JL480",spot:"21",end:"16:00",start:"14:50",estStart:true,from:"TAK",to:"AOJ",status:"前便JL480 STA14:50"},
     {flight:"JL637",arrFlight:"JL612",spot:"21",end:"17:35",start:"16:45",estStart:true,from:"NGS",to:"KMJ",status:"前便JL612 STA16:45"},
     {flight:"JL377",arrFlight:"JL396",spot:"21",end:"18:35",status:"前便JL396（時刻未確認）"},
@@ -1188,7 +1189,7 @@ function defaultData(){
   //   今夜の外駐機3機（116・022・308）は右端（翌朝）も今日朝の形を模して表示だけトーイングイン→PBB出発にする（displaySegments。翌日情報は仮のため実データは変えず）。
   //   726は#25 PBB夜間駐機のまま翌朝出発し余計なトーイング表示を足さない。518STBYは翌朝出発表示を付けないため、003/303の翌朝表示が二重・競合にならない
   //   （前日/翌日バーは夜間駐機・STBY・朝イチトーイングイン便を模さない既存仕様のまま）。
-  // 接続はFlightradar24実績8日通算（2026-12-09途中〜16、204接続）最頻へ寄せた形。714→109・304→015・018→027・716→113・516→521・014→023。300→519と510→523は分散便の推定接続で中抜き。中抜き出しは到着+30分、戻し完了は出発35分前（510は09:50着#19→10:20に501へ、18:15に#22へ戻し完了）。GDT目安35分。
+  // 接続はFlightradar24実績8日通算（2026-12-09途中〜16、204接続）最頻へ寄せた形。714→109・304→015・018→027・716→113・516→521・014→023。300→519と510→523は分散便の推定接続で中抜き。中抜き出しは到着+30分、戻し完了は出発35分前（510は09:50着#19→10:20に501へ、18:15に#29へ戻し完了）。GDT目安35分。
   const flights=[
     F("730","001","NC","21","-22:40","06:20","CTS","FUK"),
     F("522","511","NE","19","-22:55","06:30","OKA","OKA"),
@@ -1203,7 +1204,7 @@ function defaultData(){
     F("002","007","NG","19","08:35","09:15","FUK","FUK"),
     F("300","519","7R","22","08:55","15:35","KOJ","OKA",{nuki:["206","10:15","15:00"],extra:{arrSpot:"29"}}),
     F("102","009","7U","19","10:25","11:15","UKB","FUK"),
-    F("510","523","NY","22","09:50","18:50","OKA","OKA",{nuki:["501","10:20","18:15"],extra:{arrSpot:"19"}}),
+    F("510","523","NY","29","09:50","18:50","OKA","OKA",{nuki:["501","10:20","18:15"],extra:{arrSpot:"19"}}),
     F("706","613","7X","22","09:55","11:05","CTS","SHI"),
     F("302","711","ND","20","10:10","11:00","KOJ","CTS"),
     F("004","011","NC","21","10:25","11:50","FUK","FUK"),
@@ -1218,9 +1219,9 @@ function defaultData(){
     F("010","019","NG","20","14:20","15:00","FUK","FUK"),
     F("714","109","AB","19","14:55","15:30","CTS","UKB"),
     F("012","021","NN","20","15:25","16:05","FUK","FUK"),
-    F("110","723","AC","19","15:50","16:55","UKB","CTS"),
-    F("716","113","NT","22","16:25","17:40","CTS","UKB"),
-    F("516","521","NQ","29","16:25","17:05","OKA","OKA"),
+    F("110","723","AC","25","15:50","16:55","UKB","CTS"),
+    F("716","113","NT","29","16:25","17:40","CTS","UKB"),
+    F("516","521","NQ","19","16:25","17:05","OKA","OKA"),
     F("014","023","NC","20","16:30","17:20","FUK","FUK"),
     F("016","025","NJ","25","16:55","18:25","FUK","FUK"),
     F("112","309","AB","19","17:40","18:25","UKB","KOJ"),
@@ -1242,7 +1243,7 @@ function defaultData(){
     {id:1,spot:"41",start:parseT("06:00"),end:parseT("09:00")},
     {id:2,spot:"41",start:parseT("18:00"),end:parseT("19:00")},
   ];
-  return {version:15,flights,restrictions,acceptedWarnings:[],otherFlights:defaultOtherFlights()}; // 他社バー=2026-12-19羽田公式出発（#21 JL573は001出発後07:10開始（出発35分前）・433/237/147/637/377/229・#29 JL153、前便推定仮開始含む） // version10=現職追加回答（中抜き戻し出発35分前/トーイング同時2機/PBB前後15分希望・許容10分/APU判定）
+  return {version:15,flights,restrictions,acceptedWarnings:[],otherFlights:defaultOtherFlights()}; // 他社バー=2026-12-19羽田公式出発（#21 JL573は001出発後07:10開始（出発35分前）・433/693/147/637/377/229・#29 JL153、前便推定仮開始含む） // version10=現職追加回答（中抜き戻し出発35分前/トーイング同時2機/PBB前後15分希望・許容10分/APU判定）
 }
 let sanitizeDropped=[]; // 読み込み時に除外した便（便名(理由)）。起動時に通知＋元データ退避する
 function sanitizeState(st){
@@ -3683,7 +3684,7 @@ async function copyBoardTsv(){
   }
 }
 function printBoardA4(){
-  expandListPanel();
+  setListTab("list");expandListPanel();
   document.body.classList.add("board-print");
   setTimeout(()=>window.print(),30);
 }
@@ -3800,7 +3801,29 @@ function renderRotation(){
       provs.push({s:out.e+35,e:inn.s-35,from:out.to,to:inn.from,label:"…",cls:"prov",
         title:`${out.to} … ${inn.from} 情報なし区間の仮バー（中間区間不明・推定）`,rec:null,kind:"prov"});
     }
-    const all=[...legs,...provs].sort((a,b)=>a.s-b.s||a.e-b.e);
+    let all=[...legs,...provs].sort((a,b)=>a.s-b.s||a.e-b.e);
+    // FR24機材別履歴 実データ（2026-12-19 13:05 JST取得、26/30機。7R・7T・7X・NQは履歴表示なしで従来推定）
+    const FR24={"7Q":[[465,"HND","KOJ"],[620,"KOJ","ASJ"],[715,"ASJ","KOJ"]],"7U":[[405,"HND","CTS"],[535,"CTS","UKB"],[705,"UKB","SDJ"]],"7Y":[[440,"KOJ","HND"],[595,"HND","FUK"]],"7Z":[[395,"NGO","KOJ"],[515,"KOJ","HND"],[660,"HND","CTS"]],"NA":[[430,"NGO","CTS"],[565,"CTS","IBR"],[690,"IBR","OKA"]],"NC":[[365,"NGO","OKA"],[655,"OKA","HND"]],"ND":[[480,"FUK","OKA"],[620,"OKA","UKB"]],"NE":[[485,"IBR","UKB"],[600,"UKB","NGS"],[715,"NGS","UKB"]],"NF":[[425,"IBR","FUK"],[630,"FUK","OKA"]],"NG":[[440,"NGS","UKB"],[540,"UKB","CTS"],[685,"CTS","IBR"]],"NJ":[[495,"HND","CTS"],[630,"CTS","FUK"]],"NK":[[550,"OKA","HND"],[740,"HND","CTS"]],"NL":[[490,"CTS","HND"],[665,"HND","SHI"]],"NM":[[480,"NGO","OKA"],[670,"OKA","SHI"]],"NN":[[440,"HND","UKB"],[560,"UKB","HND"],[675,"HND","FUK"]],"NP":[[425,"UKB","OKA"],[595,"OKA","NGO"],[755,"NGO","CTS"]],"NR":[[485,"UKB","CTS"],[635,"CTS","HND"]],"NT":[[490,"UKB","SDJ"],[605,"SDJ","UKB"],[730,"UKB","OKA"]],"NU":[[505,"HND","OKA"],[730,"OKA","UKB"]],"NX":[[420,"FUK","HND"],[555,"HND","FUK"],[715,"FUK","HND"]],"NY":[[460,"OKA","HND"]],"AA":[[380,"HND","FUK"],[540,"FUK","HND"],[710,"HND","FUK"]],"AB":[[520,"HND","KOJ"],[685,"KOJ","HND"]],"AC":[[430,"UKB","HND"],[550,"HND","UKB"],[670,"UKB","HND"]]};
+    if(todayStr()==="2026-12-19"&&FR24[r]){
+      const real=FR24[r].map(([ls,from,to])=>{
+        const tt=TT.find(t=>t.from===from&&t.to===to&&t.s===ls);
+        const label=tt?tt.f:(ls===595&&from==="HND"?"995":"");
+        const e=tt?tt.e:725;
+        return{s:ls,e,from,to,label,cls:"",title:`${label} ${from} ${fmt(ls)} → ${to} ${fmt(e)}（FR24実績 12/19 13:05取得）`,rec:null,kind:"fr24"};
+      });
+      // 以降は時刻表接続で推定（枠/色は従来どおり、titleに推定明記）
+      let pos=real[real.length-1].to,end=real[real.length-1].e;
+      const cont=[];
+      if(r==="7Y"){cont.push({s:800,e:900,from:"FUK",to:"HND",label:"994",cls:"",title:"994 FUK 13:20 → HND 15:00（臨時便・予定）",rec:null,kind:"prov"});pos="HND";end=900}
+      for(let i=0;i<6;i++){
+        const opts=TT.filter(t=>t.from===pos&&t.s>=end+30&&t.s-end<=240).sort((a,b)=>a.s-b.s);
+        if(!opts.length)break;
+        const t=opts[0];
+        cont.push({s:t.s,e:t.e,from:t.from,to:t.to,label:t.f,cls:"prov",title:`${t.f} ${t.from} ${fmt(t.s)} → ${t.to} ${fmt(t.e)}（FR24実績からの時刻表接続推定）`,rec:null,kind:"prov"});
+        pos=t.to;end=t.e;
+      }
+      all=[...real,...cont].sort((a,b)=>a.s-b.s||a.e-b.e);
+    }
     let bars="";
     // 地上空白: 飛行区間の間の空白中央に滞在空港コード
     let cursor=T0R,at=null; // at=直前飛行区間の到着空港
@@ -3847,7 +3870,7 @@ function renderRotation(){
     return `<div class="rotg-row${cls}"><button type="button" class="rotg-reg" onclick="toggleRegFocus(${escJs(r)})" title="JA738${r[1]} 737 MAX 8・同REGハイライト切替">${r}</button><span class="rotg-track">${bars}</span></div>`;
   }).join("");
   box.innerHTML=`<div class="rotg-wrap"><div class="rotg">${axis}${rows}${maxRows}${nowLine}</div></div>`+
-    `<p class="rotg-note">着色=飛行区間（灰=出発済／水色=飛行中／うぐいす色=これから）／空白=地上（中央=滞在空港）／枠だけ=羽田無関係便・情報なし区間（便名のみ・背景なし）／8A・8B=JA738A/B MAX通常パターン（FR24・日替わり推定）／中間区間は2026冬ダイヤ時刻表で推定。表示専用。</p>`;
+    `<p class="rotg-note">着色=飛行区間（灰=出発済／水色=飛行中／うぐいす色=これから）／空白=地上（中央=滞在空港）／枠だけ=羽田無関係便・情報なし区間（便名のみ・背景なし）／8A・8B=JA738A/B MAX通常パターン（FR24・日替わり推定）／12/19はFR24実績（13:05取得・26/30機、7R/7T/7X/NQは取得不可で従来推定）＋以降は時刻表接続推定。表示専用。</p>`;
 }
 /* ---- スポット変更候補／接続変更候補（確認後適用） ---- */
 function applySpotChange(f,spot){
@@ -5325,7 +5348,13 @@ $("btnZoomIn").onclick=()=>zoomBy(1.2);
 $("btnZoomOut").onclick=()=>zoomBy(1/1.2);
 function expandListPanel(){const b=$("listBody"),t=$("listToggle");if(b&&b.hidden){b.hidden=false;if(t){t.textContent="▼ 一覧表";t.setAttribute("aria-expanded","true");t.closest("h2").style.margin="0 0 8px";$("listPanel").style.cursor="default"}}}
 function toggleListPanel(){const b=$("listBody"),t=$("listToggle");if(!b)return;const open=b.hidden;b.hidden=!open;if(t){t.textContent=(open?"▼":"▶")+" 一覧表";t.setAttribute("aria-expanded",String(open));t.closest("h2").style.margin=open?"0 0 8px":"0";$("listPanel").style.cursor=open?"default":"pointer"}if(open)$("listPanel").scrollIntoView({behavior:"smooth"})}
-$("listPanel").onclick=e=>{const b=$("listBody");if(b.hidden||e.target.closest("h2"))toggleListPanel()};
+let listTab="list";
+function setListTab(tab){listTab=tab;document.querySelectorAll("[data-list-tab]").forEach(b=>b.classList.toggle("active",b.dataset.listTab===tab));
+  $("tabPaneList").hidden=tab!=="list";$("tabPaneListTail").hidden=tab!=="list";
+  $("tabPaneRotation").hidden=tab!=="rotation";$("tabPaneTow").hidden=tab!=="tow";$("tabPaneRestr").hidden=tab!=="restr";
+  expandListPanel();}
+document.querySelectorAll("[data-list-tab]").forEach(b=>b.onclick=e=>{e.stopPropagation();setListTab(b.dataset.listTab);$("listPanel").scrollIntoView({behavior:"smooth",block:"start"})});
+$("listPanel").onclick=e=>{if(e.target.closest(".list-tabs"))return;const b=$("listBody");if(b.hidden||e.target.closest("h2"))toggleListPanel()};
 $("btnList").onclick=toggleListPanel;
 $("btnPrint").onclick=()=>window.print();
 window.addEventListener("beforeprint",()=>{ // A3横1ページにチャートだけ収める（一覧A4印刷時は除く）
