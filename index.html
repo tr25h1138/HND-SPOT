@@ -243,6 +243,7 @@ table.board th{background:var(--row-alt)}
 .board-tools input{width:130px;max-width:45vw}
 table.board tr.delay td{background:rgba(229,72,77,.05)}
 table.board tr.departed td{background:color-mix(in srgb,var(--muted) 11%,var(--panel))}
+table.board tr.arrived-nuki td{background:color-mix(in srgb,var(--muted) 11%,var(--panel))} /* 中抜き到着完了（300/510等）は背景灰。STDまで・接続表示はそのまま */
 table.board tr.next td{box-shadow:inset 0 2px 0 var(--blue),inset 0 -2px 0 var(--blue);font-weight:700}
 table.board .etd{color:var(--red);font-weight:800}
 table.board .remain{color:var(--muted);font-variant-numeric:tabular-nums}
@@ -615,6 +616,8 @@ section.panel[data-help="restrictions"] h2{font-size:16px;margin-bottom:8px}
 .conn-chip.delayed{box-shadow:inset -14px 0 0 var(--red)}
 .conn-chip.cur{border-color:var(--sky);box-shadow:inset 0 0 0 2px var(--sky);font-weight:900;cursor:default}
 .conn-chip.cur.delayed{box-shadow:inset 0 0 0 2px var(--sky),inset -14px 0 0 var(--red)}
+.conn-chip.cur.done{border-color:var(--border);box-shadow:none;font-weight:700} /* 出発後・到着後（夜間/STBY）は接続枠を細く */
+.conn-chip.cur.done.delayed{box-shadow:inset -14px 0 0 var(--red)}
 .conn-sep{color:var(--muted);font-size:10px}
 .buf{display:inline-block;min-width:44px;text-align:center;font-weight:800;border-radius:6px;padding:1px 5px;font-variant-numeric:tabular-nums}
 .buf.ok{color:var(--muted);font-weight:600}
@@ -699,6 +702,8 @@ body.dark .rotg-seg.done{color:#fff}
 .rotg-seg.prov.done{background:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 5px,transparent 5px 10px),var(--gray)}
 .rotg-seg.prov.future{background:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 5px,transparent 5px 10px),var(--green)}
 body.dark .rotg-seg.prov{color:#dbe6f7;background-blend-mode:multiply}
+.rotg-seg.outline{background:transparent!important;border:1px solid var(--muted);color:var(--muted)} /* HND無関係便: 枠だけ便名・背景なし */
+body.dark .rotg-seg.outline{color:var(--muted)}
 .rotg-seg.eta{background:repeating-linear-gradient(45deg,rgba(229,72,77,.75) 0 3px,transparent 3px 7px);border-color:transparent;z-index:3}
 .rotg-now{position:absolute;top:20px;bottom:0;width:2px;background:var(--red);opacity:.75;z-index:4;pointer-events:none}
 .rotg-nowband{position:absolute;top:20px;bottom:0;background:rgba(229,72,77,.10);z-index:0;pointer-events:none}
@@ -763,7 +768,7 @@ body.dark .rotg-seg.prov{color:#dbe6f7;background-blend-mode:multiply}
   <div id="swapbar"><span id="swapmsg"></span><button class="primary" id="swapConfirm">確定</button><button id="swapCancel">キャンセル</button></div>
   <div class="legend" id="legend" data-help="legend"></div>
   <div class="chart-wrap" id="chartWrap"><div class="chart" id="chart"></div></div>
-  <section class="panel" id="listPanel" data-help="list"><h2><button type="button" id="listToggle" aria-expanded="false" style="font:inherit;font-weight:900;background:none;border:none;padding:0;cursor:pointer;color:inherit">▶ 一覧表</button></h2><div id="listBody" hidden>
+  <section class="panel" id="listPanel" data-help="list" style="cursor:pointer" title="クリックで一覧表を開く／閉じる"><h2 style="margin:0"><button type="button" id="listToggle" aria-expanded="false" style="display:block;width:100%;text-align:left;font:inherit;font-weight:900;background:none;border:none;padding:0;cursor:pointer;color:inherit">▶ 一覧表</button></h2><div id="listBody" hidden>
   <div id="boardDelay" aria-live="polite"></div>
   <div class="board-tools">
     <span class="seg" role="group" aria-label="到着/出発切替">
@@ -3721,18 +3726,23 @@ function renderRotation(){
     if(!code||ce-cs<15)return"";
     return `<span class="rotg-ground" style="left:${pct((cs+ce)/2)}%" title="${esc(title||code)}">${esc(code)}</span>`;
   };
+  // 2026冬ダイヤ時刻表（スカイマーク公式PDF timetable_2026winter.pdf）: 羽田発着の正確な時刻＋中間区間推定用
+  const TT="703 HND CTS 405 500;705 HND CTS 495 595;711 HND CTS 660 755;713 HND CTS 740 840;717 HND CTS 845 940;723 HND CTS 1015 1115;727 HND CTS 1120 1215;729 HND CTS 1230 1325;706 CTS HND 490 595;710 CTS HND 635 740;712 CTS HND 695 800;714 CTS HND 790 895;716 CTS HND 880 985;720 CTS HND 975 1075;726 CTS HND 1150 1255;730 CTS HND 1260 1360;101 HND UKB 440 520;103 HND UKB 550 630;105 HND UKB 780 860;109 HND UKB 930 1010;113 HND UKB 1060 1145;117 HND UKB 1205 1285;100 UKB HND 430 510;102 UKB HND 560 625;106 UKB HND 670 740;110 UKB HND 880 950;112 UKB HND 990 1060;116 UKB HND 1145 1215;001 HND FUK 380 500;003 HND FUK 450 575;007 HND FUK 555 680;009 HND FUK 675 805;011 HND FUK 710 840;013 HND FUK 755 880;015 HND FUK 820 940;017 HND FUK 860 985;019 HND FUK 900 1025;021 HND FUK 965 1090;023 HND FUK 1040 1170;025 HND FUK 1105 1235;027 HND FUK 1200 1315;002 FUK HND 420 515;004 FUK HND 540 625;006 FUK HND 620 715;008 FUK HND 715 810;010 FUK HND 760 860;012 FUK HND 830 925;014 FUK HND 890 990;016 FUK HND 915 1015;018 FUK HND 975 1075;020 FUK HND 1060 1160;022 FUK HND 1125 1220;024 FUK HND 1205 1300;026 FUK HND 1275 1365;301 HND KOJ 465 585;303 HND KOJ 520 640;307 HND KOJ 840 960;309 HND KOJ 1105 1225;300 KOJ HND 440 535;302 KOJ HND 515 610;304 KOJ HND 685 780;308 KOJ HND 1190 1285;511 HND OKA 390 570;513 HND OKA 505 695;517 HND OKA 785 965;519 HND OKA 935 1115;521 HND OKA 1025 1205;523 HND OKA 1130 1310;510 OKA HND 460 590;512 OKA HND 550 685;514 OKA HND 655 790;516 OKA HND 850 985;518 OKA HND 1005 1140;522 OKA HND 1245 1375;613 HND SHI 665 870;618 SHI HND 1035 1185;790 CTS IBR 565 650;792 CTS IBR 685 770;796 CTS IBR 1200 1285;791 IBR CTS 575 660;793 IBR CTS 810 895;795 IBR CTS 1085 1165;764 CTS NGO 930 1040;766 CTS NGO 1050 1160;768 CTS NGO 1255 1365;761 NGO CTS 430 530;765 NGO CTS 755 860;767 NGO CTS 1080 1185;172 CTS UKB 535 660;174 CTS UKB 895 1015;176 CTS UKB 1190 1310;178 CTS UKB 1220 1345;171 UKB CTS 485 595;173 UKB CTS 540 650;175 UKB CTS 905 1015;177 UKB CTS 1045 1155;772 CTS FUK 630 795;777 FUK CTS 1085 1220;153 SDJ UKB 605 695;155 SDJ UKB 825 915;157 SDJ UKB 1075 1165;152 UKB SDJ 490 570;154 UKB SDJ 705 785;156 UKB SDJ 955 1035;183 IBR UKB 485 565;185 IBR UKB 870 950;187 IBR UKB 1150 1225;189 IBR UKB 1265 1340;182 UKB IBR 465 535;184 UKB IBR 765 830;186 UKB IBR 1040 1105;188 UKB IBR 1270 1335;831 IBR FUK 425 550;835 IBR FUK 975 1100;834 FUK IBR 840 935;836 FUK IBR 1135 1225;531 IBR OKA 690 880;532 OKA IBR 905 1045;635 NGO KOJ 395 480;639 NGO KOJ 1200 1290;636 KOJ NGO 935 1010;638 KOJ NGO 1285 1355;551 NGO OKA 365 510;553 NGO OKA 480 635;557 NGO OKA 1045 1200;552 OKA NGO 595 710;554 OKA NGO 1165 1275;556 OKA NGO 1235 1345;141 UKB NGS 600 675;145 UKB NGS 915 990;147 UKB NGS 1205 1280;140 NGS UKB 440 505;142 NGS UKB 715 780;148 NGS UKB 1025 1090;131 UKB KOJ 435 505;135 UKB KOJ 830 900;137 UKB KOJ 1180 1250;132 KOJ UKB 540 605;134 KOJ UKB 810 880;138 KOJ UKB 1260 1325;591 UKB OKA 425 560;593 UKB OKA 730 870;595 UKB OKA 1050 1185;597 UKB OKA 1125 1260;592 OKA UKB 620 730;594 OKA UKB 730 840;596 OKA UKB 1000 1110;598 OKA UKB 1220 1330;163 UKB SHI 640 795;164 SHI UKB 835 955;503 FUK OKA 480 585;505 FUK OKA 630 740;509 FUK OKA 1020 1130;500 OKA FUK 615 715;502 OKA FUK 795 895;504 OKA FUK 915 1015;506 OKA FUK 945 1045;508 OKA FUK 1155 1255;381 KOJ ASJ 620 675;387 KOJ ASJ 995 1055;382 ASJ KOJ 715 770;388 ASJ KOJ 1095 1150;541 OKA SHI 670 725;547 OKA SHI 940 995;542 SHI OKA 765 815;546 SHI OKA 920 965".split(";").map(x=>{const q=x.split(" ");return{f:q[0],from:q[1],to:q[2],s:+q[3],e:+q[4]}});
+  const ttByFlight={};TT.forEach(t=>ttByFlight[t.f]=t);
   const groups={};
   state.flights.forEach(f=>{const r=normReg(f.reg)||"--";if(r==="7N")return; // JA737N退役: ローテーションから削除
     (groups[r]=groups[r]||[]).push(f)});
-  const regs=Object.keys(groups).sort((a,b)=>(a==="--")-(b==="--")||a.localeCompare(b));
-  if(!regs.length){box.innerHTML='<span class="note">なし</span>';return}
+  // 全機表示・順序: 7○→N○→AA AB AC→8A 8B（7N退役除く。当日便のない機材も空行で出す）
+  const FLEET=["7Q","7R","7T","7U","7X","7Y","7Z","NA","NC","ND","NE","NF","NG","NJ","NK","NL","NM","NN","NP","NQ","NR","NT","NU","NX","NY","AA","AB","AC"];
+  const extras=Object.keys(groups).filter(r=>!FLEET.includes(r)&&r!=="8A"&&r!=="8B").sort((a,b)=>(a==="--")-(b==="--")||a.localeCompare(b));
+  const regs=[...FLEET,...extras];
   const hours=[];for(let h=5;h<24;h++)hours.push([h*60,String(h)]);
   hours.push([1440,"0"]);
   const axis=`<div class="rotg-axis"><span class="rotg-corner">REG</span><span class="rotg-hours">`+
     hours.map(([m,lb])=>`<span style="left:${pct(m)}%">${lb}</span>`).join("")+`</span></div>`;
   const rows=regs.map(r=>{
     const seen=new Set();
-    const list=groups[r].sort((a,b)=>a.start-b.start||a.end-b.end).filter(f=>{
+    const list=(groups[r]||[]).sort((a,b)=>a.start-b.start||a.end-b.end).filter(f=>{
       const k=(f.arr||"")+"|"+(f.dep||"")+"|"+f.start+"|"+f.end;
       if(seen.has(k))return false;seen.add(k);return true;
     });
@@ -3752,13 +3762,27 @@ function renderRotation(){
       }
       const depAt=f.dla&&f.dla>f.end?f.dla:f.end;
       if(f.dep&&!f.cancelled&&depAt>=T0R&&depAt<T1R){ // 羽田出発便（翌朝出発は軸外）
-        const e=depAt+(BLOCK_OUT[f.to]||100);
+        const tt=ttByFlight[f.dep];const e=tt?depAt+(tt.e-tt.s):depAt+(BLOCK_OUT[f.to]||100); // 時刻表の到着時刻
         legs.push({s:depAt,e,from:"HND",to:f.to||"…",label:f.dep,cls:"",
           title:`${f.dep} HND ${f.dla&&f.dla>f.end?"ETD "+fmt(depAt)+"（STD "+fmt(f.end)+"）":"STD "+fmt(depAt)} → ${f.to||"…"} 到着推定 ${fmt(Math.min(e,T1R))}`,rec:f,kind:"out"});
       }
     });
-    // 情報のない区間の仮バー: 出発便の行先到着推定〜次の到着便の出発地出発
+    // 羽田発着の間の中間区間: 時刻表で接続可能な便を辿って推定（枠だけ便名・背景なし）。辿れなければ仮バー
     const provs=[];
+    const chain=(from,to,earliest,latest)=>{
+      let best=null;
+      const dfs=(cur,time,path,ground)=>{
+        if(path.length&&cur===to){const score=ground+path.length*30;if(!best||score<best.score)best={path:[...path],score};return}
+        if(path.length>=4)return;
+        TT.forEach(t=>{
+          if(t.from!==cur||t.from==="HND"||t.to==="HND")return;
+          if(t.s<time+25||t.e>latest-25||path.includes(t))return;
+          path.push(t);dfs(t.to,t.e,path,ground+(t.s-time));path.pop();
+        });
+      };
+      dfs(from,earliest,[],0);
+      return best?best.path:null;
+    };
     for(let i=0;i<list.length;i++){
       const f=list[i],g=list[i+1];if(!g)break;
       const out=legs.find(l=>l.rec===f&&l.kind==="out");
@@ -3766,6 +3790,12 @@ function renderRotation(){
       if(!out||!inn)continue;
       const gap=inn.s-out.e;
       if(gap<=70)continue;
+      const ch=chain(out.to,inn.from,out.e,inn.s);
+      if(ch&&ch.length){
+        ch.forEach(t=>provs.push({s:t.s,e:t.e,from:t.from,to:t.to,label:t.f,cls:"prov",
+          title:`${t.f} ${t.from} ${fmt(t.s)} → ${t.to} ${fmt(t.e)}（時刻表・中間区間推定）`,rec:null,kind:"prov"}));
+        continue;
+      }
       if(out.to===inn.from&&gap<=180)continue; // 同一空港の短い滞在は地上空白のまま
       provs.push({s:out.e+35,e:inn.s-35,from:out.to,to:inn.from,label:"…",cls:"prov",
         title:`${out.to} … ${inn.from} 情報なし区間の仮バー（中間区間不明・推定）`,rec:null,kind:"prov"});
@@ -3785,12 +3815,13 @@ function renderRotation(){
         bars+=ground(cursor,l.s,code,`${code} 地上 ${fmt(cursor)}〜${fmt(l.s)}`);
       }
       const st=l.e<=n?"done":l.s>n?"future":"fly"; // フロー凡例: 出発済=灰／飛行中=水色／これから=うぐいす色
-      bars+=seg(l.s,l.e,(l.cls?l.cls+" ":"")+st,l.label,l.title);
+      const nonHnd=l.from!=="HND"&&l.to!=="HND"; // HND無関係便は枠だけ便名・背景なし
+      bars+=seg(l.s,l.e,nonHnd?"outline":(l.cls?l.cls+" ":"")+st,l.label,l.title);
       if(l.etaFrom)bars+=seg(l.etaFrom,l.e,"eta","",l.title);
       if(l.e>cursor){cursor=l.e;at=l.to}
     });
     if(at&&cursor<T1R)bars+=ground(cursor,T1R,at,`${at} 地上 ${fmt(cursor)}〜24:00`);
-    if(!all.length)bars+=ground(T0R,T1R,"HND","HND 地上（飛行区間なし）");
+    if(!all.length&&list.length)bars+=ground(T0R,T1R,"HND","HND 地上（飛行区間なし）"); // 当日便なし機材は空白（所在不明を捏造しない）
     return `<div class="rotg-row${cls}">${head}<span class="rotg-track">${bars}</span></div>`;
   }).join("");
   const nowLine=n>=T0R&&n<=T1R
@@ -3808,7 +3839,7 @@ function renderRotation(){
     if(legs[0][0]>T0R)bars+=ground(T0R,legs[0][0],legs[0][2],`${legs[0][2]} 地上 〜${fmt(legs[0][0])}`);
     legs.forEach(([ls,le,from,to,label])=>{
       if(ls>cursor&&at)bars+=ground(cursor,ls,at,`${at} 地上 ${fmt(cursor)}〜${fmt(ls)}`);
-      const st=le<=n?"done":ls>n?"future":"fly";
+      const st=from!=="HND"&&to!=="HND"?"outline":le<=n?"done":ls>n?"future":"fly"; // HND無関係便は枠だけ便名・背景なし
       bars+=seg(ls,le,st,label,`JA738${r[1]} MAX ${label} ${from} ${fmt(ls)} → ${to} ${fmt(le)}（FR24通常パターン推定）`);
       cursor=le;at=to;
     });
@@ -3816,7 +3847,7 @@ function renderRotation(){
     return `<div class="rotg-row${cls}"><button type="button" class="rotg-reg" onclick="toggleRegFocus(${escJs(r)})" title="JA738${r[1]} 737 MAX 8・同REGハイライト切替">${r}</button><span class="rotg-track">${bars}</span></div>`;
   }).join("");
   box.innerHTML=`<div class="rotg-wrap"><div class="rotg">${axis}${rows}${maxRows}${nowLine}</div></div>`+
-    `<p class="rotg-note">着色=飛行区間（灰=出発済／水色=飛行中／うぐいす色=これから）／空白=地上（中央=滞在空港）／斜線=情報なし区間の仮バー／8A・8B=JA738A/B MAX通常パターン（FR24・日替わり推定）／行先到着は推定。表示専用。</p>`;
+    `<p class="rotg-note">着色=飛行区間（灰=出発済／水色=飛行中／うぐいす色=これから）／空白=地上（中央=滞在空港）／枠だけ=羽田無関係便・情報なし区間（便名のみ・背景なし）／8A・8B=JA738A/B MAX通常パターン（FR24・日替わり推定）／中間区間は2026冬ダイヤ時刻表で推定。表示専用。</p>`;
 }
 /* ---- スポット変更候補／接続変更候補（確認後適用） ---- */
 function applySpotChange(f,spot){
@@ -4301,11 +4332,11 @@ function renderBoard(){
       const atHnd=g&&now>=g.start&&now<g.end; // HND滞在中（到着済み〜出発前・夜間/STBY含む）だけ凡例色
       const chipCls=atHnd?statusCls(g,0,false)+((g.dla&&g.dla>g.end)?" delayed":""):"";
       const chip=!g?`<span class="conn-chip empty"></span>`
-        :g.id===f.id?`<span class="conn-chip cur ${chipCls}" title="対象便">${esc(boardLabel(g))}</span>`
+        :g.id===f.id?`<span class="conn-chip cur ${chipCls}${(now>=g.end||(!depToday(g)&&now>=g.start))?" done":""}" title="対象便">${esc(boardLabel(g))}</span>`
         :`<button type="button" class="conn-chip ${chipCls}" onclick="jumpConnection(${g.id})" title="${esc(boardLabel(g))} 一覧行＋チャートへ">${esc(boardLabel(g))}</button>`;
       return chip+(i<4?`<span class="conn-sep">${g&&slots[i+1]?"→":""}</span>`:"");
     }).join("")+`</span>`;
-    return `<tr data-id="${f.id}" class="${dla?"delay":""}${remain!=null&&remain<0?" departed":""}${nextF&&f.id===nextF.id?" next":""}${regCls}${sim?" sim-hit":""}">`+
+    return `<tr data-id="${f.id}" class="${dla?"delay":""}${remain!=null&&remain<0?" departed":(f.arr&&now>=f.start&&nukiOf(f)?" arrived-nuki":"")}${nextF&&f.id===nextF.id?" next":""}${regCls}${sim?" sim-hit":""}">`+
     `<td class="board-selcol"><input type="checkbox" ${boardSel.has(f.id)?"checked":""} onchange="toggleBoardSel(${f.id},this.checked)" aria-label="一括選択"></td>`+
     `<td class="c-arrcol">${flightBtn(prevDayArr?null:f.arr)}</td><td class="c-arrcol"${!f.arr&&f.towFrom?` title="到着便なし。${fmt(f.start)}は#${esc(f.towFrom)}⇢#${esc(f.spot)}のトーイングイン時刻（備考参照）"`:""}>${staTxt}</td><td class="c-arrcol">${esc(prevDayArr?"—":f.from||"—")}</td>`+
     `<td>${esc(spotTxt)}</td>`+
@@ -5292,9 +5323,9 @@ function zoomBy(f){ // ズームしても基準時刻ラインの画面位置を
 }
 $("btnZoomIn").onclick=()=>zoomBy(1.2);
 $("btnZoomOut").onclick=()=>zoomBy(1/1.2);
-function expandListPanel(){const b=$("listBody"),t=$("listToggle");if(b&&b.hidden){b.hidden=false;if(t){t.textContent="▼ 一覧表";t.setAttribute("aria-expanded","true")}}}
-function toggleListPanel(){const b=$("listBody"),t=$("listToggle");if(!b)return;const open=b.hidden;b.hidden=!open;if(t){t.textContent=(open?"▼":"▶")+" 一覧表";t.setAttribute("aria-expanded",String(open))}if(open)$("listPanel").scrollIntoView({behavior:"smooth"})}
-$("listToggle").onclick=toggleListPanel;
+function expandListPanel(){const b=$("listBody"),t=$("listToggle");if(b&&b.hidden){b.hidden=false;if(t){t.textContent="▼ 一覧表";t.setAttribute("aria-expanded","true");t.closest("h2").style.margin="0 0 8px";$("listPanel").style.cursor="default"}}}
+function toggleListPanel(){const b=$("listBody"),t=$("listToggle");if(!b)return;const open=b.hidden;b.hidden=!open;if(t){t.textContent=(open?"▼":"▶")+" 一覧表";t.setAttribute("aria-expanded",String(open));t.closest("h2").style.margin=open?"0 0 8px":"0";$("listPanel").style.cursor=open?"default":"pointer"}if(open)$("listPanel").scrollIntoView({behavior:"smooth"})}
+$("listPanel").onclick=e=>{const b=$("listBody");if(b.hidden||e.target.closest("h2"))toggleListPanel()};
 $("btnList").onclick=toggleListPanel;
 $("btnPrint").onclick=()=>window.print();
 window.addEventListener("beforeprint",()=>{ // A3横1ページにチャートだけ収める（一覧A4印刷時は除く）
