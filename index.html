@@ -238,6 +238,7 @@ table.board th{background:var(--row-alt)}
 .board-tools select,.board-tools input{padding:5px 7px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font:inherit}
 .board-tools input{width:130px;max-width:45vw}
 table.board tr.delay td{background:rgba(229,72,77,.05)}
+table.board tr.departed td{background:color-mix(in srgb,var(--muted) 11%,var(--panel))}
 table.board tr.next td{box-shadow:inset 0 2px 0 var(--blue),inset 0 -2px 0 var(--blue);font-weight:700}
 table.board .etd{color:var(--red);font-weight:800}
 table.board .remain{color:var(--muted);font-variant-numeric:tabular-nums}
@@ -1859,10 +1860,16 @@ function setInternalCfg(cfg,manual){
    または旧出発スポットと同値）も追随。夜間駐機・STBY・中抜き・欠航・
    夜間到着PBB区間（arrSpot/towAt）・トーイングイン元（towFrom）は
    上書きしない。接続・時刻・REG・中抜きは変えず、現行データに無い便は
-   追加しない。候補状態を複製して全変更を当て、checkWarningsのエラーが
-   新規に増える便はその便だけ未適用に戻す（入れ替えペアは同時適用で
-   競合0なら適用。注意だけなら適用可）。未適用便は公式食い違い警告と
-   して表示する。自動適用分は変更テキストに出さず（baselineも同じ便の
+   追加しない。食い違い便集合を候補状態へ一括適用して全体を評価し、
+   新規エラー・新規注意（GDT不足は公式優先で反映し警告表示を残すため除く）・
+   新規の怪しい配置（制限帯抵触含む）が生じない
+   場合だけまとめて自動反映する（公式で純粋に入れ替えただけのペアは、
+   単便適用では競合しても同時適用でつじつまが合えば適用）。生じる場合は
+   最も効く単位（便／他社バー丸ごと）から未適用に戻し、残りが全体で
+   つじつまの合う形になる時だけその残りを適用する。未適用便は公式
+   食い違い警告として表示する。差分が8便以上の時は巻き戻り疑いとして
+   便は一括適用しない。「今日の形を保存」の保存スナップショット自体は
+   自動取得で書き換えない。自動適用分は変更テキストに出さず（baselineも同じ便の
    スポットだけ追随）、Undo履歴も汚さない。
    他社バーも同じ取得で最新化する（#21/#25/#29のJL出発便。既知前便は
    前便到着から、JL377←JL396は時刻未確認で出発35分前仮バー、JL573は
@@ -1898,7 +1905,7 @@ function gateWarnings(){
     if(!g||g===LEGACY_SPOT||!SPOTS.includes(g)||g===f.spot)return; // 既知スポットでない公式表示・廃止#35Bは照合しない
     const key=`officialgate|${dep}|${f.spot}|${g}|${f.end}`;
     out.push({level:"caution",popup:gatePopupSigs.has(key),id:f.id,key,
-      msg:`SKY${dep} 公式表示と食い違い（要確認）: 現在 #${f.spot} / 羽田公式 搭乗口 #${g}（STD ${fmt(f.end)}・競合のため自動適用していません）`});
+      msg:`SKY${dep} 公式表示と食い違い（要確認）: 現在 #${f.spot} / 羽田公式 搭乗口 #${g}（STD ${fmt(f.end)}・競合・注意のため自動適用していません）`});
   });
   return out;
 }
@@ -1999,32 +2006,55 @@ function planGateAutoApply(parsed){ // 候補複製で競合判定し、適用�
   });
   const otherCandidate=(parsed.jlRecords>=20&&parsed.jl.length>0)
     ?buildOtherFromGate(parsed.jl):null; // 取れない時は既存他社バーを空にしない
-  const errorKeys=st=>new Set(checkWarnings(st)
-    .filter(w=>w.level==="error").map(w=>w.key));
-  const baseErrors=errorKeys(JSON.parse(JSON.stringify(state)));
-  const newErrorCount=(active,useOther)=>{
+  // 全体評価の署名: 警告キーからスポット成分だけ落とす（同じ便・同じ条件の
+  // 注意がスポット移動で別キーになっても「新規」と数えない。制限帯の時刻・
+  // 他社便名・重なり分は残すので、別の帯・別の相手への抵触は新規になる）。
+  const normKey=key=>String(key||"").split("|").map(part=>
+    /^(free|out)=/.test(part)?part.split("=")[0]+"="
+      :part.split("/").filter(tok=>!SPOTS.includes(tok)).join("/")).join("|");
+  const issueSigs=st=>{ // 正規化キー→深刻度（caution=1/error・怪しい配置=2）
+    const acc=new Set((st.acceptedWarnings||[])
+      .filter(a=>a.day===todayStr()).map(a=>normKey(a.key))); // 許容済みは新規に数えない
+    const sigs=new Map();
+    const put=(nk,rank)=>{if(!acc.has(nk))sigs.set(nk,Math.max(rank,sigs.get(nk)||0))};
+    checkWarnings(st).forEach(w=>{ // 候補複製では公式食い違い・ETA遅延は混ざらない
+      if(!w.key||w.key.startsWith("officialgate|"))return;
+      // GDT不足は公式優先: 警告が生じても自動反映し、警告はそのまま表示する
+      // （未適用に戻す理由にしない。手動入れ替えでGDT不足の形でも公式へ寄せる）
+      if(w.key.startsWith("gdt|"))return;
+      put(normKey(w.key),w.level==="error"?2:1)});
+    suspiciousPlacements(st).forEach(c=> // 怪しい配置（制限帯抵触・他社重複）も全体評価に入れる
+      put("suspicious|"+normKey(c.key),2));
+    return sigs;
+  };
+  const baseSigs=issueSigs(JSON.parse(JSON.stringify(state)));
+  const newIssueCount=(active,useOther)=>{
     const cand=JSON.parse(JSON.stringify(state));
     active.forEach(c=>{
       const f=cand.flights.find(x=>x.id===c.id);
       if(f){f.spot=c.toSpot;if(c.toArrSpot)f.arrSpot=c.toArrSpot}
     });
     if(useOther&&otherCandidate)cand.otherFlights=JSON.parse(JSON.stringify(otherCandidate));
-    let n=0;errorKeys(cand).forEach(k=>{if(!baseErrors.has(k))n++});
+    // 新規＝現行に無い条件、または注意→エラーへの格上げ（改善方向は数えない）
+    let n=0;issueSigs(cand).forEach((rank,k)=>{if(rank>(baseSigs.get(k)||0))n++});
     return n;
   };
-  let active=[...changes],useOther=!!otherCandidate;
-  // 新規エラーが消えるまで、最も効く単位（便／他社バー丸ごと）を未適用に戻す。
-  // 同点なら他社バーを先に戻す（他社更新で新規エラーなら前回保持）。
+  // 8便以上の差分は巻き戻り疑い: 便は一括適用しない（他社バーだけ全体評価で判定）。
+  let active=changes.length>=8?[]:[...changes],useOther=!!otherCandidate;
+  // 一括適用で新規エラー・注意・怪しい配置が無ければそのまま全適用
+  // （入れ替えペアも同時適用で評価するので、つじつまが合えば通る）。
+  // 生じる場合は、最も効く単位（便／他社バー丸ごと）を未適用に戻していく。
+  // 同点なら他社バーを先に戻す（他社更新で新規問題なら前回保持）。
   for(let guard=0;guard<=changes.length+1;guard++){
-    const current=newErrorCount(active,useOther);
+    const current=newIssueCount(active,useOther);
     if(current===0)break;
     let best=null;
-    if(useOther)best={kind:"other",count:newErrorCount(active,false)};
+    if(useOther)best={kind:"other",count:newIssueCount(active,false)};
     for(const c of active){
-      const count=newErrorCount(active.filter(x=>x.id!==c.id),useOther);
+      const count=newIssueCount(active.filter(x=>x.id!==c.id),useOther);
       if(!best||count<best.count)best={kind:"flight",id:c.id,count};
     }
-    if(!best||best.count>=current){active=[];useOther=false;break} // 安全側で全て未適用・他社前回保持
+    if(!best||best.count>current){active=[];useOther=false;break} // 戻すほど悪化するなら安全側で全て未適用・他社前回保持
     if(best.kind==="other")useOther=false;
     else active=active.filter(x=>x.id!==best.id);
   }
@@ -2081,7 +2111,7 @@ function applyGateFresh(parsed,at){
       else news.forEach(k=>gatePopupSigs.add(k));
     }
     if(applied>0)toast(`公式ゲート自動更新: ${applied}便適用`
-      +(unapplied>0?`・未適用${unapplied}便（競合のため食い違い警告のまま）`:""));
+      +(unapplied>0?`・未適用${unapplied}便（競合・注意のため食い違い警告のまま）`:""));
   }
   gateByDep=gates;gateAt=at;gateErr="";
   gateMatched=Object.keys(gates).filter(d=>deps[d]).length;
@@ -4225,7 +4255,9 @@ function renderBoard(){
   const rows=list.map(f=>{
     const ntB=nightTowOf(f),m=metaOf(f),buf=bufferOf(f,occ),conn=connOf(f);
     const showDep=depToday(f); // 翌日出発情報は出さない
-    const boardLabel=g=>!g?"":depToday(g)?flightLabel(g):(g.arr||(g.standby?"STBY":"—"));
+    const prevDayArr=boardMode==="both"&&!!f.arr&&f.start<0; // 両方モードでは昨日の到着便からの接続は出さない
+    const boardLabel=g=>!g?"":boardMode==="both"&&g.arr&&g.start<0&&depToday(g)?g.dep
+      :depToday(g)?flightLabel(g):(g.arr||(g.standby?"STBY":"—"));
     const dla=showDep&&f.dla&&f.dla>f.end?f.dla-f.end:0;
     const remain=showDep&&!f.cancelled?(f.dla||f.end)-now:null;
     const remainTxt=f.cancelled?"欠航":remain==null?"—":remain>0?"-"+durTxt(remain):remain===0?"STD":"出発済";
@@ -4238,7 +4270,7 @@ function renderBoard(){
     const sim=simMap.get(f.id);
     const simTxt=sim?(sim.cancelled?"波及:欠航で停止":
       `波及 ${sim.eta!=null?"ETA"+fmt(sim.eta):""}${sim.gdt!=null?" GDT"+sim.gdt+"分":""}${f.dep?" ETD"+fmt(sim.etd)+(sim.etdDelay?" +"+sim.etdDelay:""):""}`):"";
-    tsvRows.push([f.arr||"",f.arr&&f.start>=0?fmt(f.start):"",f.from||"",spotTxt,f.reg,showDep?f.dep:"",
+    tsvRows.push([prevDayArr?"":f.arr||"",f.arr&&f.start>=0?fmt(f.start):"",prevDayArr?"":f.from||"",spotTxt,f.reg,showDep?f.dep:"",
       showDep?fmt(f.end)+(dla?` ETD ${fmt(f.dla)} +${dla}`:""):"",showDep?f.to||"":"",
       buf.prev?String(buf.prev.gap):"",gdt==null?"":durTxt(gdt),showDep&&buf.next?String(buf.next.gap):"",remainTxt,
       boardLabel(conn.prev),boardLabel(conn.next),
@@ -4258,9 +4290,9 @@ function renderBoard(){
         :`<button type="button" class="conn-chip ${chipCls}" onclick="jumpConnection(${g.id})" title="${esc(boardLabel(g))} 一覧行＋チャートへ">${esc(boardLabel(g))}</button>`;
       return chip+(i<4?`<span class="conn-sep">${g&&slots[i+1]?"→":""}</span>`:"");
     }).join("")+`</span>`;
-    return `<tr data-id="${f.id}" class="${dla?"delay":""}${nextF&&f.id===nextF.id?" next":""}${regCls}${sim?" sim-hit":""}">`+
+    return `<tr data-id="${f.id}" class="${dla?"delay":""}${remain!=null&&remain<0?" departed":""}${nextF&&f.id===nextF.id?" next":""}${regCls}${sim?" sim-hit":""}">`+
     `<td class="board-selcol"><input type="checkbox" ${boardSel.has(f.id)?"checked":""} onchange="toggleBoardSel(${f.id},this.checked)" aria-label="一括選択"></td>`+
-    `<td class="c-arrcol">${flightBtn(f.arr)}</td><td class="c-arrcol"${!f.arr&&f.towFrom?` title="到着便なし。${fmt(f.start)}は#${esc(f.towFrom)}⇢#${esc(f.spot)}のトーイングイン時刻（備考参照）"`:""}>${staTxt}</td><td class="c-arrcol">${esc(f.from||"—")}</td>`+
+    `<td class="c-arrcol">${flightBtn(prevDayArr?null:f.arr)}</td><td class="c-arrcol"${!f.arr&&f.towFrom?` title="到着便なし。${fmt(f.start)}は#${esc(f.towFrom)}⇢#${esc(f.spot)}のトーイングイン時刻（備考参照）"`:""}>${staTxt}</td><td class="c-arrcol">${esc(prevDayArr?"—":f.from||"—")}</td>`+
     `<td>${esc(spotTxt)}</td>`+
     `<td><button type="button" class="board-view board-reg${regFocus&&normReg(f.reg)===regFocus?" active":""}" onclick="toggleRegFocus(${escJs(f.reg)})" title="同REGハイライト切替">${esc(f.reg)}</button></td>`+
     `<td class="c-depcol">${showDep?flightBtn(f.dep):"—"}</td>`+
@@ -5144,8 +5176,8 @@ const HELP={
   btnMonitorCopy:["モニターURLコピー", "閲覧専用URL（?view=monitor）をコピー。モニター側は編集不可・自動更新（同一ブラウザの編集は即反映）。"],
   btnAddRestriction:["制限を追加", "スポットが使えない時間帯（赤斜線の制限帯）を追加します。"],
   legend:["凡例", "バーの色の意味です。黄緑=これから出発、水色半分=飛行中、灰=出発済、紫=夜間駐機／STBY、青点線=トーイング、赤斜線=制限／重なり。", "灰＋黄緑半分=到着済み・折り返し未出発。夜間到着バーは左=到着便の状態・右=紫、前日夜〜翌朝は左紫・右=出発側色。薄い色=他社バー（編集不可・REGなし）。破線・斜線の薄いバー=前日/翌日表示（表示のみ・編集不可・REGなし）。"],
-  list:["一覧表", "到着〜出発を1行で確認。便名タップでチャートへ、REGタップで同REGハイライト、接続便タップでジャンプ。", "遅延サマリー、TSVコピー、前間隔／GDT／後間隔（数字のみ・タイトほど赤のヒートマップ、60分超だけ時:分、STDまでは-分／-時:分、接続チップはHND滞在中の便だけ凡例と同じ状態色（それ以外は無色）、夜間最終便はGDTなし。到着便なし便はSTA「—」・トーイングイン時刻は備考）、到着/出発切替、時間帯・タグ絞り込み、一括編集、スポット/接続変更候補、メモ・タグ（変更テキストには出ません）、当日分のみ（早朝001 STDから今夜最遅STAまで、翌日出発情報なし）・夜間駐機・ローテーション（REG×時間ガント05:00〜24:00、飛行区間だけ着色・地上は空白で中央に滞在空港コード、情報のない区間は斜線の仮バー、表示専用）・変更履歴、A4印刷。CSV/Excel貼り付けはインプットデータから。"],
-  warnings:["競合・注意チェック", "重なり・制限抵触・短いグランドタイム等をチェック。項目クリックで該当バーへ。黄色は「許容する」で消せます（エラーは不可）。", "PBB #19-22・#25・#29優先。夜間PBB駐機可は#19・#20・#21・#22・#25（#29は夜間他社駐機で不可）。#41・#501・#401Rはレンタルで夜間は最終手段、#206-208はバス可だが非推奨、#1BAY・#2BAY・#1Cは駐機のみ。STBY機がPBBを占有したら外へ出し、空いたPBBへ翌朝出発機を直接入れる候補を提案。到着=出発スポットが原則。日中PBB2時間超は中抜き目安（必須ではない）。中抜き出しは到着+30分、戻し完了は出発35分前が目安。トーイングは1回15分・同時2機まで。PBB前後は15分希望・10分許容・10分超はエラー。APUは地上35分未満／オープン駐機でON（中抜き区間は表示なし）。遅延20分以上は接続変更検討（ETA由来は【推測】）。PBB被りは到着便を他PBBへ、出発便は動かさない。公式ゲートは10分ごとに自動取得し、競合しない便だけ出発スポットへ自動適用（競合便は未適用で要確認表示・取得失敗時は前回保持）。共用#21・#25・#29で他社帯に抵触すると「公式ゲート要再確認」候補を先頭表示。新規の競合・遅延等だけポップアップ（既存は繰り返しません）。"],
+  list:["一覧表", "到着〜出発を1行で確認。便名タップでチャートへ、REGタップで同REGハイライト、接続便タップでジャンプ。", "遅延サマリー、TSVコピー、前間隔／GDT／後間隔（数字のみ・タイトほど赤のヒートマップ、60分超だけ時:分、STDまでは-分／-時:分、接続チップはHND滞在中の便だけ凡例と同じ状態色（それ以外は無色）、夜間最終便はGDTなし。到着便なし便はSTA「—」・トーイングイン時刻は備考）、到着/出発切替、時間帯・タグ絞り込み、一括編集、スポット/接続変更候補、メモ・タグ（変更テキストには出ません）、当日分のみ（早朝001 STDから今夜最遅STAまで、両方モードでは昨日の到着便からの接続は出さず、翌日出発情報なし。出発済み行は薄い灰色）・夜間駐機・ローテーション（REG×時間ガント05:00〜24:00、飛行区間だけ着色・地上は空白で中央に滞在空港コード、情報のない区間は斜線の仮バー、表示専用）・変更履歴、A4印刷。CSV/Excel貼り付けはインプットデータから。"],
+  warnings:["競合・注意チェック", "重なり・制限抵触・短いグランドタイム等をチェック。項目クリックで該当バーへ。黄色は「許容する」で消せます（エラーは不可）。", "PBB #19-22・#25・#29優先。夜間PBB駐機可は#19・#20・#21・#22・#25（#29は夜間他社駐機で不可）。#41・#501・#401Rはレンタルで夜間は最終手段、#206-208はバス可だが非推奨、#1BAY・#2BAY・#1Cは駐機のみ。STBY機がPBBを占有したら外へ出し、空いたPBBへ翌朝出発機を直接入れる候補を提案。到着=出発スポットが原則。日中PBB2時間超は中抜き目安（必須ではない）。中抜き出しは到着+30分、戻し完了は出発35分前が目安。トーイングは1回15分・同時2機まで。PBB前後は15分希望・10分許容・10分超はエラー。APUは地上35分未満／オープン駐機でON（中抜き区間は表示なし）。遅延20分以上は接続変更検討（ETA由来は【推測】）。PBB被りは到着便を他PBBへ、出発便は動かさない。公式ゲートは10分ごとに自動取得し、食い違い便を一括適用しても新規エラー・注意（GDT不足は公式優先で反映し警告表示を残す）・怪しい配置が増えない時だけまとめて出発スポットへ自動適用（公式で入れ替えただけのペアも同時適用でつじつまが合えば反映。懸念が残る便は未適用で要確認表示、8便以上差分は巻き戻り疑いで適用せず、取得失敗時は前回保持）。共用#21・#25・#29で他社帯に抵触すると「公式ゲート要再確認」候補を先頭表示。新規の競合・遅延等だけポップアップ（既存は繰り返しません）。"],
   towlist:["機材移動", "トーイングと中抜きを時刻順に統合表示。行タップでチャートへ。優先はSTD順（同時刻は出発が早い順）。", "種別は英語ラベルで行き先／出発元を表示: ハンガー（#1C・#1BAY・#2BAY）へは「HGR IN」、ハンガーからは「HGR OUT」を優先し、それ以外はPBB（#19・#20・#21・#22・#25・#29）へ「PBB IN」／PBBから「PBB OUT」。オープン（#41・#501・#401R）・ハンガー前（#206-208）同士の移動は行き先で「OPEN IN／HGR FRT IN」等。中抜きは「NUKI OUT／NUKI IN」。翌朝の優先は整備計画次第でSTD順は目安です。"],
   nukilist:["中抜き", "中抜き（出す・戻す）の動きを、時刻順に並べた一覧です。"],
   wxcharts:["RJTT WX", "東京国際空港 気象解説情報とRJTT Aerodrome Sequential Forecast（気象庁）のサムネイルです。クリックで拡大表示します。"],
@@ -5990,7 +6022,7 @@ h+=card("20/50 引き継ぎ",
 <button onclick="opsAction('handoverPdf')">引き継ぎPDF（印刷）</button>
 <pre style="white-space:pre-wrap;font-size:11px">${esc(opsHandoverText())}</pre>`);
 h+=card("新規検出ポップアップ・その他",
-`<div class="mini">ブラウザ通知はしません。開いている間に新規検出した競合（エラー）・遅延20分以上（ETAでグランド35分を確保できない時）・ADS-B接続変更疑いだけポップアップします。既存検出は繰り返さず、閉じたら同条件では当日再表示しません（モニター表示では保存しません）。公式ゲート自動更新（10分間隔・公式フライト検索APIをプロキシ経由取得・キャッシュ併用）で競合のため未適用になった新規食い違いだけポップアップし、初回・自分の編集起因・取得失敗・8便以上同時変化・モニターでは出しません。取得できない時は前回表示・前回データを保持します。<br>27 遅延理由タグ: ${Object.values(officialByArr||{}).filter(x=>x.remark).map(x=>esc(x.remark)).join(" / ")||"理由なし"}<br>給油・清掃・貨物はあまり遅れません。未搭乗旅客捜索が遅延要因です（理由タグ「未搭乗旅客捜索」）。変更テキスト送信タイミングは人が見て送ります（自動送信なし）。</div>`);
+`<div class="mini">ブラウザ通知はしません。開いている間に新規検出した競合（エラー）・遅延20分以上（ETAでグランド35分を確保できない時）・ADS-B接続変更疑いだけポップアップします。既存検出は繰り返さず、閉じたら同条件では当日再表示しません（モニター表示では保存しません）。公式ゲート自動更新（10分間隔・公式フライト検索APIをプロキシ経由取得・キャッシュ併用）で競合・注意のため未適用になった新規食い違いだけポップアップし、初回・自分の編集起因・取得失敗・8便以上同時変化・モニターでは出しません。取得できない時は前回表示・前回データを保持します。<br>27 遅延理由タグ: ${Object.values(officialByArr||{}).filter(x=>x.remark).map(x=>esc(x.remark)).join(" / ")||"理由なし"}<br>給油・清掃・貨物はあまり遅れません。未搭乗旅客捜索が遅延要因です（理由タグ「未搭乗旅客捜索」）。変更テキスト送信タイミングは人が見て送ります（自動送信なし）。</div>`);
 }
 h+="</div>";$("opsBody").innerHTML=h;
 Object.entries(keep).forEach(([id,v])=>{const el=$(id);if(el&&el.value!==v)el.value=v});
