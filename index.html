@@ -5,18 +5,23 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https:; frame-src https://www.youtube-nocookie.com https://embed.windy.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="羽田空港におけるスポット占有状況、機材接続、トーイングおよび夜間駐機を管理するための運用支援画面です。">
+<meta name="theme-color" content="#f4f7fb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%88%3C/text%3E%3C/svg%3E">
 <title>HND SPOTオペレーション</title>
 <style>
 /* ============================================================
    CSS 1. 基本・ヘッダー・右ドロワー
    ============================================================ */
 :root{
+  color-scheme:light;
   --bg:#f4f7fb;--panel:#fff;--text:#17233b;--muted:#66738c;--border:#d7e0ee;
   --blue:#1677d2;--sky:#0b5fa5;--yellow:#ffd400;--green:#cfe8a8;--green-d:#5d7d2a;
   --purple:#d9cff2;--purple-d:#4b3a7a;--gray:#d8dde6;--fly:#8fd0f5;--red:#e5484d;--tow:#2f7fc4;
   --row-alt:#f8fafd;--grid:#e3eaf4;--grid10:#eef3f9;--grid-hour:#aebfd6;--grid-half:#c9d6e8;--now-band:rgba(229,72,77,.10);--past-band:rgba(102,115,140,.06);
 }
 body.dark{
+  color-scheme:dark;
   --bg:#0d1526;--panel:#16213a;--text:#e8eef9;--muted:#9fb0cc;--border:#2a3a5c;
   --row-alt:#131e36;--grid:#243354;--grid10:#1b2947;--grid-hour:#4a648f;--grid-half:#354d73;--now-band:rgba(229,72,77,.16);--past-band:rgba(0,0,0,.18);
   --green:#a9c97e;--purple:#8f7fc4;--purple-d:#efeaff;--gray:#4c586c;--fly:#5ea9d6;--tow:#6fb3e8;
@@ -72,6 +77,11 @@ button{font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:1p
 button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
 button.active{background:var(--yellow);color:#222;border-color:#d9b400;font-weight:700}
 button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px} /* キーボード操作時の現在位置を明示する。マウス・タッチ操作時の表示は変更しない */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .np-calc-spinner,.rwy-refresh.busy{animation-duration:2.4s!important;animation-iteration-count:infinite!important} /* 処理中表示は低速で維持する */
+}
 main{padding:6px 10px 30px;width:100%;max-width:1600px;margin:0 auto}
 .legend{display:flex;flex-wrap:wrap;white-space:nowrap;gap:3px 10px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px 9px;font-size:11.5px;margin-bottom:5px}
 .legend::-webkit-scrollbar{display:none}
@@ -1359,6 +1369,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
 </style>
 </head>
 <body>
+<noscript><p style="margin:16px;font-family:sans-serif">本画面の表示にはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にしてください。</p></noscript>
 <!-- ============================================================
      HTML 1. ヘッダー（大メニュー1段）
      ============================================================ -->
@@ -1368,15 +1379,15 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
   <button type="button" id="hdrWarn" title="競合・注意の件数（タップで競合チェックへ）">競合-</button>
   <span id="menuSearchSlot"></span>
   <button type="button" id="btnJump" aria-haspopup="true" aria-expanded="false" title="アプリジャンプ（中身は右ドロワーに表示）">アプリジャンプ▾</button>
-  <button class="menu-item " id="btnNow"><span class="mi-t">現在時刻に戻す</span><small class="mi-d"><span class="mi-b">・指定時刻表示・手動スクロールから現在時刻基準へ戻します</span><span class="mi-b">・スポット列右端＝現在-4時間の固定位置へ寄せ、その後は自動追随</span><span class="mi-b">・キー: n／赤線ダブルクリック／Homeでも同じ</span></small></button>
-  <button class="menu-item " id="btnSpotSwap" title="スポットだけを2便で入れ替えます（接続・REG・時刻は不変）"><span class="mi-t">スポット入れ替え</span><small class="mi-d"><span class="mi-b">・スポットだけを2便で入れ替えます（接続・REG・STD/STA・DLAは不変）</span><span class="mi-b">・押してから1便目→2便目のバーをタップ。Esc／再押下で取消</span><span class="mi-b">・バーの縦ドラッグでも同じ入れ替えができます。Undo可</span></small></button>
-  <button class="menu-item " id="btnSwap"><span class="mi-t">接続入れ替え</span><small class="mi-d"><span class="mi-b">・右ドロワーに「接続・機材変更」（2便／3便以上／機材変更）だけが開きます</span><span class="mi-b">・バー前半（到着側）／後半（出発側）タップでも選択でき、プレビューはチャート＋ドロワーに出ます</span><span class="mi-b">・確定／取消はドロワー下部。確定前は保存データ不変、Undo可。キー: s</span></small></button>
-  <button class="primary menu-item" id="btnChange"><span class="mi-t">変更テキスト</span><small class="mi-d"><span class="mi-b">・基準から変えた機材・スポット・中抜き・トーイングだけを全社チャット用テキストにします</span><span class="mi-b">・件数は上部ボタンに「変更テキスト（○件）」と出ます。自動送信はしません</span><span class="mi-b">・コピーして貼るだけ。送信済みクリアで基準を更新。キー: c</span></small></button>
+  <button type="button" class="menu-item " id="btnNow"><span class="mi-t">現在時刻に戻す</span><small class="mi-d"><span class="mi-b">・指定時刻表示・手動スクロールから現在時刻基準へ戻します</span><span class="mi-b">・スポット列右端＝現在-4時間の固定位置へ寄せ、その後は自動追随</span><span class="mi-b">・キー: n／赤線ダブルクリック／Homeでも同じ</span></small></button>
+  <button type="button" class="menu-item " id="btnSpotSwap" title="スポットだけを2便で入れ替えます（接続・REG・時刻は不変）"><span class="mi-t">スポット入れ替え</span><small class="mi-d"><span class="mi-b">・スポットだけを2便で入れ替えます（接続・REG・STD/STA・DLAは不変）</span><span class="mi-b">・押してから1便目→2便目のバーをタップ。Esc／再押下で取消</span><span class="mi-b">・バーの縦ドラッグでも同じ入れ替えができます。Undo可</span></small></button>
+  <button type="button" class="menu-item " id="btnSwap"><span class="mi-t">接続入れ替え</span><small class="mi-d"><span class="mi-b">・右ドロワーに「接続・機材変更」（2便／3便以上／機材変更）だけが開きます</span><span class="mi-b">・バー前半（到着側）／後半（出発側）タップでも選択でき、プレビューはチャート＋ドロワーに出ます</span><span class="mi-b">・確定／取消はドロワー下部。確定前は保存データ不変、Undo可。キー: s</span></small></button>
+  <button type="button" class="primary menu-item" id="btnChange"><span class="mi-t">変更テキスト</span><small class="mi-d"><span class="mi-b">・基準から変えた機材・スポット・中抜き・トーイングだけを全社チャット用テキストにします</span><span class="mi-b">・件数は上部ボタンに「変更テキスト（○件）」と出ます。自動送信はしません</span><span class="mi-b">・コピーして貼るだけ。送信済みクリアで基準を更新。キー: c</span></small></button>
   <button type="button" id="btnChangeMenu" aria-haspopup="true" aria-expanded="false" title="変更メニュー（一時編集・保存・戻す・取り消し。中身は右ドロワーに表示）">変更▾</button>
   <span id="tempBar" hidden role="region" aria-label="一時編集（仮置き）中"><b>一時編集（仮置き）中</b><button type="button" class="primary" id="btnTempConfirm" title="仮置き形を通常編集として反映します（Undo 1件・保存・変更テキスト通常どおり）">確定</button><button type="button" id="btnTempDiscard" title="仮置きを破棄して入る前の形へ戻します">破棄</button></span>
-  <button class="menu-item " id="btnTheme" aria-label="ライト/ダーク切替"><span class="mi-t">🌙 ライト/ダーク</span><small class="mi-d"><span class="mi-b">・明るい表示／暗い表示を切り替えます</span><span class="mi-b">・選択はこのブラウザに保存され、次回も同じ表示で開きます</span><span class="mi-b">・モニター表示でも切り替えできます</span></small></button>
-  <button class="menu-item " id="btnHelp" aria-pressed="false"><span class="mi-t">取扱説明</span><small class="mi-d"><span class="mi-b">・説明モードのON/OFFを切り替えます</span><span class="mi-b">・ONの間は通常機能が止まり、気になる箇所にカーソル／タップで説明が出ます</span><span class="mi-b">・もう一度押す／EscでOFF。キー: ?</span></small></button>
-  <button class="menu-item " id="btnPrint"><span class="mi-t">印刷</span><small class="mi-d"><span class="mi-b">・フローチャート（当日05:00〜翌01:00）をA3横／A4横の1ページで印刷します</span><span class="mi-b">・押すと用紙選択が出ます。チャートは圧縮せず切り出して収めます</span><span class="mi-b">・キー: p</span></small></button>
+  <button type="button" class="menu-item " id="btnTheme" aria-label="ライト/ダーク切替"><span class="mi-t">🌙 ライト/ダーク</span><small class="mi-d"><span class="mi-b">・明るい表示／暗い表示を切り替えます</span><span class="mi-b">・選択はこのブラウザに保存され、次回も同じ表示で開きます</span><span class="mi-b">・モニター表示でも切り替えできます</span></small></button>
+  <button type="button" class="menu-item " id="btnHelp" aria-pressed="false"><span class="mi-t">取扱説明</span><small class="mi-d"><span class="mi-b">・説明モードのON/OFFを切り替えます</span><span class="mi-b">・ONの間は通常機能が止まり、気になる箇所にカーソル／タップで説明が出ます</span><span class="mi-b">・もう一度押す／EscでOFF。キー: ?</span></small></button>
+  <button type="button" class="menu-item " id="btnPrint"><span class="mi-t">印刷</span><small class="mi-d"><span class="mi-b">・フローチャート（当日05:00〜翌01:00）をA3横／A4横の1ページで印刷します</span><span class="mi-b">・押すと用紙選択が出ます。チャートは圧縮せず切り出して収めます</span><span class="mi-b">・キー: p</span></small></button>
   <button type="button" id="btnMore" aria-haspopup="true" aria-expanded="false" title="その他（表示・便追加・データ連携。中身は右ドロワーに表示）">⋯</button>
   <span id="hdrClock" data-help="hdrClock" title="現在時刻（JST／UTC）"></span>
 </header>
@@ -1384,7 +1395,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
      HTML 2. メイン（チャート・一覧タブ・ライブパネル）
      ============================================================ -->
 <main>
-  <div id="swapbar" role="region" aria-label="接続入れ替えプレビュー"><span id="swapmsg"></span><button type="button" id="swapMultiBtn" hidden title="3便以上の出発側を巡回入れ替え（ポップアップで選択し、上部プレビュー＋チャートで確認）">3便以上</button><button type="button" id="swapBackBtn" hidden title="3便以上の選択ポップアップに戻ります（プレビューは解除・データ不変）">選択に戻る</button><button class="primary" id="swapConfirm" title="上部プレビューの形で確定します（Undo可）">確定</button><button id="swapCancel" title="プレビューを取消して元の形に戻します（データ不変）">取消</button></div>
+  <div id="swapbar" role="region" aria-label="接続入れ替えプレビュー"><span id="swapmsg"></span><button type="button" id="swapMultiBtn" hidden title="3便以上の出発側を巡回入れ替え（ポップアップで選択し、上部プレビュー＋チャートで確認）">3便以上</button><button type="button" id="swapBackBtn" hidden title="3便以上の選択ポップアップに戻ります（プレビューは解除・データ不変）">選択に戻る</button><button type="button" class="primary" id="swapConfirm" title="上部プレビューの形で確定します（Undo可）">確定</button><button type="button" id="swapCancel" title="プレビューを取消して元の形に戻します（データ不変）">取消</button></div>
   <div class="legend" id="legend" data-help="legend"></div>
   <div class="chart-wrap" id="chartWrap"><div class="chart" id="chart"></div></div>
   <section class="panel" id="listPanel" data-help="list"><div class="list-tabs" role="tablist" aria-label="表示切替"><button type="button" role="tab" aria-selected="true" data-list-tab="warn" class="active">競合チェック<span class="warn-count" id="warnTabCount"></span></button><button type="button" role="tab" aria-selected="false" data-list-tab="arr">到着</button><button type="button" role="tab" aria-selected="false" data-list-tab="dep">出発</button><button type="button" role="tab" aria-selected="false" data-list-tab="both">到着/出発</button><button type="button" role="tab" aria-selected="false" data-list-tab="rotation">機材ローテーション</button><button type="button" role="tab" aria-selected="false" data-list-tab="spotctl">夜間駐機・トーイング</button><button type="button" role="tab" aria-selected="false" data-list-tab="nightplan">夜間駐機案の作成</button><button type="button" role="tab" aria-selected="false" data-list-tab="handover">引き継ぎ</button><button type="button" role="tab" aria-selected="false" data-list-tab="history">変更履歴</button></div><div id="listBody"><div id="tabPaneList" hidden>
@@ -1392,7 +1403,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
     <select id="boardSort" onchange="setBoardSort(this.value)" aria-label="並び順">
       <option value="std">STD順</option><option value="sta">STA順</option><option value="spot">SPOT別</option><option value="reg">REG別</option>
     </select>
-    <input id="boardQ" placeholder="便名・REG・#SPOT検索" oninput="setBoardQ(this.value)">
+    <input id="boardQ" aria-label="便名・REG・SPOT検索" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="便名・REG・#SPOT検索" oninput="setBoardQ(this.value)" enterkeyhint="search">
     <select id="boardOnly" onchange="setBoardOnly(this.value)" aria-label="絞り込み">
       <option value="all">全便</option><option value="next">これからSTD</option><option value="delay">DLAのみ</option>
     </select>
@@ -1412,7 +1423,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
     <div class="rowline" style="margin:6px 0"><span class="note">日時・便・変更前→後（このブラウザに保存、既存便データとは別キー）</span>
     <button type="button" onclick="clearBoardHistory()">履歴クリア</button></div>
     <div id="boardHistory"></div>
-  </div><div id="tabPaneSpotCtl" hidden><div class="spotctl-grid"><section class="spotctl-card nighttow-card" data-help="towlist"><h3>夜間駐機・トーイング</h3><div class="towlist" id="towlist"></div><div id="boardNight" hidden></div><div class="towlist" id="nukilist" hidden></div></section><section class="spotctl-card restrictions-card" id="tabPaneRestr" data-help="restrictions"><h3>スポット制限</h3><div id="restrictions"></div><button id="btnAddRestriction">＋制限を追加</button></section></div></div><div id="tabPaneNightPlan" hidden><div id="nightPlanBody"></div></div><div id="tabPaneHandover" hidden><div id="handoverBody"></div></div></div></section>
+  </div><div id="tabPaneSpotCtl" hidden><div class="spotctl-grid"><section class="spotctl-card nighttow-card" data-help="towlist"><h3>夜間駐機・トーイング</h3><div class="towlist" id="towlist"></div><div id="boardNight" hidden></div><div class="towlist" id="nukilist" hidden></div></section><section class="spotctl-card restrictions-card" id="tabPaneRestr" data-help="restrictions"><h3>スポット制限</h3><div id="restrictions"></div><button type="button" id="btnAddRestriction">＋制限を追加</button></section></div></div><div id="tabPaneNightPlan" hidden><div id="nightPlanBody"></div></div><div id="tabPaneHandover" hidden><div id="handoverBody"></div></div></div></section>
   <div class="livegrid no-print">
       <section class="panel" id="wxHistPanel" data-help="wxhist">
         <div class="live-head"><h2>METAR・滑走路</h2><button type="button" class="rwy-refresh" data-rwy-refresh title="滑走路運用を再取得" aria-label="滑走路運用を再取得">↻</button></div>
@@ -1432,7 +1443,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
         <div class="radar-legend"><span><i style="background:#ffd400"></i>SKY</span><span><i style="background:#8fd0f5"></i>他社</span><span><i style="background:#8a97ad"></i>地上</span><span>線: 航跡/速度ベクトル</span><span>海岸線のみ</span><span><span style="color:#e6a700;font-weight:900">⚡</span>対地放電</span><span><span style="color:#7b1fa2;font-weight:900">○</span>雲放電</span><span>気象: 気象庁（雷=活動度＋実放電）/Windy</span></div>
       </section>
       <section class="panel" data-help="livecam">
-        <div class="live-head"><h2>HNDライブカメラ</h2><a href="https://www.youtube.com/watch?v=2f9NOSw-FqM" target="_blank" rel="noopener">T1 ↗</a><a href="https://www.youtube.com/watch?v=2PIdi3Xa7TY" target="_blank" rel="noopener">T2 ↗</a></div>
+        <div class="live-head"><h2>HNDライブカメラ</h2><a href="https://www.youtube.com/watch?v=2f9NOSw-FqM" target="_blank" rel="noopener noreferrer">T1 ↗</a><a href="https://www.youtube.com/watch?v=2PIdi3Xa7TY" target="_blank" rel="noopener noreferrer">T2 ↗</a></div>
         <div class="cam-label">第1ターミナル</div>
         <div class="cambox" id="camBox">
           <iframe id="camFrame" src="https://www.youtube-nocookie.com/embed/2f9NOSw-FqM?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1" title="羽田空港第1ターミナル ライブカメラ" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -1448,17 +1459,17 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
 <!-- ============================================================
      HTML 3. ダイアログ群・ヘルプポップアップ・トースト
      ============================================================ -->
-<dialog id="dlgFlight">
+<dialog id="dlgFlight" aria-label="便編集">
   <div class="dlg-head"><b id="dlgTitle">便編集</b>
-    <button class="primary" id="fSave">保存</button><button id="fDelete">削除</button><button id="fCancel">キャンセル</button></div>
+    <button type="button" class="primary" id="fSave">保存</button><button type="button" id="fDelete">削除</button><button type="button" id="fCancel">キャンセル</button></div>
   <div class="dlg-body">
     <div class="fgrid">
       <div class="fsec">便・機材</div>
-      <label class="f">到着便<input id="fArr" placeholder="100"></label>
-      <label class="f">出発便<input id="fDep" placeholder="103"></label>
-      <label class="f">REG<input id="fReg" placeholder="NX"></label>
-      <label class="f">出発地<input id="fFrom" maxlength="3" placeholder="UKB"></label>
-      <label class="f">目的地<input id="fTo" maxlength="3" placeholder="UKB"></label>
+      <label class="f">到着便<input id="fArr" autocomplete="off" inputmode="numeric" placeholder="100"></label>
+      <label class="f">出発便<input id="fDep" autocomplete="off" inputmode="numeric" placeholder="103"></label>
+      <label class="f">REG<input id="fReg" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="NX"></label>
+      <label class="f">出発地<input id="fFrom" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="UKB"></label>
+      <label class="f">目的地<input id="fTo" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="UKB"></label>
       <label class="f">SPOT<select id="fSpot"></select></label>
       <div class="fsec">時刻（4桁可）</div>
       <label class="f">STA<input id="fStart" inputmode="numeric" placeholder="0830"></label>
@@ -1483,8 +1494,8 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
   </div>
 </dialog>
 
-<dialog id="dlgPrint">
-  <div class="dlg-head"><b>フローチャート印刷</b><button id="printClose">✕</button></div>
+<dialog id="dlgPrint" aria-label="フローチャート印刷">
+  <div class="dlg-head"><b>フローチャート印刷</b><button type="button" id="printClose" aria-label="閉じる">✕</button></div>
   <div class="dlg-body">
     <p class="note" style="margin:0 0 10px">当日05:00〜翌01:00だけを横1ページに印刷します。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1494,39 +1505,39 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
   </div>
 </dialog>
 
-<dialog id="dlgTaf">
-  <div class="dlg-head"><b>HND TAF</b><button id="tafRefresh">再取得</button><button id="tafClose">✕</button></div>
+<dialog id="dlgTaf" aria-label="HND TAF">
+  <div class="dlg-head"><b>HND TAF</b><button type="button" id="tafRefresh">再取得</button><button type="button" id="tafClose" aria-label="閉じる">✕</button></div>
   <div class="dlg-body"><div id="tafBody"></div></div>
 </dialog>
 
-<dialog id="dlgTafAmd">
-  <div class="dlg-head"><b>⚠ TAF AMD</b><button id="tafAmdClose">閉じる</button></div>
+<dialog id="dlgTafAmd" aria-label="TAF AMD">
+  <div class="dlg-head"><b>⚠ TAF AMD</b><button type="button" id="tafAmdClose">閉じる</button></div>
   <div class="dlg-body"><div id="tafAmdBody"></div>
-  <div style="margin-top:9px"><button class="primary" id="tafAmdView">TAFを見る</button></div></div>
+  <div style="margin-top:9px"><button type="button" class="primary" id="tafAmdView">TAFを見る</button></div></div>
 </dialog>
 
-<dialog id="dlgFlightDetail">
-  <div class="dlg-head"><b id="flightDetailTitle">便詳細</b><button onclick="document.getElementById('dlgFlightDetail').close()">✕</button></div>
+<dialog id="dlgFlightDetail" aria-label="便詳細">
+  <div class="dlg-head"><b id="flightDetailTitle">便詳細</b><button type="button" onclick="document.getElementById('dlgFlightDetail').close()" aria-label="閉じる">✕</button></div>
   <div class="dlg-body"><div id="flightDetailBody"></div></div>
 </dialog>
-<dialog id="dlgInput">
+<dialog id="dlgInput" aria-label="インプットデータ">
   <div class="dlg-head"><b>インプットデータ</b>
-    <button class="primary" id="inApply">取り込む</button><button id="inCancel">キャンセル</button></div>
+    <button type="button" class="primary" id="inApply">取り込む</button><button type="button" id="inCancel">キャンセル</button></div>
   <div class="dlg-body">
-    <textarea id="inText" placeholder="103 100 NX 22 0830 0910 UKB UKB&#10;027 018 7K 22 1755 2000 FUK FUK&#10;JL573 #21 07:45（他社便・出発35分前からの推定滞在）"></textarea>
+    <textarea id="inText" aria-label="便データ入力" autocomplete="off" spellcheck="false" placeholder="103 100 NX 22 0830 0910 UKB UKB&#10;027 018 7K 22 1755 2000 FUK FUK&#10;JL573 #21 07:45（他社便・出発35分前からの推定滞在）"></textarea>
     <div id="inPreview" class="note"></div>
   </div>
 </dialog>
 
-<dialog id="dlgChange">
+<dialog id="dlgChange" aria-label="変更テキスト">
   <div class="dlg-head"><b>変更テキスト</b>
-    <button class="primary" id="chCopy">コピー</button><button id="chClear">送信済みとしてクリア</button><button id="chClose">閉じる</button></div>
-  <div class="dlg-body"><textarea id="chText"></textarea></div>
+    <button type="button" class="primary" id="chCopy">コピー</button><button type="button" id="chClear">送信済みとしてクリア</button><button type="button" id="chClose">閉じる</button></div>
+  <div class="dlg-body"><textarea id="chText" aria-label="変更テキスト" autocomplete="off" spellcheck="false"></textarea></div>
 </dialog>
 
-<dialog id="dlgRestriction">
+<dialog id="dlgRestriction" aria-label="スポット制限">
   <div class="dlg-head"><b>スポット制限</b>
-    <button class="primary" id="rSave">保存</button><button id="rDelete">削除</button><button id="rCancel">キャンセル</button></div>
+    <button type="button" class="primary" id="rSave">保存</button><button type="button" id="rDelete">削除</button><button type="button" id="rCancel">キャンセル</button></div>
   <div class="dlg-body"><div class="fgrid">
     <label class="f">SPOT<select id="rSpot"></select></label><span></span>
     <label class="f">開始（4桁可）<input id="rStart" inputmode="numeric"></label>
@@ -1534,9 +1545,9 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
   </div></div>
 </dialog>
 
-<dialog id="dlgInternal">
+<dialog id="dlgInternal" aria-label="社内公式データ連携">
   <div class="dlg-head"><b>社内公式データ連携</b>
-    <button class="primary" id="internalSave">保存して取得</button><button id="internalClose">閉じる</button></div>
+    <button type="button" class="primary" id="internalSave">保存して取得</button><button type="button" id="internalClose">閉じる</button></div>
   <div class="dlg-body">
     <label class="f">JSON URL（読み取り専用GET・このブラウザのlocalStorageにだけ保存）
       <input id="internalUrl" type="url" inputmode="url" placeholder="https://intranet.example/hnd-spot.json" autocomplete="off"></label>
@@ -1573,32 +1584,32 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
     </section>
     <section id="drChange" class="dr-menu edit-only" hidden>
       <div class="menu-sec">
-        <button class="menu-item " id="btnTempEdit" title="一時編集（仮置き）: バー前半／後半タップで接続入れ替え、ドラッグでSPOT移動。10分超重なっても仮置き可。確定するまで保存・変更テキストに反映されません"><span class="mi-t">一時編集（仮置き）</span><small class="mi-d"><span class="mi-b">・配置を試しに置く仮置きモード</span><span class="mi-b">・前半／後半タップで接続入替、ドラッグでSPOT移動</span><span class="mi-b">・10分超重なっても可。確定まで保存・変更テキストに未反映</span><span class="mi-b">・「確定」でUndo 1件、「破棄」で元の形へ。公式自動反映は停止</span></small></button>
-        <button class="menu-item " id="btnSaveToday" title="現在の接続・スポット・中抜き・制限などを、今日（運航日）の形として保存します"><span class="mi-t">現在の形を保存</span><small class="mi-d"><span class="mi-b">・今の接続・SPOT・中抜き・夜間駐機・制限を保存</span><span class="mi-b">・今日（運航日、03:00切替）の形としてこのブラウザに保存</span><span class="mi-b">・今日保存済みなら上書き確認が出ます</span><span class="mi-b">・「保存した形に戻す」「状態に戻す」の戻り先になります</span></small></button>
-        <button class="menu-item " id="btnRestoreSaved" title="今日（運航日）に保存した形そのものへ戻します（公式ゲートの即時反映なし。保存が無い場合は何も変えません）"><span class="mi-t">保存した形に戻す</span><small class="mi-d"><span class="mi-b">・今日保存した形そのものへ戻します</span><span class="mi-b">・公式ゲートの即時反映はしません（保存時点を再現）</span><span class="mi-b">・今日の保存が無い場合は何も変えずに知らせます</span><span class="mi-b">・戻した後もUndoで取り消せます</span></small></button>
-        <button class="menu-item " id="btnReset" title="今日保存した形（未保存なら今日の初期配置）へ戻し、公式ゲート表示を反映します"><span class="mi-t">状態に戻す（最新の状態に戻す）</span><small class="mi-d"><span class="mi-b">・今日保存した形（未保存なら今日の初期配置）へ戻します</span><span class="mi-b">・あわせて最新の公式ゲート表示を反映します</span><span class="mi-b">・手で変えた接続・SPOTは戻り先の形に置き換わります</span><span class="mi-b">・実行前に確認が出て、Undoで取り消せます</span></small></button>
-        <button class="menu-item " id="btnUndo" title="直前の変更を1つ取り消します（キー: z）"><span class="mi-t">↩ 変更を取り消す</span><small class="mi-d"><span class="mi-b">・直前の変更を1つ取り消して前の状態へ戻します</span><span class="mi-b">・キー: z／Ctrl+Z／Cmd+Z（入力欄では無効）</span><span class="mi-b">・取り消し過ぎたら「取り消しをやり直す」で戻せます</span></small></button>
+        <button type="button" class="menu-item " id="btnTempEdit" title="一時編集（仮置き）: バー前半／後半タップで接続入れ替え、ドラッグでSPOT移動。10分超重なっても仮置き可。確定するまで保存・変更テキストに反映されません"><span class="mi-t">一時編集（仮置き）</span><small class="mi-d"><span class="mi-b">・配置を試しに置く仮置きモード</span><span class="mi-b">・前半／後半タップで接続入替、ドラッグでSPOT移動</span><span class="mi-b">・10分超重なっても可。確定まで保存・変更テキストに未反映</span><span class="mi-b">・「確定」でUndo 1件、「破棄」で元の形へ。公式自動反映は停止</span></small></button>
+        <button type="button" class="menu-item " id="btnSaveToday" title="現在の接続・スポット・中抜き・制限などを、今日（運航日）の形として保存します"><span class="mi-t">現在の形を保存</span><small class="mi-d"><span class="mi-b">・今の接続・SPOT・中抜き・夜間駐機・制限を保存</span><span class="mi-b">・今日（運航日、03:00切替）の形としてこのブラウザに保存</span><span class="mi-b">・今日保存済みなら上書き確認が出ます</span><span class="mi-b">・「保存した形に戻す」「状態に戻す」の戻り先になります</span></small></button>
+        <button type="button" class="menu-item " id="btnRestoreSaved" title="今日（運航日）に保存した形そのものへ戻します（公式ゲートの即時反映なし。保存が無い場合は何も変えません）"><span class="mi-t">保存した形に戻す</span><small class="mi-d"><span class="mi-b">・今日保存した形そのものへ戻します</span><span class="mi-b">・公式ゲートの即時反映はしません（保存時点を再現）</span><span class="mi-b">・今日の保存が無い場合は何も変えずに知らせます</span><span class="mi-b">・戻した後もUndoで取り消せます</span></small></button>
+        <button type="button" class="menu-item " id="btnReset" title="今日保存した形（未保存なら今日の初期配置）へ戻し、公式ゲート表示を反映します"><span class="mi-t">状態に戻す（最新の状態に戻す）</span><small class="mi-d"><span class="mi-b">・今日保存した形（未保存なら今日の初期配置）へ戻します</span><span class="mi-b">・あわせて最新の公式ゲート表示を反映します</span><span class="mi-b">・手で変えた接続・SPOTは戻り先の形に置き換わります</span><span class="mi-b">・実行前に確認が出て、Undoで取り消せます</span></small></button>
+        <button type="button" class="menu-item " id="btnUndo" title="直前の変更を1つ取り消します（キー: z）"><span class="mi-t">↩ 変更を取り消す</span><small class="mi-d"><span class="mi-b">・直前の変更を1つ取り消して前の状態へ戻します</span><span class="mi-b">・キー: z／Ctrl+Z／Cmd+Z（入力欄では無効）</span><span class="mi-b">・取り消し過ぎたら「取り消しをやり直す」で戻せます</span></small></button>
       </div>
     </section>
     <section id="drMore" class="dr-menu" hidden>
       <div class="menu-sec"><h3>表示</h3>
-        <button class="menu-item " id="btnRange" title="表示範囲: チャートの表示窓を5:00（日中帯の先頭）へ戻します。チャート圧縮ではなく横スクロール位置の移動で、現在時刻追随は止まります"><span class="mi-t">5:00〜翌1:00</span><small class="mi-d"><span class="mi-b">・表示窓を5:00（日中帯の先頭）へ戻します</span><span class="mi-b">・圧縮ではなく横スクロール移動。現在時刻追随は停止</span></small></button>
-        <button class="menu-item " id="btnZoomOut" aria-label="時間軸を縮小" title="時間軸縮小: 時間軸の倍率を1段下げて広い時間帯を見渡します。チャート圧縮ではなく軸倍率の変更で、便・時刻データは不変です（キー: -）"><span class="mi-t">− 時間軸縮小</span><small class="mi-d"><span class="mi-b">・時間軸倍率を1段下げ、広い時間帯を見渡します</span><span class="mi-b">・圧縮ではなく軸倍率の変更。データ不変（キー: -）</span></small></button>
-        <button class="menu-item " id="btnZoomIn" aria-label="時間軸を拡大" title="時間軸拡大: 時間軸の倍率を1段上げて便名・時刻を読みやすくします。軸倍率だけの変更で、便・時刻データは不変です（キー: +）"><span class="mi-t">＋ 時間軸拡大</span><small class="mi-d"><span class="mi-b">・時間軸倍率を1段上げ、便名・時刻を読みやすくします</span><span class="mi-b">・軸倍率だけの変更で便・時刻データは不変（キー: +）</span></small></button>
+        <button type="button" class="menu-item " id="btnRange" title="表示範囲: チャートの表示窓を5:00（日中帯の先頭）へ戻します。チャート圧縮ではなく横スクロール位置の移動で、現在時刻追随は止まります"><span class="mi-t">5:00〜翌1:00</span><small class="mi-d"><span class="mi-b">・表示窓を5:00（日中帯の先頭）へ戻します</span><span class="mi-b">・圧縮ではなく横スクロール移動。現在時刻追随は停止</span></small></button>
+        <button type="button" class="menu-item " id="btnZoomOut" aria-label="時間軸を縮小" title="時間軸縮小: 時間軸の倍率を1段下げて広い時間帯を見渡します。チャート圧縮ではなく軸倍率の変更で、便・時刻データは不変です（キー: -）"><span class="mi-t">− 時間軸縮小</span><small class="mi-d"><span class="mi-b">・時間軸倍率を1段下げ、広い時間帯を見渡します</span><span class="mi-b">・圧縮ではなく軸倍率の変更。データ不変（キー: -）</span></small></button>
+        <button type="button" class="menu-item " id="btnZoomIn" aria-label="時間軸を拡大" title="時間軸拡大: 時間軸の倍率を1段上げて便名・時刻を読みやすくします。軸倍率だけの変更で、便・時刻データは不変です（キー: +）"><span class="mi-t">＋ 時間軸拡大</span><small class="mi-d"><span class="mi-b">・時間軸倍率を1段上げ、便名・時刻を読みやすくします</span><span class="mi-b">・軸倍率だけの変更で便・時刻データは不変（キー: +）</span></small></button>
       </div>
       <div class="menu-sec edit-only"><h3>便の追加・取込</h3>
-        <button class="menu-item " id="btnAdd" title="便追加: 新規便の編集画面を開きます。保存するまで便は追加されません。マニュアル入力と同じ画面で、既存便の編集はバーをタップします"><span class="mi-t">＋便追加</span><small class="mi-d"><span class="mi-b">・新規便の編集画面を開きます（保存まで追加されません）</span><span class="mi-b">・マニュアル入力と同じ画面。既存便はバーをタップ</span></small></button>
-        <button class="primary menu-item " id="btnInput" title="インプットデータ: 1行=1便のテキスト／CSV・Excel貼り付けを取り込みます。プレビュー確認後に反映し、他社便行がある時だけ他社バーを全置換します。一時編集（仮置き）中は取り込めません"><span class="mi-t">インプットデータ</span><small class="mi-d"><span class="mi-b">・1行=1便のテキスト／CSV・Excel貼り付けを取り込み（仮置き中は不可）</span><span class="mi-b">・プレビュー確認後に反映。他社便行がある時だけ他社バー全置換</span></small></button>
-        <button class="primary menu-item " id="btnManual" title="マニュアル入力: 新規便を手入力で追加します。保存するまで追加されず、既存便はバーをタップして編集します。前日バーは編集不可です"><span class="mi-t">マニュアル入力</span><small class="mi-d"><span class="mi-b">・新規便を手入力で追加（保存まで追加されません）</span><span class="mi-b">・既存便はバーをタップして編集。前日バーは編集不可</span></small></button>
+        <button type="button" class="menu-item " id="btnAdd" title="便追加: 新規便の編集画面を開きます。保存するまで便は追加されません。マニュアル入力と同じ画面で、既存便の編集はバーをタップします"><span class="mi-t">＋便追加</span><small class="mi-d"><span class="mi-b">・新規便の編集画面を開きます（保存まで追加されません）</span><span class="mi-b">・マニュアル入力と同じ画面。既存便はバーをタップ</span></small></button>
+        <button type="button" class="primary menu-item " id="btnInput" title="インプットデータ: 1行=1便のテキスト／CSV・Excel貼り付けを取り込みます。プレビュー確認後に反映し、他社便行がある時だけ他社バーを全置換します。一時編集（仮置き）中は取り込めません"><span class="mi-t">インプットデータ</span><small class="mi-d"><span class="mi-b">・1行=1便のテキスト／CSV・Excel貼り付けを取り込み（仮置き中は不可）</span><span class="mi-b">・プレビュー確認後に反映。他社便行がある時だけ他社バー全置換</span></small></button>
+        <button type="button" class="primary menu-item " id="btnManual" title="マニュアル入力: 新規便を手入力で追加します。保存するまで追加されず、既存便はバーをタップして編集します。前日バーは編集不可です"><span class="mi-t">マニュアル入力</span><small class="mi-d"><span class="mi-b">・新規便を手入力で追加（保存まで追加されません）</span><span class="mi-b">・既存便はバーをタップして編集。前日バーは編集不可</span></small></button>
         <span id="menuVoiceSlot"></span>
       </div>
       <div class="menu-sec"><h3>データ・連携</h3>
-        <button class="menu-item " id="btnMonitorCopy" title="モニター用閲覧専用URL（?view=monitor）をコピーします"><span class="mi-t">📺 モニターURLコピー</span><small class="mi-d"><span class="mi-b">・閲覧専用URL（?view=monitor）をコピーします</span><span class="mi-b">・編集不可、反映は同一ブラウザ内のみ。別PCと同期しません</span></small></button>
-        <button class="menu-item edit-only" id="btnGateLearnExport" title="デフォルトゲート学習の蓄積（公式ゲート観測＋算出済み学習デフォルト）をJSONファイルでダウンロードします"><span class="mi-t">蓄積エクスポート</span><small class="mi-d"><span class="mi-b">・ゲート学習の蓄積だけをJSON保存します</span><span class="mi-b">・hnd-gate-learn-YYYYMMDD.json。空なら保存しません</span></small></button>
-        <button class="menu-item edit-only" id="btnBulkExport" title="全蓄積データ（ゲート学習・ローテーション証拠・METAR/TAF/滑走路履歴・公式キャッシュ等）と現在の便・制限・他社バー・変更テキスト基準をJSONファイルで一括ダウンロードします。運用データを含みます。取り扱いに注意してください（社内公式データ設定などの認証情報は含みません）"><span class="mi-t">活用データ一括エクスポート</span><small class="mi-d"><span class="mi-b">・全蓄積＋現在の便・制限・他社バー・基準を保存</span><span class="mi-b">・hnd-spot-data-YYYYMMDD.json。運用データ含む・認証情報なし</span></small></button>
-        <button class="menu-item edit-only" id="btnGateLearnImport" title="蓄積エクスポート／活用データ一括エクスポートのJSONから、ゲート学習観測だけを差分確認（DryRun）してマージします。不正なJSONでは何も変えません"><span class="mi-t">蓄積インポート</span><small class="mi-d"><span class="mi-b">・JSONからゲート学習観測だけを取り込みます</span><span class="mi-b">・差分（DryRun）確認後にマージ。不正JSONでは無変更</span></small></button><input type="file" id="gateLearnImportFile" accept=".json,application/json" hidden>
-        <button class="menu-item edit-only" id="btnDiagBundle" title="直近の画面エラー（最大20件）と取得状態をJSONでダウンロードします（認証情報は含みません）"><span class="mi-t">診断バンドル</span><small class="mi-d"><span class="mi-b">・直近の画面エラー（最大20件）と公式取得状態を保存</span><span class="mi-b">・hnd-diag-YYYYMMDD.json。認証情報は含みません</span></small></button>
-        <button class="menu-item edit-only" id="btnInternal" aria-pressed="false" title="社内公式データ（JSON URL・読み取り専用GET）の設定"><span class="mi-t">社内公式データ設定</span><small class="mi-d"><span class="mi-b">・社内JSON URLを設定し読み取り専用GETで公式値を反映</span><span class="mi-b">・既定OFF、1〜5分間隔。失敗時は前回表示を維持</span></small></button>
+        <button type="button" class="menu-item " id="btnMonitorCopy" title="モニター用閲覧専用URL（?view=monitor）をコピーします"><span class="mi-t">📺 モニターURLコピー</span><small class="mi-d"><span class="mi-b">・閲覧専用URL（?view=monitor）をコピーします</span><span class="mi-b">・編集不可、反映は同一ブラウザ内のみ。別PCと同期しません</span></small></button>
+        <button type="button" class="menu-item edit-only" id="btnGateLearnExport" title="デフォルトゲート学習の蓄積（公式ゲート観測＋算出済み学習デフォルト）をJSONファイルでダウンロードします"><span class="mi-t">蓄積エクスポート</span><small class="mi-d"><span class="mi-b">・ゲート学習の蓄積だけをJSON保存します</span><span class="mi-b">・hnd-gate-learn-YYYYMMDD.json。空なら保存しません</span></small></button>
+        <button type="button" class="menu-item edit-only" id="btnBulkExport" title="全蓄積データ（ゲート学習・ローテーション証拠・METAR/TAF/滑走路履歴・公式キャッシュ等）と現在の便・制限・他社バー・変更テキスト基準をJSONファイルで一括ダウンロードします。運用データを含みます。取り扱いに注意してください（社内公式データ設定などの認証情報は含みません）"><span class="mi-t">活用データ一括エクスポート</span><small class="mi-d"><span class="mi-b">・全蓄積＋現在の便・制限・他社バー・基準を保存</span><span class="mi-b">・hnd-spot-data-YYYYMMDD.json。運用データ含む・認証情報なし</span></small></button>
+        <button type="button" class="menu-item edit-only" id="btnGateLearnImport" title="蓄積エクスポート／活用データ一括エクスポートのJSONから、ゲート学習観測だけを差分確認（DryRun）してマージします。不正なJSONでは何も変えません"><span class="mi-t">蓄積インポート</span><small class="mi-d"><span class="mi-b">・JSONからゲート学習観測だけを取り込みます</span><span class="mi-b">・差分（DryRun）確認後にマージ。不正JSONでは無変更</span></small></button><input type="file" id="gateLearnImportFile" aria-label="蓄積データJSONファイル" accept=".json,application/json" hidden>
+        <button type="button" class="menu-item edit-only" id="btnDiagBundle" title="直近の画面エラー（最大20件）と取得状態をJSONでダウンロードします（認証情報は含みません）"><span class="mi-t">診断バンドル</span><small class="mi-d"><span class="mi-b">・直近の画面エラー（最大20件）と公式取得状態を保存</span><span class="mi-b">・hnd-diag-YYYYMMDD.json。認証情報は含みません</span></small></button>
+        <button type="button" class="menu-item edit-only" id="btnInternal" aria-pressed="false" title="社内公式データ（JSON URL・読み取り専用GET）の設定"><span class="mi-t">社内公式データ設定</span><small class="mi-d"><span class="mi-b">・社内JSON URLを設定し読み取り専用GETで公式値を反映</span><span class="mi-b">・既定OFF、1〜5分間隔。失敗時は前回表示を維持</span></small></button>
       </div>
     </section>
     <section id="drPair">
@@ -1617,7 +1628,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
 <p class="note" style="margin:0">順番にタップして選択。REG・SPOT・到着側はそのまま、出発便だけ巡回します。</p>
     <div id="msChips" class="ms-chips" aria-label="選択順（循環）"></div>
     <div class="ms-tools">
-      <input id="msQ" type="search" placeholder="便名・目的地・REG・#SPOT検索" aria-label="出発便検索">
+      <input id="msQ" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="便名・目的地・REG・#SPOT検索" aria-label="出発便検索" enterkeyhint="search">
       <span class="ms-seg" role="group" aria-label="回転方向">
         <button type="button" id="msDirFwd" title="選択順に次の便へ（A機材→B便）">順回転</button>
         <button type="button" id="msDirRev" title="選択順と逆に前の便へ（A機材→C便）">逆回転</button>
@@ -1633,7 +1644,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
     <div class="ms-sec">入替後（確定はドロワー下部から）</div>
     <div id="msPreview"></div>
     <div id="msWarn"></div>
-    
+
     </section>
     <section id="drReg" hidden>
       <p class="note" style="margin:6px 0 0">対象便をタップし、新REGを選ぶか、相手便をタップしてREG交換します。</p>
@@ -1653,12 +1664,12 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
 </aside>
 
 <dialog id="dlgQuality" aria-labelledby="qualityTitle">
-  <div class="dlg-head"><b id="qualityTitle">新規検出</b><button id="qualityClose">閉じる</button></div>
+  <div class="dlg-head"><b id="qualityTitle">新規検出</b><button type="button" id="qualityClose">閉じる</button></div>
   <div class="dlg-body"><div id="qualityBody"></div>
   <p class="note" style="margin:9px 0 0">開いている間に新しく検出したものだけ表示します（ブラウザ通知はしません）。閉じると同条件では当日再表示しません。推測は【推測】と明示します。</p></div>
 </dialog>
-<div id="helpPop" role="tooltip"><button id="helpClose" aria-label="閉じる">×</button><b id="helpTitle"></b><span id="helpBody"></span><details id="helpDetail" hidden><summary>詳細</summary><span id="helpDetailBody"></span></details></div>
-<div id="toast"></div>
+<div id="helpPop" role="tooltip"><button type="button" id="helpClose" aria-label="閉じる">×</button><b id="helpTitle"></b><span id="helpBody"></span><details id="helpDetail" hidden><summary>詳細</summary><span id="helpDetailBody"></span></details></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 "use strict";
@@ -2568,7 +2579,8 @@ function syncBaselineRestrictions(list){
   if(typeof baseline==="undefined"||!baseline)return;
   baseline.restrictions=JSON.parse(JSON.stringify(list));
 }
-function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
+let toastTimer=0; // 連続通知時に前回のタイマーで新しい通知が早期に消えないよう保持する
+function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(toastTimer);const ms=Math.min(7000,Math.max(2600,String(msg).length*70));toastTimer=setTimeout(()=>t.style.display="none",ms)}
 const x=m=>64+(m-T0)*pxPerMin;
 const rowY=s=>53+SPOTS.indexOf(s)*46; // 53=日付ストリップ18px込みの時間軸の高さ
 function nowMin(){const d=new Date();const m=d.getHours()*60+d.getMinutes();return m<180?m+1440:m} // タイムスリップは27:00/03:00: 00:00〜02:59は24:00〜26:59として前日運航の続き、03:00で当日の03:00に戻って同じ毎日を繰り返す
@@ -4528,10 +4540,20 @@ function resolveRegConflicts(){
     for(let guard=0;guard<60;guard++){
       const conflicts=regDoubleConflicts(state.flights);
       if(!conflicts.length)break;
-      // ADS-B同士は触らない。それ以外を優先順位の低い側から1チェーンずつ仮割当する
+      // ADS-B同士は原則触らない。ただし片方だけが現在受信中（seen<=180秒）の実測で、
+      // もう片方が過去の証拠だけの場合は、古い証拠側（機材入替・callsign変更前の残存等）を
+      // 仮割当へ回して二重を解消する。両方現在受信中・両方過去・API実態を含む場合は警告に残す。
+      const currentHit=c=>c.list.some(f=>{
+        const info=(f.arr&&adsbByArr[f.arr])||(f.dep&&adsbByArr[f.dep]);
+        return info&&(info.seen==null||info.seen<=180)&&adsbShortReg(info.reg)===c.reg;
+      });
       const target=conflicts.map(([a,b])=>{
         const ra=regChainRank(a),rb=regChainRank(b);
-        if(ra===3&&rb===3)return null;
+        if(ra===3&&rb===3){
+          if(a.list.some(f=>f.regSrc==="api")||b.list.some(f=>f.regSrc==="api"))return null;
+          const ca=currentHit(a),cb=currentHit(b);
+          return ca&&!cb?b:cb&&!ca?a:null;
+        }
         // 低優先側が対象。同順位は開始が遅い側（先に居る機材を残す）
         return ra<rb?a:rb<ra?b:(a.start>b.start?a:b);
       }).find(Boolean);
@@ -5891,7 +5913,7 @@ function renderWarnings(){
     if(c.others.length)d.title=`他社 ${c.others.join("・")}`;
     warnHead({key:"suspicious",level:"caution",id:c.id,msg:c.msg,at:c.start}).els.forEach(e=>d.appendChild(e));
     const m=document.createElement("span");m.className="warn-msg";m.textContent="🔎 "+c.msg;d.appendChild(m);
-    const a=document.createElement("a");a.href=OFFICIAL_SEARCH_URL;a.target="_blank";a.rel="noopener";
+    const a=document.createElement("a");a.href=OFFICIAL_SEARCH_URL;a.target="_blank";a.rel="noopener noreferrer";
     a.textContent="公式検索 ↗";a.onclick=ev=>ev.stopPropagation();d.appendChild(a);
     d.onclick=()=>showWarnDetail({id:c.id,msg:c.msg,level:"caution"},warnMeta({key:"suspicious",level:"caution",id:c.id,msg:c.msg,at:c.start}),{noAccept:true});el.appendChild(d);
   });
@@ -6594,7 +6616,7 @@ function renderRotation(){
       (MONITOR?"":`<button type="button" class="rotg-ap-setbtn" onclick="toggleApEdit()" title="運用時間をマニュアル設定" aria-expanded="${apEditOpen}">設定</button>`+
       (apEditOpen?`<span class="rotg-ap-edit"><input type="time" id="apHourStart" value="${AP_HOURS[rotAirportFocus]?fmt(AP_HOURS[rotAirportFocus][0]):""}" aria-label="運用開始"><span>–</span><input type="time" id="apHourEnd" value="${AP_HOURS[rotAirportFocus]?fmt(AP_HOURS[rotAirportFocus][1]):""}" aria-label="運用終了"><label><input type="checkbox" id="apHour24" ${AP_HOURS[rotAirportFocus]?"":"checked"}>24時間</label><button type="button" onclick="saveApHours()">保存</button><button type="button" onclick="resetApHours()">初期値</button></span>`:"")):"")+
     `<span class="rotg-dir" role="group" aria-label="空港ハイライト方向">${[["both","両方"],["arr","到着"],["dep","出発"]].map(([d,lab])=>`<button type="button" class="${rotAirportDir===d?"active":""}" aria-pressed="${rotAirportDir===d}" onclick="setRotAirportDir('${d}')" title="空港ハイライト: ${lab==="両方"?"離発着両方":lab+"便だけ"}を強調">${lab}</button>`).join("")}</span>`+
-    `<span class="rotg-search"><input id="rotSearchInput" type="search" inputmode="search" placeholder="便名検索" aria-label="ローテーション便検索" value="${esc(rotSearch)}" oninput="setRotSearch(this.value)" title="便名（例: 303）やREG（例: NP）で該当区間を強調">${rotSearch?`<span class="rotg-search-count">${rotSearchHits}件</span><button type="button" onclick="setRotSearch('')" title="検索解除" aria-label="検索解除">×</button>`:""}</span></div>`;
+    `<span class="rotg-search"><input id="rotSearchInput" type="search" inputmode="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="便名検索" aria-label="ローテーション便検索" value="${esc(rotSearch)}" oninput="setRotSearch(this.value)" title="便名（例: 303）やREG（例: NP）で該当区間を強調" enterkeyhint="search">${rotSearch?`<span class="rotg-search-count">${rotSearchHits}件</span><button type="button" onclick="setRotSearch('')" title="検索解除" aria-label="検索解除">×</button>`:""}</span></div>`;
   box.innerHTML=apTabs+`<div class="rotg-wrap"><div class="rotg">${axis}${rows}${nowLine}</div></div>`+
     `<div class="rotg-legend"><span><i class="lg-done"></i>出発済</span><span><i class="lg-fly"></i>飛行中</span><span><i class="lg-future"></i>これから</span><span><i class="lg-ground"></i>地上</span><span><i class="lg-closed"></i>運用時間外</span><span><i class="lg-est"></i>推定</span><span class="lg-swap" title="基本パターンのチェーンは、ADS-B証拠・前夜位置の予想でREG行が入れ替わります（2026-12-20は当日初便実績の証拠種つき。ADS-B実証拠が最優先）">行は証拠・前夜位置で入替</span>${rotNightLabel?`<span class="lg-night" title="行は証拠・前夜位置で入れ替わります。前夜に各空港へ到着した機材位置から今日のパターンを予想。ADS-B実証拠が最優先で、証拠が出たら自動で修正されます">${esc(rotNightLabel)}</span>`:""}<span class="lg-date">${op[1]}/${op[2]}</span></div>`;
   if(rotSearchScroll){rotSearchScroll=false;
@@ -6721,7 +6743,7 @@ function openBoardMemo(id){
   const m=metaOf(f),box=$("boardMemo");
   box.hidden=false;
   box.innerHTML=`<div class="rowline"><b>メモ・タグ: ${esc(flightLabel(f))} ${esc(f.reg)} #${esc(f.spot)}</b></div>
-    <textarea id="memoText" placeholder="メモ（このブラウザに保存。変更テキストには出ません）" ${MONITOR?"readonly":""}>${esc(m.memo||"")}</textarea>
+    <textarea id="memoText" aria-label="メモ" autocomplete="off" placeholder="メモ（このブラウザに保存。変更テキストには出ません）" ${MONITOR?"readonly":""}>${esc(m.memo||"")}</textarea>
     <div class="rowline" style="margin-top:5px"><label>タグ <input id="memoTags" size="28" placeholder="例 整備, 要確認（複数可）" value="${esc((m.tags||[]).join(", "))}" ${MONITOR?"readonly":""}></label>
     ${MONITOR?"":`<button type="button" class="primary" onclick="saveBoardMemo(${f.id})">保存</button>
     <button type="button" onclick="clearBoardMemo(${f.id})">メモ/タグ削除</button>`}
@@ -6877,7 +6899,7 @@ function openFlightDetail(id,fromList){
   $("flightDetailTitle").textContent=`便詳細 ${flightLabel(f)}`;
   $("flightDetailBody").innerHTML=
     `<table class="night-table"><tbody>${rows.map(r=>
-      `<tr><th style="white-space:nowrap">${esc(r[0])}</th><td style="white-space:normal">${esc(r[1])}</td></tr>`).join("")}</tbody></table>
+      `<tr><th scope="row" style="white-space:nowrap">${esc(r[0])}</th><td style="white-space:normal">${esc(r[1])}</td></tr>`).join("")}</tbody></table>
      <div class="rowline" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px">
        <button type="button" onclick="document.getElementById('dlgFlightDetail').close();jumpToFlight(${f.id})">チャートへ</button>
        <button type="button" onclick="document.getElementById('dlgFlightDetail').close();jumpToBoardRow(${f.id})">一覧行へ</button>
@@ -7117,10 +7139,10 @@ function renderBoard(){
   const colOrder=boardMode==="arr"?["arr","from","reg","spot","sta","ata","diffA","prev","gdt","next","conn","note","ops"]
     :boardMode==="dep"?["dep","to","reg","spot","std","dla","diffD","prev","gdt","next","conn","note","ops"]
     :["arr","reg","spot","sta","ata","diffA","from","dep","std","dla","diffD","to","prev","gdt","next","conn","note","ops"];
-  const headCells={arr:`<th class="c-arrcol">ARR</th>`,reg:`<th>REG</th>`,spot:`<th>SPOT</th>`,
-    sta:`<th class="c-arrcol">STA</th>`,ata:`<th class="c-arrcol c-atacol">ATA/ETA</th>`,diffA:`<th class="c-arrcol c-diffcol">DIFF</th>`,from:`<th class="c-arrcol">FROM</th>`,
-    dep:`<th class="c-depcol">DEP</th>`,std:`<th class="c-depcol">STD</th>`,dla:`<th class="c-depcol c-etdcol">ETD</th>`,diffD:`<th class="c-depcol c-diffcol">DIFF</th>`,to:`<th class="c-depcol">TO</th>`,
-    prev:`<th>PREV</th>`,gdt:`<th>GDT</th>`,next:`<th>NEXT</th>`,conn:`<th>CONNECTION</th>`,note:`<th>REMARKS</th>`,ops:`<th class="board-opscol"></th>`};
+  const headCells={arr:`<th scope="col" class="c-arrcol">ARR</th>`,reg:`<th scope="col">REG</th>`,spot:`<th scope="col">SPOT</th>`,
+    sta:`<th scope="col" class="c-arrcol">STA</th>`,ata:`<th scope="col" class="c-arrcol c-atacol">ATA/ETA</th>`,diffA:`<th scope="col" class="c-arrcol c-diffcol">DIFF</th>`,from:`<th scope="col" class="c-arrcol">FROM</th>`,
+    dep:`<th scope="col" class="c-depcol">DEP</th>`,std:`<th scope="col" class="c-depcol">STD</th>`,dla:`<th scope="col" class="c-depcol c-etdcol">ETD</th>`,diffD:`<th scope="col" class="c-depcol c-diffcol">DIFF</th>`,to:`<th scope="col" class="c-depcol">TO</th>`,
+    prev:`<th scope="col">PREV</th>`,gdt:`<th scope="col">GDT</th>`,next:`<th scope="col">NEXT</th>`,conn:`<th scope="col">CONNECTION</th>`,note:`<th scope="col">REMARKS</th>`,ops:`<th scope="col" class="board-opscol" aria-label="操作"></th>`};
   const tsvHead=["ARR","REG","SPOT","STA","ATA/ETA","DIFF","FROM","DEP","STD","ETD","DIFF","TO","PREV","GDT","NEXT",
     "CONNECTION PREV","CONNECTION NEXT","REMARKS","メモ"];
   const tsvRows=[];
@@ -7291,7 +7313,7 @@ function fitTowNuki(){/* 自然な高さで全件表示するため文字圧縮�
 function renderRestrictions(){
   panelDirty.restr=false;
   const manual=state.restrictions.map(r=>
-    `<div class="rrow"><span><b>#${esc(r.spot)}</b></span><span>${fmt(r.start)}〜${fmt(r.end)}</span><span class="mini">手動</span><button onclick="openRestriction(${r.id})">編集</button></div>`);
+    `<div class="rrow"><span><b>#${esc(r.spot)}</b></span><span>${fmt(r.start)}〜${fmt(r.end)}</span><span class="mini">手動</span><button type="button" onclick="openRestriction(${r.id})">編集</button></div>`);
   const auto=autoRestrictions(state).map(r=>
     `<div class="rrow"><span><b>#${esc(r.spot)}</b></span><span>${fmt(r.start)}〜${fmt(r.end)}</span><span class="mini">自動（他社使用・前後15分・${esc(r.flights.join("・"))}）</span><span></span></div>`);
   $("restrictions").innerHTML=[...manual,...auto].join("")||"なし";
@@ -8403,7 +8425,7 @@ window.openFlight=function(id){
  const sgDlg=gdtSuggestFor(f); // 提案時刻>STDかつ実効グランド35分未満の時だけ提案文を出す（確保済みは提案文自体なし・手動DLA入力欄は残す）
 if(sgDlg){const proposal=sgDlg.proposal;
 $("dlaBox").innerHTML=`<p class="note">DLA SET ${gdtSuggestLabel(sgDlg)}（${sgDlg.source} ${fmt(sgDlg.base)}・GDT${sgDlg.ground}分） = <b>${fmt(proposal)}</b>
-<button id="dlaAccept">アクセプト</button></p>`;
+<button type="button" id="dlaAccept">アクセプト</button></p>`;
   $("dlaAccept").onclick=()=>{$("fDla").value=fmtInput(proposal);toast("DLA SET "+fmt(proposal)+" をセット（保存で確定）")};
 }else $("dlaBox").innerHTML="";
   $("dlgFlight").showModal();
@@ -9195,12 +9217,13 @@ function doRedo(){if(MONITOR)return;if(tempEdit){toast("一時編集（仮置き
     redoStack.pop();undoStack.push(JSON.stringify({state,baseline}));state=ns;baseline=nb;uid=Math.max(0,...state.flights.map(f=>f.id))+1;render();toast("取り消しをやり直しました")}catch(e){toast("⚠ やり直しデータを読み取れませんでした（履歴は保持）")}}
 $("btnUndo").onclick=doUndo;
 {const u=$("btnUndo");if(u&&!$("btnRedo")){const r=document.createElement("button");r.id="btnRedo";r.className="menu-item";r.innerHTML='<span class="mi-t">↪ 取り消しをやり直す</span><small class="mi-d"><span class="mi-b">・「変更を取り消す」で戻した変更をもう一度適用します</span><span class="mi-b">・キー: Shift+Ctrl+Z／Ctrl+Y</span><span class="mi-b">・新しく変更を加えると、やり直し履歴は消えます</span></small>';r.title="取り消した変更をもう一度適用します";r.onclick=doRedo;u.after(r)}}
+function syncThemeColor(){const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=document.body.classList.contains("dark")?"#0d1526":"#f4f7fb"} // 手動切替・保存済みテーマにもブラウザ枠色を追従させる
 $("btnTheme").onclick=()=>{
-  document.body.classList.toggle("dark");
+  document.body.classList.toggle("dark");syncThemeColor();
   lsSet("hnd-spot-theme",document.body.classList.contains("dark")?"dark":"light");
   {const t=$("btnTheme").querySelector(".mi-t");if(t)t.textContent=(document.body.classList.contains("dark")?"☀️":"🌙")+" ライト/ダーク"}
 };
-if(lsGet("hnd-spot-theme")==="dark"){document.body.classList.add("dark");const t=$("btnTheme").querySelector(".mi-t");if(t)t.textContent="☀️ ライト/ダーク"}
+if(lsGet("hnd-spot-theme")==="dark"){document.body.classList.add("dark");const t=$("btnTheme").querySelector(".mi-t");if(t)t.textContent="☀️ ライト/ダーク"}syncThemeColor();
 function fitZoom(){
   const w=$("chartWrap").clientWidth||1200;
   const land=window.matchMedia("(orientation:landscape) and (max-height:500px)").matches;
@@ -9361,8 +9384,8 @@ tagBox.innerHTML=["遅延","未搭乗旅客捜索","機材変更","スポット�
 $("chText").parentNode.insertBefore(tagBox,$("chText"));
 // スポット制限貼り付け取り込み(8)
 const rp=document.createElement("div");rp.style.marginTop="6px";
-rp.innerHTML=`<textarea id="restrictionPaste" placeholder="制限貼り付け 例: #21 1810 2100 / 41 18:00-19:00" style="min-height:34px;padding:5px 8px;font-size:12.5px"></textarea>
-<button id="btnRestrictionPaste">制限を取り込む</button>`;
+rp.innerHTML=`<textarea id="restrictionPaste" aria-label="スポット制限貼り付け" autocomplete="off" spellcheck="false" placeholder="制限貼り付け 例: #21 1810 2100 / 41 18:00-19:00" style="min-height:34px;padding:5px 8px;font-size:12.5px"></textarea>
+<button type="button" id="btnRestrictionPaste">制限を取り込む</button>`;
 const restrPane=$("tabPaneRestr")||document.querySelector("[data-help='restrictions']"); // 夜間駐機・トーイングタブ内のスポット制限カード
 if(restrPane){restrPane.appendChild(rp);$("btnRestrictionPaste").onclick=opsImportRestrictions}
 })();
@@ -9542,7 +9565,7 @@ function wxGroupHtml(kind,runways,op,raw,pat,showPat){
   const tailTitle=tail?`／⚠ METAR風 ${String(tail.dir).padStart(3,"0")}° ${tail.windKt}kt はLDG RWY${tail.rwy}へ追い風成分 約${tail.kt}kt（滑走路運用と風向の整合を確認）`:"";
   return `<span class="wx-group${pat?" rwy-"+pat.key:""}" title="${pat?pat.name+"／":""}${rwyFetchTitle()}${tailTitle}">`+
     (pat&&showPat?`<span class="rwy-pat">${pat.short}</span>`:"")+`<span class="wx-k">${kind}</span>`+
-    `<a class="rwy" href="https://www.ntrack.mlit.go.jp/NtrackTop/show" target="_blank" rel="noopener" title="ntrack 羽田空港飛行コースHP">${esc(runways)}</a>`+
+    `<a class="rwy" href="https://www.ntrack.mlit.go.jp/NtrackTop/show" target="_blank" rel="noopener noreferrer" title="ntrack 羽田空港飛行コースHP">${esc(runways)}</a>`+
     `<span class="wx-sep">／</span><span class="wx-k">TYPE</span><span class="wx-op">${esc(op)}</span>`+
     `<span class="wx-sep">／</span><span class="wx-k">WIND</span>${windHtml(raw)}`+
     `<span class="wx-sep">／</span>${xwHtml(runways,raw)}`+
@@ -9785,8 +9808,8 @@ function wxPopContent(key){
       html:`<div class="wxpop-head"><b>HND TAF</b><button type="button" data-wxpop-refresh>再取得</button></div><div class="wxpop-body">${tafListHtml()}</div>`};
   const c=WX_CHARTS[key],bucket=wxHourBucket();
   return {sig:key+"|"+bucket,
-    html:`<div class="wxpop-head"><b>${esc(c.title)}</b><a href="${c.link}" target="_blank" rel="noopener">気象庁で開く ↗</a></div>`+
-      `<img alt="${esc(c.title)}" src="${c.link}?v=${bucket}"><p class="wxpop-note" hidden></p>`};
+    html:`<div class="wxpop-head"><b>${esc(c.title)}</b><a href="${c.link}" target="_blank" rel="noopener noreferrer">気象庁で開く ↗</a></div>`+
+      `<img alt="${esc(c.title)}" decoding="async" src="${c.link}?v=${bucket}"><p class="wxpop-note" hidden></p>`};
 }
 function wxPopShow(key,anchor,opts){
   opts=opts||{};cancelWxPopHide();
@@ -9905,7 +9928,7 @@ function wxGroupsHtml(){ // LDG→DEP（滑走路運用は省略なし全文。�
   return ops
     ? wxGroupHtml("LDG",ops.ldg,ops.ldgOp,wxMetar,pat,true)+wxGroupHtml("DEP",ops.dep,ops.depOp,wxMetar,pat,false)
     : `<span class="wx-group${pat?" rwy-"+pat.key:""}" title="${pat?pat.name+"／":""}${rwyFetchTitle()}">${pat?`<span class="rwy-pat">${pat.short}</span>`:""}<span class="wx-k">TYPE</span>`+
-      `<a class="rwy" href="https://www.ntrack.mlit.go.jp/NtrackTop/show" target="_blank" rel="noopener" title="ntrack 羽田空港飛行コースHP">${esc(cleanRwyLabel(wxRwy)||"取得中…")}</a>`+
+      `<a class="rwy" href="https://www.ntrack.mlit.go.jp/NtrackTop/show" target="_blank" rel="noopener noreferrer" title="ntrack 羽田空港飛行コースHP">${esc(cleanRwyLabel(wxRwy)||"取得中…")}</a>`+
       `<span class="wx-sep">／</span><span class="wx-k">WIND</span>${windHtml(wxMetar)}`+
       `<span class="wx-sep">／</span>${xwHtml(wxRwy,wxMetar)}</span>`;
 }
@@ -10055,7 +10078,7 @@ const sig=todayStr()+"|"+rows.map(r=>[r.f.dep,r.f.to||"",r.f.end,r.label,r.t,r.l
 if(sig===delaySig&&el.innerHTML)return;delaySig=sig;
 el.innerHTML=`<div class="delay-head"><h3>遅延集計（出発 SKY001〜729） ${esc(todayStr())}</h3><span class="delay-note delay-noprint">詳細表は印刷時だけ表示</span><button type="button" class="delay-print-btn delay-noprint" onclick="printDelay()" title="遅延集計だけをA4縦で印刷（一覧表は含まない）" aria-label="遅延集計だけをA4縦で印刷（一覧表は含まない）">遅延集計を印刷</button></div>
 <div class="delay-sum"><span>対象 <b>${rows.length}</b>便</span><span>遅延 <b>${lateRows.length}</b>便</span><span>合計 <b>${total}</b>分</span><span>平均 <b>${avg}</b>分/便</span><span>最大 <b>${max}</b>分</span></div>
-<div class="delay-scroll"><table class="delay"><thead><tr><th>便名</th><th>行先</th><th>STD</th><th>DLA/ATD</th><th>遅延分</th><th>REG</th><th>SPOT</th></tr></thead><tbody>${
+<div class="delay-scroll"><table class="delay"><thead><tr><th scope="col">便名</th><th scope="col">行先</th><th scope="col">STD</th><th scope="col">DLA/ATD</th><th scope="col">遅延分</th><th scope="col">REG</th><th scope="col">SPOT</th></tr></thead><tbody>${
 rows.map(r=>`<tr class="${r.f.cancelled?"cancelled":r.late>0?"late":""}"><td>SKY${esc(r.f.dep)}</td><td>${esc(r.f.to||"—")}</td><td>${fmt(r.f.end)}</td><td>${r.t==null?"欠航":r.label+" "+fmt(r.t)}</td><td class="dmin">${r.late==null?"—":r.late}</td><td>${esc(r.f.reg||"—")}</td><td>${r.f.spot?"#"+esc(r.f.spot):"—"}</td></tr>`).join("")
 }</tbody></table></div>`;
 }
@@ -10874,7 +10897,7 @@ window.npPdf=idx=>{
     `<section class="np-print-page1">${head("夜間駐機案（フロー図）")}${flowSvg}`+
     `<div class="np-print-summary"><span>夜間駐機 ${sorted.length}機</span><span>トーイング ${towList.length}本</span><span>PBB直接駐機 ${sorted.filter(r=>!r.towOut&&!r.towIn).length}機</span></div>${foot(1)}</section>`+
     `<section class="np-print-page2">${head("夜間駐機案（提案）")}`+
-    `<table class="np-print-table"><thead><tr><th>REG</th><th>到着便／STA</th><th>SPOT</th><th>翌朝便／STD</th><th>トーイング</th></tr></thead><tbody>${tableRows}</tbody></table>${foot(2)}</section>`;
+    `<table class="np-print-table"><thead><tr><th scope="col">REG</th><th scope="col">到着便／STA</th><th scope="col">SPOT</th><th scope="col">翌朝便／STD</th><th scope="col">トーイング</th></tr></thead><tbody>${tableRows}</tbody></table>${foot(2)}</section>`;
   document.body.classList.add("nightplan-print");window.print();
   setTimeout(()=>document.body.classList.remove("nightplan-print"),500);
 };
@@ -11133,7 +11156,7 @@ function qualityTryShow(){
   const cands=suspiciousPlacements().filter(c=>warnWindowVisible(c.start,c.end)&&c.warnKeys.some(k=>shownKeys.has(k))); // 過去・翌日の候補はポップアップにも出さない
   $("qualityBody").innerHTML=qualityShown.map(w=>
     `<div class="qitem${w.level==="error"?" error":""}">${esc(w.msg)}</div>`).join("")+
-    cands.map(c=>`<div class="qitem">🔎 ${esc(c.msg)} <a href="${OFFICIAL_SEARCH_URL}" target="_blank" rel="noopener">公式検索 ↗</a></div>`).join("")+
+    cands.map(c=>`<div class="qitem">🔎 ${esc(c.msg)} <a href="${OFFICIAL_SEARCH_URL}" target="_blank" rel="noopener noreferrer">公式検索 ↗</a></div>`).join("")+
     (qualityPending.length?`<p class="note">他${qualityPending.length}件（閉じた後に表示）</p>`:"");
   if(!dlg.open)dlg.showModal();
 }
@@ -11255,7 +11278,7 @@ opsFetchWx(false);render();
   window.addEventListener("storage",ev=>{
     if(!ev.key)return;
     if(ev.key==="hnd-spot-theme"){
-      document.body.classList.toggle("dark",ev.newValue==="dark");
+      document.body.classList.toggle("dark",ev.newValue==="dark");syncThemeColor();
       {const t=$("btnTheme").querySelector(".mi-t");if(t)t.textContent=(ev.newValue==="dark"?"☀️":"🌙")+" ライト/ダーク"}scheduleRender();return;
     }
     if(ev.key===INTERNAL_KEY){ // 編集タブで設定が変わったらモニターも追随（設定変更自体はモニター不可）
