@@ -2,7 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https:; frame-src https://www.youtube-nocookie.com https://embed.windy.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- CSP方針: frame-srcはライブカメラ・Windyの2系統に限定し、Worker・マニフェストは不使用のため禁止する。connect-src https: は社内公式JSONの任意URL（設定値）とプロキシ経由取得を許容するために維持し、取得先の検証・タイムアウト・バックオフはsafeFetchと各取得処理で担保する。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https:; frame-src https://www.youtube-nocookie.com https://embed.windy.com; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="羽田空港におけるスポット占有状況、機材接続、トーイングおよび夜間駐機を管理するための運用支援画面です。">
@@ -626,7 +627,7 @@ body.dark #swapbar{background:#3a1d24;color:#ffd7d9}
   main{max-width:none;padding:0}
   body.chart-print-a3 main{page:chartA3}
   body.chart-print-a4 main{page:chartA4}
-  .chart-wrap{overflow:hidden;max-height:none;border:none;page-break-inside:avoid;width:var(--print-w,auto);height:var(--print-h,auto)}
+  .chart-wrap{overflow:hidden;max-height:none;border:none;page-break-inside:avoid;break-inside:avoid;width:var(--print-w,auto);height:var(--print-h,auto)}
   .chart{transform-origin:top left;transform:translateX(calc(-1 * var(--print-shift,0px)));zoom:var(--print-zoom,1)} /* 当日05:00〜翌01:00だけを切り出し、A3/A4横1ページへ収める */
   body.chart-print .spot-label{position:absolute;left:var(--print-shift,0px);top:0}
   body.chart-print .axis .axiscorner,body.chart-print .axis .datecorner{position:absolute;left:var(--print-shift,0px)}
@@ -796,6 +797,7 @@ table.delay td.dmin{font-weight:800} table.delay tr.late td.dmin{color:#c62828}
 body.dark table.delay tr.late td.dmin{color:#ff8f8f}
 table.delay tr.cancelled td{opacity:.55;text-decoration:line-through}
 @page delayA4{size:A4 portrait;margin:8mm}
+@page handoverA4{size:A4 portrait;margin:8mm}
 @media print{
  body.delay-print section.panel{display:none!important}
  body.delay-print section#listPanel{display:block!important;page:delayA4;border:none;margin:0;padding:0}
@@ -806,10 +808,12 @@ table.delay tr.cancelled td{opacity:.55;text-decoration:line-through}
  body.delay-print .delay-scroll{display:block;overflow:visible} /* 詳細表は印刷時だけ表示 */
  body.delay-print table.delay{font-size:10.5px;min-width:0;zoom:.92} /* A4縦1枚に収める */
  body.delay-print table.delay thead{display:table-header-group}
+ dialog[open],#warnDetailCard,#ctxMenu{display:none!important} /* ダイアログ・詳細カードは印刷に混ぜない */
+ table tr{break-inside:avoid;page-break-inside:avoid}
 }
 @media print{
  body.handover-print section.panel{display:none!important}
- body.handover-print #printHandover{display:block!important;font-size:12px;margin-top:10px;white-space:pre-wrap}
+ body.handover-print #printHandover{display:block!important;page:handoverA4;color:#17233b;background:#fff;font-size:12px;margin-top:10px;white-space:pre-wrap}
  body.handover-print #wxLine{display:none!important}
 }
 @media(max-width:700px){#wxLine{font-size:10.5px;gap:5px 8px;padding:4px 6px}#wxLine .wx-group{white-space:normal;padding:2px 7px;gap:2px 6px}#wxLine .wx-metar{padding-right:10px;gap:4px 8px}#wxPop{padding:10px 12px 12px}#wxPop .taf-raw{font-size:12.5px}#wxPop .metar-raw{font-size:12.5px}.wxlatest{font-size:12.5px;padding:6px 8px}#wxLine button[data-wx-pop]{padding:6px 16px;font-size:12px;min-height:36px}#wxPop .wxpop-head button{padding:6px 12px;font-size:12px;min-height:34px}}
@@ -852,6 +856,8 @@ body.monitor #board button.board-view,body.monitor #board button.board-op.view-o
 body.monitor .accepted-warns button.aw-history{display:inline-block!important} /* 過去履歴の展開/閉じるは表示切替のみ */
 body.monitor #boardMemo{display:none!important}
 body.monitor .bar{cursor:default}
+body.monitor .bar .arr,body.monitor .bar .dep,body.monitor .bar .reg{font-size:13px;font-weight:800} /* 遠目視認性（モニターのみ・配置不変） */
+body.monitor .nowline{box-shadow:0 0 0 1px rgba(229,72,77,.55)}
 body.monitor .bar .lefthandle{display:none}
 body.monitor .nowline .nowhandle,body.monitor .nowline .nowlabel{pointer-events:none}
 /* ============================================================
@@ -1384,6 +1390,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
 </style>
 </head>
 <body>
+<script>if(new URLSearchParams(location.search).get("view")==="monitor")document.body.classList.add("monitor")</script>
 <script>try{if(localStorage.getItem("hnd-spot-theme")==="dark")document.body.classList.add("dark")}catch(e){}</script>
 <a href="#chartWrap" id="skipLink" class="skip-link">チャートへ移動</a>
 <noscript><p style="margin:16px;font-family:sans-serif">本画面の表示にはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にしてください。</p></noscript>
@@ -1708,10 +1715,16 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
     13. 取扱説明・ツールバー・今日基準デフォルト・一時編集（仮置き）
     14. 周辺モジュール（WX帯・METAR/TAF・遅延集計・引き継ぎ・夜間駐機案の作成）
     15. 新規検出ポップアップ・ショートカット・時計・モニターURL・起動/定期処理
+   責務境界: 状態管理=state/baselineと各モジュール状態（3・7・14）／描画=render集約と各描画関数（8〜10・14）／
+   外部取得=safeFetch経由のみ（1の共通ヘルパー＋4・5・14の各取得処理。失敗時は前回保持が原則）／
+   永続化=lsGet/lsSetとsave()（1・3。書き込みはlsSetを経由する）／
+   モニターガード=MONITOR定数とcanEdit()（1で定義し、保存・Undo・確定・自動適用の入口で判定する）。
    不変条件: チャートは圧縮しない／内側縦スクロールを作らない／
    公式ゲート・実績は表示と警告を残して自動反映／保存データの手動配置を勝手に変えない。
    ============================================================ */
 /* ---- 1. 定数・スポット知識・共通ユーティリティ・安全な取得 ---- */
+const STATE_VERSION=29; // 保存データの現行版（移行はこの版まで）
+const OPDAY_SWITCH_HOUR=3; // 運航日切替時刻（03:00 JST）
 const SPOTS=["19","20","21","22","25","29","41","501","401R","206","207","208","1C","1BAY","2BAY"];
 // スポット知識（優先度）: PBB（#19-22・#25・#29）を旅客便に優先アサイン。
 // 夜間駐機はPBBが空いていればPBB優先で、なるべく外に出さない。夜間PBB駐機可は#19・#20・#21・#22・#25の5つ
@@ -1755,8 +1768,9 @@ function jstParts(ms){ // Asia/Tokyo固定の年月日時分。端末TZ誤設定
   if(jstFmt){const o={};jstFmt.formatToParts(d).forEach(x=>{if(x.type!=="literal")o[x.type]=+x.value});
     if(o.year&&o.month&&o.day)return{y:o.year,mo:o.month,d:o.day,h:o.hour%24,mi:o.minute}}
   return{y:d.getFullYear(),mo:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes()}}
-const todayStr=()=>{const p=jstParts(Date.now()-3*3600*1000);return p.y+"-"+String(p.mo).padStart(2,"0")+"-"+String(p.d).padStart(2,"0")}; // 運航日（03:00切替・JST固定）: 00:00〜02:59は前日扱い。nowMin()の24:00〜26:59と整合
+const todayStr=()=>{const p=jstParts(Date.now()-OPDAY_SWITCH_HOUR*3600*1000);return p.y+"-"+String(p.mo).padStart(2,"0")+"-"+String(p.d).padStart(2,"0")}; // 運航日（03:00切替・JST固定）: 00:00〜02:59は前日扱い。nowMin()の24:00〜26:59と整合
 const MONITOR=new URLSearchParams(location.search).get("view")==="monitor"; // ?view=monitor = モニター用閲覧専用
+const canEdit=()=>!MONITOR; // 編集可否の単一ガード。保存・Undo/Redo・確定・自動適用の入口はこれで判定し、表示専用の分岐には使わない
 /* フォーカス管理（ダイアログ／右ドロワー／ポップアップ）:
    ネイティブdialogのshowModalがフォーカストラップ・Esc・閉じた時の復帰を提供するため二重実装しない。
    非モーダルなドロワー／ポップアップは開いた時にフォーカスを奪わず（チャートタップ選択・入力を妨げない）、
@@ -1778,9 +1792,11 @@ async function safeFetch(url,opts={}){
   const u=String(url);const host=(()=>{try{return new URL(u,location.href).host}catch(e){return "invalid"}})();
   const until=NET.backoffUntil.get(host)||0;
   if(Date.now()<until)throw new Error("HTTP 429 backoff");
-  // タイムアウトはこの共通ヘルパーで一元管理する（本文読み取り完了まで有効）。
+  // タイムアウトはこの共通ヘルパーで一元管理する（本文読み取り完了まで有効、上限30秒）。
   // 不正値（0・負数・Infinity等）では無効化されず既定12秒に落ちるため、取得中状態が残り続けない。
-  const timeoutMs=Number.isFinite(opts.timeoutMs)&&opts.timeoutMs>0?opts.timeoutMs:12000;
+  // 失敗境界: 429/503はホスト単位でバックオフし（下記）、その他の失敗（通信断・タイムアウト・
+  // 不正応答）は呼び出し側の取得間隔で再試行する。いずれも前回実取得データの保持は呼び出し側の責務。
+  const timeoutMs=Math.min(30000,Number.isFinite(opts.timeoutMs)&&opts.timeoutMs>0?opts.timeoutMs:12000);
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs);
   const onAbort=()=>ctl.abort();if(opts.signal){if(opts.signal.aborted)ctl.abort();else opts.signal.addEventListener("abort",onAbort,{once:true})}
   const{timeoutMs:_timeoutMs,maxBytes:_maxBytes,...fetchOpts}=opts; // 制御用項目はfetchへ渡さない
@@ -1798,7 +1814,7 @@ async function safeFetch(url,opts={}){
 }
 
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const lsSet=(k,v)=>{if(MONITOR)return true;try{localStorage.setItem(k,v);return true}catch(e){return false}}; // モニターは保存しない（編集側のデータを上書きしない）
+const lsSet=(k,v)=>{if(!canEdit())return true;try{localStorage.setItem(k,v);return true}catch(e){return false}}; // モニターは保存しない（編集側のデータを上書きしない）
 const APP_BUILD_DATE="2026-12-20"; // エクスポート／診断バンドルの appBuild
 /* 診断バンドル用エラー記録: window error / unhandledrejection を直近20件だけ小さく保持。
    URL・長いトークンらしき文字列は伏せ、認証情報は記録しない。モニターでは保存しない（lsSet側）。 */
@@ -1947,7 +1963,8 @@ const otherFlightsOf=st=>(st&&Array.isArray(st.otherFlights))?st.otherFlights:de
    手動制限と二重保存にならない。表示・競合判定・空き判定では手動制限と区別して扱う。 */
 const SHARED_SPOTS=["21","25","29"];
 const AUTO_RESTRICTION_BUFFER=15; // 前後バッファ（分）
-const AUTO_RESTRICTION_MERGE_GAP=120; // 次の他社便開始までこの分以内なら隙間も含め連結
+const AUTO_RESTRICTION_MERGE_GAP=120;
+const OVERLAP_BLOCK_MIN=10; // 10分超の重なりは通常モードで変更不可（5〜10分は注意） // 次の他社便開始までこの分以内なら隙間も含め連結
 function autoRestrictions(st){
   const bySpot={};
   // 実績占有（otherOcc）は便ごと1回だけ計算し、ソート・連結の両方で再利用する
@@ -1973,9 +1990,19 @@ function allRestrictions(st){ // 手動制限＋自動制限（区別用にauto�
 }
 function otherMaxOverlap(testSegs){ // SKY区間群と他社バー／自動制限帯の最大重なり（ドラッグ/編集の10分超ブロック判定用）
   let max=0;
-  [...otherFlightsOf(state).map(o=>({spot:o.spot,...otherOcc(o)})),...autoRestrictions(state)].forEach(o=>testSegs.forEach(ms=>{
+  [...otherFlightsOf(state).map(o=>({spot:o.spot,...otherOcc(o)})),...allRestrictions(state)].forEach(o=>testSegs.forEach(ms=>{
     if(ms.spot===o.spot)max=Math.max(max,Math.min(ms.end,o.end)-Math.max(ms.start,o.start))}));
   return max;
+}
+function otherOverlapDetail(testSegs){ // 最大重なりの相手（他社便／制限帯）と分数。ドロップ確認・警告明示用
+  let best={min:0,label:""};
+  const cand=[...otherFlightsOf(state).map(o=>({spot:o.spot,...otherOcc(o),label:"他社便"+o.flight})),
+    ...allRestrictions(state).map(r=>({spot:r.spot,start:r.start,end:r.end,
+      label:(r.auto?"他社使用制限帯（自動）":"制限帯")+" "+fmt(r.start)+"〜"+fmt(r.end)+(r.flights?"（"+r.flights.join("・")+"）":"")}))];
+  cand.forEach(o=>testSegs.forEach(ms=>{if(ms.spot!==o.spot)return;
+    const ov=Math.min(ms.end,o.end)-Math.max(ms.start,o.start);
+    if(ov>best.min)best={min:ov,label:"#"+o.spot+" "+o.label}}));
+  return best;
 }
 /* ---- 保存データ移行（v17〜v26。マーカー区間はテスト抽出対象のため残す） ---- */
 /* v17-migrate:start */
@@ -2296,21 +2323,15 @@ function migrateRestrictionsV27(st){
 // 手動配置は原則上書きしない）。state側のv11〜v15救済は呼び出し側で先に通す。
 function migrateVersionedState(st){
   if(!st||!Array.isArray(st.flights))return st;
-  const v=(typeof st.version==="number")?st.version:0;
-  if(v<17)migrate518308V17(st);
-  if(v<18)migrate116V18(st);
-  if(v<19)migrateNightV19(st);
-  if(v<20)migrateNightV20(st);
-  if(v<21)migrateNightV21(st);
-  if(v<22)migrateNightV22(st);
-  if(v<23)migrateTimetableV23(st);
-  if(v<24)migrateDefaultSwapV24(st);
-  if(v<25)migrateRotFlowV25(st);
-  if(v<26)migrateNightV26(st);
-  if(v<27)migrateRestrictionsV27(st);
-  if(v<28)migrate304NukiV28(st);
-  if(v<29)migrate304SpotV29(st);
-  st.version=29;
+  const v=(typeof st.version==="number"&&Number.isFinite(st.version))?st.version:0;
+  // 各移行は旧デフォルト形一致条件付きで冪等。1件が例外でも他を止めず、
+  // 起動不能にしない（元データ退避は読み込み側。手動配置は各移行の条件で保護）。
+  const steps=[[17,migrate518308V17],[18,migrate116V18],[19,migrateNightV19],[20,migrateNightV20],
+    [21,migrateNightV21],[22,migrateNightV22],[23,migrateTimetableV23],[24,migrateDefaultSwapV24],
+    [25,migrateRotFlowV25],[26,migrateNightV26],[27,migrateRestrictionsV27],[28,migrate304NukiV28],
+    [29,migrate304SpotV29]];
+  steps.forEach(([ver,fn])=>{if(v<ver){try{fn(st)}catch(e){}}});
+  st.version=STATE_VERSION;
   return st;
 }
 /* ---- 初期データ ---- */
@@ -2396,7 +2417,7 @@ function defaultData(){
     gateLearnApplyToFlights(flights,gateLearnDefaults(todayStr()),
       otherFlights.map(o=>({spot:o.spot,...otherOcc(o)})));
   }catch(e){} // 学習データが読めなくても初期配置のまま
-  return {version:29,flights,restrictions,acceptedWarnings:[],otherFlights}; // 他社バー=2026-12-20羽田公式出発（#21 JL551/433/693/295/159/377/229・#29 JL213、前便推定仮開始含む）
+  return {version:STATE_VERSION,flights,restrictions,acceptedWarnings:[],otherFlights}; // 他社バー=2026-12-20羽田公式出発（#21 JL551/433/693/295/159/377/229・#29 JL213、前便推定仮開始含む）
 }
 let sanitizeDropped=[]; // 読み込み時に除外した便（便名(理由)）。起動時に通知＋元データ退避する
 /* ---- 保存データのsanitize ---- */
@@ -2454,7 +2475,7 @@ if(sanitizeDropped.length&&!MONITOR){ // 黙って捨てず、元データを退
 }
 let migrated=false;
 if(!state||!state.flights.length){state=defaultData()} // 保存データが無い/壊れている時だけ初期データ
-else if(!(typeof state.version==="number"&&state.version>=28)){ // version28未満は移行を通す（夜間仮デフォルト・薄紫・冬ダイヤ時刻・初期データ組替形・ローテーション逆算接続・730 #19直接駐機を1回だけ確実に反映）
+else if(!(typeof state.version==="number"&&state.version>=STATE_VERSION)){ // 現行版未満は移行を通す（v28保存でもv29まで）（夜間仮デフォルト・薄紫・冬ダイヤ時刻・初期データ組替形・ローテーション逆算接続・730 #19直接駐機を1回だけ確実に反映）
   if(!(typeof state.version==="number"&&state.version>=22)){
   if(!(typeof state.version==="number"&&state.version>=21)){
   if(!(typeof state.version==="number"&&state.version>=20)){
@@ -2531,22 +2552,24 @@ else if(!(typeof state.version==="number"&&state.version>=28)){ // version28未�
   } // ここまでversion16未満向け移行（version16保存済みの手動配置には再適用しない）
   // v17移行: 518到着#29・308到着#19を1回だけ通す。
   // arrSpot空＋駐機先spot形・PBB直接駐機形も含め、駐機先・トーイング時刻・接続・REGは原則不変。
-  if(!(typeof state.version==="number"&&state.version>=17))migrate518308V17(state);
-  migrate116V18(state); // 旧デフォルト形116だけ21:00 #206へ（308と競合なし。手動配置は不変）
+  if(!(typeof state.version==="number"&&state.version>=17))try{migrate518308V17(state);}catch(e){} /* 移行例外で起動を止めない */
+  try{migrate116V18(state);}catch(e){} /* 移行例外で起動を止めない */ // 旧デフォルト形116だけ21:00 #206へ（308と競合なし。手動配置は不変）
   }
-  if(!(typeof state.version==="number"&&state.version>=19))migrateNightV19(state); // 旧デフォルト形だけ移行（手動配置は不変）
-  migrateNightV20(state); // v20: 夜間仮デフォルト（旧デフォルト形だけ・手動配置は不変）
+  if(!(typeof state.version==="number"&&state.version>=19))try{migrateNightV19(state);}catch(e){} /* 移行例外で起動を止めない */ // 旧デフォルト形だけ移行（手動配置は不変）
+  try{migrateNightV20(state);}catch(e){} /* 移行例外で起動を止めない */ // v20: 夜間仮デフォルト（旧デフォルト形だけ・手動配置は不変）
   }
-  migrateNightV21(state); // v21: 116 #22→21:00 #1BAY／518 #29→21:00 #19（旧デフォルト形だけ・手動配置は不変）
+  try{migrateNightV21(state);}catch(e){} /* 移行例外で起動を止めない */ // v21: 116 #22→21:00 #1BAY／518 #29→21:00 #19（旧デフォルト形だけ・手動配置は不変）
   }
-  migrateNightV22(state); // v22: 116 #22→21:30 #1BAY（旧デフォルト形だけ・手動配置/確定済みは不変）
+  try{migrateNightV22(state);}catch(e){} /* 移行例外で起動を止めない */ // v22: 116 #22→21:30 #1BAY（旧デフォルト形だけ・手動配置/確定済みは不変）
   }
-  if(!(typeof state.version==="number"&&state.version>=23))migrateTimetableV23(state); // v23: 羽田STA/STDを2026冬ダイヤ正値へ（706 STA 10:20→09:55等）
-  if(!(typeof state.version==="number"&&state.version>=24))migrateDefaultSwapV24(state); // v24: 旧デフォルト形そのままの場合だけ018→523／510→027組替形へ
-  if(!(typeof state.version==="number"&&state.version>=25))migrateRotFlowV25(state); // v25: 旧デフォルト形5レコード完全一致の場合だけ基本パターン接続へ
-  if(!(typeof state.version==="number"&&state.version>=28))migrateNightV26(state); // v26: 730旧デフォルト形だけ#19直接夜間駐機へ
-  if(!(typeof state.version==="number"&&state.version>=29)){migrate304NukiV28(state);migrate304SpotV29(state)} // v28/v29: 304旧デフォルト形だけ中抜き#41・出発#20へ（手動配置不変）
-  state.version=29;migrated=true} // version違いでも便データは引き継ぐ（全置換しない）
+  if(!(typeof state.version==="number"&&state.version>=23))try{migrateTimetableV23(state);}catch(e){} /* 移行例外で起動を止めない */ // v23: 羽田STA/STDを2026冬ダイヤ正値へ（706 STA 10:20→09:55等）
+  if(!(typeof state.version==="number"&&state.version>=24))try{migrateDefaultSwapV24(state);}catch(e){} /* 移行例外で起動を止めない */ // v24: 旧デフォルト形そのままの場合だけ018→523／510→027組替形へ
+  if(!(typeof state.version==="number"&&state.version>=25))try{migrateRotFlowV25(state);}catch(e){} /* 移行例外で起動を止めない */ // v25: 旧デフォルト形5レコード完全一致の場合だけ基本パターン接続へ
+  if(!(typeof state.version==="number"&&state.version>=26))try{migrateNightV26(state);}catch(e){} /* 移行例外で起動を止めない */ // v26: 730旧デフォルト形だけ#19直接夜間駐機へ
+  if(!(typeof state.version==="number"&&state.version>=27))try{migrateRestrictionsV27(state);}catch(e){} /* 移行例外で起動を止めない */ // v27: 旧デフォルト#41制限2件だけ除去
+  if(!(typeof state.version==="number"&&state.version>=28))try{migrate304NukiV28(state);}catch(e){} /* 移行例外で起動を止めない */ // v28: 304旧デフォルト形だけ中抜き#41へ
+  if(!(typeof state.version==="number"&&state.version>=STATE_VERSION))try{migrate304SpotV29(state);}catch(e){} /* 移行例外で起動を止めない */ // v29: 304旧デフォルト形だけ出発#20へ（手動配置不変）
+  state.version=STATE_VERSION;migrated=true} // version違いでも便データは引き継ぐ（全置換しない）
 if(migrated&&!MONITOR)setTimeout(()=>save(),0); // 移行を保存し二重適用を防ぐ（monitorは保存しない）
 const rawBase=lsGet("hnd-spot-base");const droppedBeforeBase=sanitizeDropped.length;
 try{baseline=sanitizeState(JSON.parse(rawBase))}catch(e){}
@@ -2556,7 +2579,7 @@ if(rawBase&&!MONITOR&&(!baseline||!baseline.flights.length||sanitizeDropped.leng
 }
 if(!baseline||!baseline.flights.length)baseline=JSON.parse(JSON.stringify(state));
 else{ // 変更テキスト基準もstateと同じ移行を通す（旧SPOTのままだと余計な差分が出るため）
-  if(!(typeof baseline.version==="number"&&baseline.version>=29)){migrateVersionedState(baseline);
+  if(!(typeof baseline.version==="number"&&baseline.version>=STATE_VERSION)){migrateVersionedState(baseline);
     if(!MONITOR)setTimeout(()=>save(),0)} // 移行済み基準を保存し二重適用を防ぐ
 }
 // 前日夜間駐機からの繋がりは、今夜の夜間駐機到着（730・026・024・522）の形を模して映すだけ
@@ -2577,7 +2600,7 @@ let acceptedHistoryOpen=false, acceptedHistoryDay=null; // 対応済み一覧の
 let saveWarned=false;
 let lastSavedState=null,lastSavedBase=null; // 最後に正常保存したJSON文字列（dirty判定用）
 let externalSaveConflict=false; // 別タブ保存との競合中は自動保存を止める（自動マージしない）
-function save(){if(MONITOR||renderingSwapPreview||tempEdit||externalSaveConflict)return false; /* プレビュー描画・一時編集（仮置き）中は保存しない（dirtyキャッシュも汚さない） */
+function save(){if(!canEdit()||renderingSwapPreview||tempEdit||externalSaveConflict)return false; /* プレビュー描画・一時編集（仮置き）中は保存しない（dirtyキャッシュも汚さない） */
   // 直接mutationが多いためdirtyフラグ単独では取りこぼす。stringify比較自体は残し、
   // 無変更（キャッシュ一致＋localStorage実値一致）の時だけREG解決・書込み・読み戻し・parseを省略する。
   // 前回保存形は解決済みでresolveRegConflictsは冪等（時刻非依存・flightsのみ依存）なため省略しても形は変わらない。
@@ -2599,14 +2622,14 @@ function save(){if(MONITOR||renderingSwapPreview||tempEdit||externalSaveConflict
       if(wrote.includes("hnd-spot-v1")){if(pa!=null)localStorage.setItem("hnd-spot-v1",pa);else localStorage.removeItem("hnd-spot-v1")}
       if(wrote.includes("hnd-spot-base")){if(pb!=null)localStorage.setItem("hnd-spot-base",pb);else localStorage.removeItem("hnd-spot-base")}
     }catch(e){rollbackOk=false}
-    if(!saveWarned){saveWarned=true;setTimeout(()=>toast(rollbackOk?"⚠ 保存できませんでした（前回保存へ復旧を試行済み）":"⚠ 保存できませんでした（前回保存への復旧もできませんでした）"),100)}}
+    if(!saveWarned){saveWarned=true;setTimeout(()=>toast((rollbackOk?"⚠ 保存できませんでした（前回保存へ復旧を試行済み）":"⚠ 保存できませんでした（前回保存への復旧もできませんでした）")+"。活用データ一括エクスポートで退避してください"),100)}}
   else{lastSavedState=a;lastSavedBase=b;saveWarned=false} // 成功で警告を解除し、後日の別失敗も1回だけ知らせる
   return ok}
-function pushUndo(){if(MONITOR||tempEdit)return false; /* 仮置き中の編集はUndoに積まない（確定時に1件だけ積む） */
+function pushUndo(){if(!canEdit()||tempEdit)return false; /* 仮置き中の編集はUndoに積まない（確定時に1件だけ積む） */
   const snap=JSON.stringify({state,baseline});
   const pushed=undoStack[undoStack.length-1]!==snap; // 直前スナップショットと完全同一なら積まない（Undo/Redo結果は不変）
   if(pushed){undoStack.push(snap);if(undoStack.length>50)undoStack.shift()}
-  redoStack=[]; // redoクリアは積んだかどうかによらない
+  if(pushed)redoStack=[]; // 無変更ではredo履歴を消さない
   return pushed}
 /* baseline同期の入口（公式自動適用・社内公式・REG静か修正など、変更テキストに出さない反映だけが使う）。
    接続組替のように変更テキストへ出す反映はここを通さない。patchの値は呼び出し側で複製済みのものだけ渡す。 */
@@ -2868,7 +2891,7 @@ try{const c=JSON.parse(lsGet(INTERNAL_KEY)||"null");
   if(c&&typeof c==="object")internalCfg={url:typeof c.url==="string"?c.url:"",on:!!c.on,
     intervalMin:[1,2,3,4,5].includes(+c.intervalMin)?+c.intervalMin:3}}catch(e){}
 let internalEtaById={},internalStatusById={},internalAt=0,internalUpdatedAt="",internalErr="",
-    internalBusy=false,internalNextAt=0,internalMatched=0,internalUnmatched=0,internalNote="",internalOtherCount=null;
+    internalBusy=false,internalNextAt=0,internalMatched=0,internalUnmatched=0,internalNote="",internalOtherCount=null,internalErrors=[];
 function internalSaveCfg(){if(MONITOR)return false;return lsSet(INTERNAL_KEY,JSON.stringify(internalCfg))}
 function internalFlightNo(v){if(v==null)return "";
   const m=String(v).trim().toUpperCase().match(/^(?:SKY|BC)?\s?0*(\d{1,3})$/);
@@ -2911,8 +2934,49 @@ function internalMatch(o){ // 便名マッチ。ペア優先、単独は時刻�
   cand.sort((a,b)=>score(a)-score(b));
   return score(cand[0])<score(cand[1])?cand[0]:null; // 同点は曖昧として触らない
 }
+
+function validateInternalData(data){ // schema検証。行番号（1始まり）・便名付きで不正項目を集める（反映自体は有効項目のみ）
+  const errors=[];const push=(row,flight,msg)=>{if(errors.length<50)errors.push({row,flight:flight||"",msg})};
+  if(!data||typeof data!=="object"||Array.isArray(data))return[{row:0,flight:"",msg:"JSONオブジェクトではありません"}];
+  if(data.flights!=null&&!Array.isArray(data.flights))push(0,"","flightsが配列ではありません");
+  if(data.otherFlights!=null&&!Array.isArray(data.otherFlights))push(0,"","otherFlightsが配列ではありません");
+  if(data.spotRestrictions!=null&&!Array.isArray(data.spotRestrictions))push(0,"","spotRestrictionsが配列ではありません");
+  (Array.isArray(data.flights)?data.flights:[]).slice(0,500).forEach((o,i)=>{
+    const row=i+1;
+    if(!o||typeof o!=="object"||Array.isArray(o)){push(row,"","便レコードがオブジェクトではありません");return}
+    const arr=internalFlightNo(o.arrFlight),dep=internalFlightNo(o.depFlight);
+    const label=[arr,dep].filter(Boolean).join("→")||String(o.arrFlight||o.depFlight||"");
+    if(o.arrFlight!=null&&o.arrFlight!==""&&!arr)push(row,label,"arrFlightが不正です");
+    if(o.depFlight!=null&&o.depFlight!==""&&!dep)push(row,label,"depFlightが不正です");
+    if(!arr&&!dep)push(row,label,"arrFlight/depFlightがありません");
+    [["depSpot",o.depSpot],["arrSpot",o.arrSpot],["towFrom",o.towFrom]].forEach(([k,v])=>{
+      if(v!=null&&v!==""&&!internalSpot(v))push(row,label,k+"が未知スポットです: "+String(v).slice(0,20))});
+    [["schedArr",o.schedArr],["schedDep",o.schedDep],["estArr",o.estArr],["estDep",o.estDep],["towAt",o.towAt]].forEach(([k,v])=>{
+      if(v!=null&&v!==""&&internalTime(v,null)==null)push(row,label,k+"の時刻が不正です")});
+    if(o.nuki&&typeof o.nuki==="object"){
+      if(!internalSpot(o.nuki.spot))push(row,label,"nuki.spotが未知スポットです");
+      const no=internalTime(o.nuki.out!=null?o.nuki.out:o.nuki.start,null);
+      const nb=internalTime(o.nuki.back!=null?o.nuki.back:o.nuki.end,null);
+      if(no==null||nb==null||!(no<nb))push(row,label,"nuki時刻は出す＜戻すが必要です");
+    }else if(o.nuki!=null&&o.nuki!==""&&!internalSpot(o.nuki))push(row,label,"nukiが未知スポットです");
+  });
+  (Array.isArray(data.spotRestrictions)?data.spotRestrictions:[]).slice(0,200).forEach((r,i)=>{
+    if(!r||typeof r!=="object"){push(i+1,"","spotRestrictionsレコードが不正です");return}
+    const st=internalTime(r.start,null),en=internalTime(r.end,st);
+    if(!internalSpot(r.spot))push(i+1,"","spotRestrictions.spotが未知スポットです");
+    if(st==null||en==null||!(st<en))push(i+1,"","spotRestrictions時刻は開始＜終了が必要です");
+  });
+  (Array.isArray(data.otherFlights)?data.otherFlights:[]).slice(0,100).forEach((o,i)=>{
+    if(!o||typeof o!=="object"){push(i+1,"","otherFlightsレコードが不正です");return}
+    const label=String(o.flight??o.depFlight??o.flightNo??"");
+    if(!label)push(i+1,"","otherFlights便名がありません");
+    if(!internalSpot(o.spot??o.gate??o.depSpot))push(i+1,label,"otherFlights.spotが未知スポットです");
+    if(internalTime(o.dep??o.schedDep??o.depTime??o.end,null)==null)push(i+1,label,"otherFlights出発時刻が不正です");
+  });
+  return errors;
+}
 function applyInternalData(data){
-  const stats={matched:0,unmatched:0,changed:0,restrictions:0,otherFlights:null,note:""};
+  const stats={matched:0,unmatched:0,changed:0,restrictions:0,otherFlights:null,note:"",errors:validateInternalData(data)};internalErrors=stats.errors;
   if(tempEdit){stats.note="一時編集（仮置き）中のため未反映（確定後に通常反映）";internalNote=stats.note;return stats}
   if(!data||typeof data!=="object"||(!Array.isArray(data.flights)&&!Array.isArray(data.otherFlights)))
     throw new Error("JSON形式が違います（flights配列がありません）");
@@ -2967,7 +3031,7 @@ function applyInternalData(data){
               no=internalTime(o.nuki.out!=null?o.nuki.out:o.nuki.start,f.start),
               nb=internalTime(o.nuki.back!=null?o.nuki.back:o.nuki.end,f.end);
         if(ns&&ns===f.spot){f.nuki=null;applied.push("nuki")} // 中抜き先=出発スポットは据え置き（解除）
-        else if(ns&&no!=null&&nb!=null&&no<nb){f.nuki={spot:ns,out:no,back:nb};applied.push("nuki")}
+        else if(ns&&no!=null&&nb!=null&&f.start<no&&no<nb&&nb<f.end){f.nuki={spot:ns,out:no,back:nb};applied.push("nuki")} // 到着＜出す＜戻す＜出発を満たさない中抜きは孤立バー化を防ぐため反映しない
       }else{const ns=internalSpot(o.nuki);
         if(ns===f.spot){f.nuki=null;applied.push("nuki")}
         else if(ns&&f.nuki){f.nuki={...f.nuki,spot:ns};applied.push("nuki")}}
@@ -3019,6 +3083,7 @@ function internalStatusText(){ // URL・エラー詳細は出さない（静か�
   if(internalOtherCount!=null)s+=`・他社${internalOtherCount}便`;
   if(internalUnmatched)s+=`・未マッチ${internalUnmatched}便（追加しません）`;
   if(internalUpdatedAt)s+=`（公式更新 ${internalUpdatedAt}）`;
+  if(internalErrors.length)s+=`・不正${internalErrors.length}件（${internalErrors[0].row}行目${internalErrors[0].flight?" "+internalErrors[0].flight:""}: ${internalErrors[0].msg}）`;
   if(internalNote)s+=`（${internalNote}）`;
   if(internalErr)s+=`（取得失敗・前回表示を維持）`;
   return s;
@@ -3045,7 +3110,24 @@ async function fetchInternal(manual){ // 読み取り専用GETのみ。失敗は
     const data=await res.json();
     if(!internalCfg.on)return; // 取得中にOFFにされたら反映しない
     if(internalCfg.url!==fetchUrl||todayStr()!==fetchDay){staleRetry=true;return} // URL変更・運航日切替を跨いだ応答は破棄
+    const beforeSnap=manual?JSON.stringify({state,baseline,eta:internalEtaById,status:internalStatusById,
+      matched:internalMatched,unmatched:internalUnmatched,other:internalOtherCount,errors:internalErrors}):null;
+    const restrBefore=new Set((state.restrictions||[]).map(r=>r.spot+"/"+r.start+"/"+r.end));
+    const otherBefore=new Set(otherFlightsOf(state).map(o=>o.flight+"/"+o.spot+"/"+o.end));
     const stats=applyInternalData(data);
+    if(manual){ // 手動取得は差分プレビューで確定する（定期取得は公式優先で自動反映・確認なし）
+      const restrAfter=new Set((state.restrictions||[]).map(r=>r.spot+"/"+r.start+"/"+r.end));
+      const otherAfter=new Set(otherFlightsOf(state).map(o=>o.flight+"/"+o.spot+"/"+o.end));
+      const diff=(a,b)=>({add:[...b].filter(x=>!a.has(x)).length,del:[...a].filter(x=>!b.has(x)).length});
+      const rd=diff(restrBefore,restrAfter),od=diff(otherBefore,otherAfter);
+      const errText=stats.errors.length?`\n不正 ${stats.errors.length}件（有効項目のみ反映）: `
+        +stats.errors.slice(0,5).map(e=>`${e.row}行目${e.flight?" "+e.flight:""} ${e.msg}`).join("／"):"";
+      const ok=confirm(`社内公式データ差分プレビュー\nマッチ ${stats.matched}便／変更 ${stats.changed}便／未マッチ ${stats.unmatched}便（追加しません）`
+        +`\n制限 追加${rd.add}件・削除${rd.del}件／他社 追加${od.add}件・削除${od.del}件${errText}\n反映しますか？`);
+      if(!ok){const b=JSON.parse(beforeSnap);state=b.state;baseline=b.baseline;internalEtaById=b.eta;
+        internalStatusById=b.status;internalMatched=b.matched;internalUnmatched=b.unmatched;
+        internalOtherCount=b.other;internalErrors=b.errors;toast("社内公式: 差分プレビューで取消したため反映していません");return}
+    }
     internalAt=Date.now();internalErr="";
     if(manual)toast(stats.note?("社内公式: "+stats.note)
       :`社内公式を反映しました（${stats.matched}便マッチ${stats.unmatched?"・未マッチ"+stats.unmatched+"便":""}${stats.otherFlights!=null?"・他社"+stats.otherFlights+"便":""}）`);
@@ -3437,6 +3519,8 @@ function parseGateLearnImport(text){
   if(!data||typeof data!=="object"||Array.isArray(data))return null;
   if(data.schemaVersion!=null&&data.schemaVersion!==1)return null;
   const gl=(data.sections&&typeof data.sections==="object"&&data.sections.gateLearn)||null;
+  const restoreState=(data.sections&&typeof data.sections==="object")?data.sections.state:null;
+  const restoreBaseline=(data.sections&&typeof data.sections==="object")?data.sections.baseline:null;
   const src=data.observations||(gl&&gl.observations);
   if(!src||typeof src!=="object"||Array.isArray(src))return null;
   const observations={};let valid=0,skipped=0;
@@ -3448,11 +3532,11 @@ function parseGateLearnImport(text){
     });
     if(Object.keys(d).length)observations[dep]=d;
   });
-  if(!valid)return null;
+  if(!valid&&!restoreState)return null;
   const irrSrc=data.irregularDays||(gl&&gl.irregularDays)||[];
   const irregularDays=[...new Set((Array.isArray(irrSrc)?irrSrc:[])
     .filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
-  return{observations,irregularDays,valid,skipped};
+  return{observations,irregularDays,valid,skipped,restoreState,restoreBaseline};
 }
 function planGateLearnImport(currentObs,currentIrr,incoming){
   const merged=JSON.parse(JSON.stringify(currentObs||{}));
@@ -3485,10 +3569,26 @@ async function gateLearnImportFile(file){
     +(plan.overwrite?`（同日競合はインポート側で上書きします。例: ${plan.conflicts.slice(0,3).map(c=>`SKY${c.dep} ${c.day} #${c.from}→#${c.to}`).join("、")}）`:"")
     +`\nイレギュラー日 追加 ${plan.irregularAdd}日／不正スキップ ${incoming.skipped}件\n`
     +`便データ・制限・他社バーは変更しません。取り込みますか？`;
-  if(!confirm(msg))return;
-  store.obs=plan.merged;store.irregularDays=plan.irregularDays;
-  if(gateLearnSave(store))toast(`蓄積インポート完了: 新規${plan.add}件・同日競合上書き${plan.overwrite}件・同一${plan.same}件（学習デフォルトに反映）`);
-  else toast("⚠ 蓄積インポートを保存できませんでした（再読込で戻ります）");
+  if(incoming.valid&&!confirm(msg))return;
+  if(incoming.valid){store.obs=plan.merged;store.irregularDays=plan.irregularDays;
+    if(gateLearnSave(store))toast(`蓄積インポート完了: 新規${plan.add}件・同日競合上書き${plan.overwrite}件・同一${plan.same}件（学習デフォルトに反映）`);
+    else toast("⚠ 蓄積インポートを保存できませんでした（再読込で戻ります）");}
+  if(incoming.restoreState){ // 一括エクスポートの現在の形を復旧（保存破損・容量上限からの復旧用。Undo可）
+    const prevDropped=sanitizeDropped;sanitizeDropped=[];
+    const restored=sanitizeState(JSON.parse(JSON.stringify(incoming.restoreState)));
+    const dropped=sanitizeDropped.length;sanitizeDropped=prevDropped;
+    if(restored&&restored.flights.length&&!dropped){
+      migrateVersionedState(restored);
+      const rb=incoming.restoreBaseline?sanitizeState(JSON.parse(JSON.stringify(incoming.restoreBaseline))):null;
+      if(confirm(`現在の形の復旧: 便 ${state.flights.length}件 → ${restored.flights.length}件、制限 ${(state.restrictions||[]).length}件 → ${(restored.restrictions||[]).length}件。\n現在の形を置き換えますか？（「変更を取り消す」で戻せます）`)){
+        pushUndo();state=restored;
+        baseline=(rb&&rb.flights.length)?migrateVersionedState(rb):JSON.parse(JSON.stringify(state));
+        uid=Math.max(0,...state.flights.map(f=>f.id))+1;
+        if(save())toast("現在の形を復旧しました（Undo可）");
+        else toast("⚠ 復旧しましたが保存できませんでした。活用データ一括エクスポートで退避してください");
+      }
+    }else toast("⚠ 復旧用データに読み込めない便があるため、現在の形は変更していません");
+  }
   render();
 }
 /* ---- 診断バンドル: エラー直近20件＋取得状態。認証情報なし ---- */
@@ -6047,7 +6147,7 @@ const noB=document.createElement("button");noB.type="button";noB.textContent="�
 noB.onclick=ev=>{ev.stopPropagation();dismissGdtSuggest(x.gdtSuggest.key)};
 sg.appendChild(okB);sg.appendChild(noB);d.appendChild(sg);
 }
-    if(x.level==="caution"){ // 注意（caution）級だけ許容可（赤エラーは許容不可・詳細カードの「対応済みにする」だけ）
+    if(x.level==="caution"&&!MONITOR){ // monitorは閲覧専用（生成時点で出さない）。注意（caution）級だけ許容可（赤エラーは許容不可・詳細カードの「対応済みにする」だけ）
       const b=document.createElement("button");b.className="warn-accept";b.textContent="注意を許容する";
       b.title="注意（caution）級だけを対応済み一覧へ下げます。赤エラーは許容できません（詳細カードの「対応済みにする」だけ）。条件が変われば再判定され、「対応済み一覧」から戻せます";
       b.onclick=ev=>{ev.stopPropagation();pushUndo();
@@ -7584,7 +7684,7 @@ $("chart").addEventListener("keydown",ev=>{
   if(ev.ctrlKey||ev.metaKey||ev.altKey||(typeof imeComposing==="function"&&imeComposing(ev)))return; // 修飾キー併用・IME変換中はバー操作をしない
   if(typeof helpMode!=="undefined"&&helpMode){if(["Enter"," ","ArrowUp","ArrowDown"].includes(ev.key))ev.preventDefault();return} // 取扱説明中は通常機能停止（クリック遮断と同等）
   if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();if(ev.repeat)return;onBarClick(f.id,ev.key==="Enter"?f.start:f.end-1)} // Enter=前半（到着）／Space=後半（出発）として側判定（通常時は編集）。長押しリピートでは再実行しない
-  else if(ev.key==="ArrowUp"||ev.key==="ArrowDown"){ev.preventDefault();
+  else if(ev.key==="ArrowUp"||ev.key==="ArrowDown"){ev.preventDefault();if(ev.repeat)return; // 長押しで複数行移動・Undo大量積みを防ぐ
     const seg=chartSegOf(f,bar),idx=SPOTS.indexOf(seg.spot)+(ev.key==="ArrowDown"?1:-1);
     if(idx>=0&&idx<SPOTS.length)tryMoveSpot(f,seg,SPOTS[idx])}
 });
@@ -7600,7 +7700,7 @@ function enableDrag(el,f,seg,si,ev){ // 委譲側から要素+便+区間+イベ�
     if(ev.button!==undefined&&ev.button!==0)return; // 右クリックは同REGハイライト用（ドラッグ開始しない）
     if(MONITOR||swapMode||spotSwapMode||f.start<0||seg.tomorrowTowIn)return; // 前日夜間駐機バー・翌朝トーイングイン表示（仮）はドラッグ不可／モニターは閲覧専用
     if(ev.target.closest&&ev.target.closest(".lefthandle"))return; // 左端ドラッグ（ETA）優先
-    const y0=ev.clientY;let dy=0,cand=null;
+    const y0=ev.clientY,pid=ev.pointerId;let dy=0,cand=null;
     const origLeft=el.style.left,origW=el.style.width; // バー長さ・時刻位置はドラッグ中も不変
     const chart=$("chart");let ghost=null,chip=null,svg=null;
     const clearPreview=()=>{
@@ -7656,7 +7756,7 @@ if(!cands.length)return null;
 const g=cands[0];
 return{kind:"spotSwap",partner:g,spot:rowSpot,label:`スポット入れ替え ${flightLabel(f)} #${f.spot} ⇄ ${flightLabel(g)} #${g.spot}`};
 };
-const move=e=>{
+const move=e=>{if(e.pointerId!==pid)return;
 dy=e.clientY-y0;
       if(Math.abs(dy)<=4)return;
       el.dataset.dragged="1";el.classList.add("connect-dragging");el.style.zIndex=9;
@@ -7680,7 +7780,7 @@ dy=e.clientY-y0;
       const c=cand;clearPreview();
       el.style.transform="";el.style.zIndex="";el.classList.remove("connect-dragging");
       el.style.left=origLeft;el.style.width=origW;
-      if(apply&&Math.abs(dy)>20){
+      if(apply&&Math.abs(dy)>=23){ // 行境界（46pxの半分）で上下対称に確定
         if(c&&c.kind==="spotSwap")executeSpotSwap(f.id,c.partner.id); // 別SKYバーへドロップ＝スポット入れ替え
 else if(c)applyConnect(f,c); // ドロップで同一機材接続成立（トーイングなし）
         else{
@@ -7690,7 +7790,7 @@ else if(c)applyConnect(f,c); // ドロップで同一機材接続成立（トー
       }
       setTimeout(()=>delete el.dataset.dragged,50);
     };
-    const up=()=>finish(true),cancel=()=>finish(false);
+    const up=e=>{if(e.pointerId===pid)finish(true)},cancel=e=>{if(e.pointerId===pid)finish(false)};
     document.addEventListener("pointermove",move);
     document.addEventListener("pointerup",up);
     document.addEventListener("pointercancel",cancel);
@@ -7702,11 +7802,11 @@ function enableLeftDrag(handle,el,f,ev){ // 委譲側からハンドル+要素+�
 if(MONITOR||swapMode||spotSwapMode||f.start<0)return;
  ev.stopPropagation();ev.preventDefault();
     // ETAで左端が動いている時は表示位置を起点にする（掴んだ瞬間に定刻へ跳ばない）
-    const x0=ev.clientX,origStart=Math.round((+el.dataset.dispStart||f.start)/5)*5,origLeft=parseFloat(el.style.left),origW=parseFloat(el.style.width);
+    const pid=ev.pointerId,x0=ev.clientX,origStart=Math.round((+el.dataset.dispStart||f.start)/5)*5,origLeft=parseFloat(el.style.left),origW=parseFloat(el.style.width);
     const tip=handle.querySelector(".dragtip");
     let newStart=origStart,moved=false;
     handle.classList.add("dragging");
-    const move=e=>{
+    const move=e=>{if(e.pointerId!==pid)return;
       const dMin=Math.round(((e.clientX-x0)/pxPerMin)/5)*5; // 5分スナップ
       newStart=Math.max(T0,Math.min(f.end-5,origStart+dMin));
       if(newStart!==origStart)moved=true;
@@ -7714,8 +7814,9 @@ if(MONITOR||swapMode||spotSwapMode||f.start<0)return;
       el.style.left=(origLeft+dx)+"px";el.style.width=Math.max(30,origW-dx)+"px";
       if(tip)tip.textContent="ETA "+fmt(newStart);
     };
-    const up=()=>{
-      document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);
+    const cleanup=()=>{document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cancel)};
+    const cancel=e=>{if(e.pointerId!==pid)return;cleanup();handle.classList.remove("dragging");render()}; // OSジェスチャ等で取消されたらETAを確定しない
+    const up=e=>{if(e.pointerId!==pid)return;cleanup();
       handle.classList.remove("dragging");
       if(!moved||newStart===origStart){render();return}
       el.dataset.dragged="1";setTimeout(()=>delete el.dataset.dragged,80);
@@ -7740,7 +7841,7 @@ if(MONITOR||swapMode||spotSwapMode||f.start<0)return;
         toast(`ETAを ${fmt(newStart)} に変更しました（STA ${fmt(f.start)}）`+(tempEdit&&max>10?`（一時編集（仮置き）中 ${max}分重なり・確定前に競合チェックで解消を）`:max>0?`（${max}分重なり・待たせ許容）`:""));
       }
     };
-    document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);
+    document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cancel);
 }
 function tryMoveSpot(f,seg,newSpot){
   if(MONITOR)return false; // monitor境界: スポット移動不可
@@ -7753,8 +7854,10 @@ function tryMoveSpot(f,seg,newSpot){
   if(seg.nuki)test.nuki.spot=newSpot;else if(moveArr)test.arrSpot=newSpot;else test.spot=newSpot; // 中抜き区間はnuki.spotだけ・出発区間はspotだけ
   let max=0;state.flights.forEach(o=>{if(o.id===f.id)return;segments(o).forEach(s=>{
     if(s.spot!==newSpot)return;segments(test).forEach(ms=>{if(ms.spot===newSpot)max=Math.max(max,Math.min(ms.end,s.end)-Math.max(ms.start,s.start))})})});
-  max=Math.max(max,otherMaxOverlap(segments(test))); // 他社バーとも10分超はブロック
-  if(max>10&&!tempEdit){toast(`⚠ #${newSpot} で${max}分重なります。この変更はできません`);render();return false} // 仮置き中は10分超重なっても置ける
+  const otherDetail=otherOverlapDetail(segments(test));
+  max=Math.max(max,otherDetail.min); // 他社バー／制限帯とも10分超はブロック
+  if(max>OVERLAP_BLOCK_MIN&&!tempEdit){toast(`⚠ #${newSpot} で${max}分重なります。この変更はできません`);render();return false} // 仮置き中は10分超重なっても置ける
+  if(otherDetail.min>0&&!tempEdit&&!confirm(`#${newSpot} は${otherDetail.label}と${otherDetail.min}分重なります。共用スポット／制限帯へ移動しますか？`)){render();return false}
   pushUndo();if(seg.nuki)f.nuki.spot=newSpot;else if(moveArr)f.arrSpot=newSpot;
   else{if(!nukiOf(f)&&f.arrSpot&&f.arrSpot===f.spot&&f.towAt==null)f.arrSpot=newSpot;f.spot=newSpot} // 到着=駐機（726 #25等）は一緒に移す。中抜き便の出発区間はspotだけ
   const nukiCancelled=!!f.nuki&&f.nuki.spot===f.spot;
@@ -9296,12 +9399,12 @@ function loadTodayDefault(day){ // 今日の登録を検証して返す。無い
   if(!st||!st.flights.length||dropped)return null; // 一部でも読めない保存は使わず初期配置へ
   // version26未満で保存された今日分スナップショットは、読み込み時に移行（夜間仮デフォルト・薄紫・冬ダイヤ時刻・初期データ組替形・ローテーション逆算接続・730 #19直接駐機）を通す。
   // version26で保存された手動配置は上書きしない（518を手動で別SPOTにした形もそのまま戻る）。
-  if(!(typeof st.version==="number"&&st.version>=29))migrateVersionedState(st);
-  st.version=29;return st;
+  if(!(typeof st.version==="number"&&st.version>=STATE_VERSION))migrateVersionedState(st);
+  st.version=STATE_VERSION;return st;
 }
 function saveTodayDefault(day){ // 現在の形を今日のデフォルトとして保存。成功でtrue
   if(MONITOR)return false;
-  const snapshot={day,savedAt:Date.now(),version:29,
+  const snapshot={day,savedAt:Date.now(),version:STATE_VERSION,
     flights:JSON.parse(JSON.stringify(state.flights)),
     restrictions:JSON.parse(JSON.stringify(state.restrictions||[])),
     otherFlights:JSON.parse(JSON.stringify(otherFlightsOf(state)))};
@@ -9345,7 +9448,7 @@ function startTempEdit(){
 function endTempEditModes(){if(swapMode)endSwap();if(spotSwapMode)endSpotSwap(false)}
 let tempConfirmBusy=false;
 function confirmTempEdit(){
-  if(!tempEdit||tempConfirmBusy)return; // 二重確定ガード（連打防止）
+  if(!canEdit()||!tempEdit||tempConfirmBusy)return; // モニター遮断＋二重確定ガード（連打防止）
   tempConfirmBusy=true;const _cb=$("btnTempConfirm");if(_cb)_cb.disabled=true;
   try{confirmTempEditInner()}finally{tempConfirmBusy=false;if(_cb)_cb.disabled=false}
 }
@@ -9424,14 +9527,14 @@ $("btnReset").onclick=()=>{
   refMin=null;render();scrollToInitial();fetchGate();
   toast(target.source==="saved"?`今日（${day}）の保存した形に戻し、公式ゲート表示を反映します`:"今日の初期配置に戻し、公式ゲート表示を反映します");
 };
-function doUndo(){if(MONITOR)return;if(tempEdit){toast("一時編集（仮置き）中は取り消しできません。破棄で入る前の形へ戻せます");return}if(swapPreview){toast("プレビュー中は取り消しできません。上部バーで確定／取消してください");return}const prev=undoStack[undoStack.length-1];if(!prev){toast("取り消せる変更はありません");return}
+function doUndo(){if(!canEdit())return;if(tempEdit){toast("一時編集（仮置き）中は取り消しできません。破棄で入る前の形へ戻せます");return}if(swapPreview){toast("プレビュー中は取り消しできません。上部バーで確定／取消してください");return}const prev=undoStack[undoStack.length-1];if(!prev){toast("取り消せる変更はありません");return}
   try{const o=JSON.parse(prev),ns=sanitizeState(o.state),nb=sanitizeState(o.baseline);
     if(!ns||!nb||!ns.flights.length)throw new Error("invalid undo snapshot");
-    undoStack.pop();redoStack.push(JSON.stringify({state,baseline}));state=ns;baseline=nb;uid=Math.max(0,...state.flights.map(f=>f.id))+1;render();toast("変更を取り消しました")}catch(e){toast("⚠ 取り消しデータを読み取れませんでした（履歴は保持）")}}
-function doRedo(){if(MONITOR)return;if(tempEdit){toast("一時編集（仮置き）中はやり直しできません");return}if(swapPreview){toast("プレビュー中はやり直しできません。上部バーで確定／取消してください");return}const nxt=redoStack[redoStack.length-1];if(!nxt){toast("やり直せる取り消しはありません");return}
+    undoStack.pop();redoStack.push(JSON.stringify({state,baseline}));state=ns;baseline=nb;uid=Math.max(0,...state.flights.map(f=>f.id))+1;render();gateNextAt=0;fetchGate();toast("変更を取り消しました（公式を再取得します）")}catch(e){toast("⚠ 取り消しデータを読み取れませんでした（履歴は保持）")}}
+function doRedo(){if(!canEdit())return;if(tempEdit){toast("一時編集（仮置き）中はやり直しできません");return}if(swapPreview){toast("プレビュー中はやり直しできません。上部バーで確定／取消してください");return}const nxt=redoStack[redoStack.length-1];if(!nxt){toast("やり直せる取り消しはありません");return}
   try{const o=JSON.parse(nxt),ns=sanitizeState(o.state),nb=sanitizeState(o.baseline);
     if(!ns||!nb||!ns.flights.length)throw new Error("invalid redo snapshot");
-    redoStack.pop();undoStack.push(JSON.stringify({state,baseline}));state=ns;baseline=nb;uid=Math.max(0,...state.flights.map(f=>f.id))+1;render();toast("取り消しをやり直しました")}catch(e){toast("⚠ やり直しデータを読み取れませんでした（履歴は保持）")}}
+    redoStack.pop();undoStack.push(JSON.stringify({state,baseline}));state=ns;baseline=nb;uid=Math.max(0,...state.flights.map(f=>f.id))+1;render();gateNextAt=0;fetchGate();toast("取り消しをやり直しました（公式を再取得します）")}catch(e){toast("⚠ やり直しデータを読み取れませんでした（履歴は保持）")}}
 $("btnUndo").onclick=doUndo;
 {const u=$("btnUndo");if(u&&!$("btnRedo")){const r=document.createElement("button");r.id="btnRedo";r.className="menu-item";r.innerHTML='<span class="mi-t">↪ 取り消しをやり直す</span><small class="mi-d"><span class="mi-b">・「変更を取り消す」で戻した変更をもう一度適用します</span><span class="mi-b">・キー: Shift+Ctrl+Z／Ctrl+Y</span><span class="mi-b">・新しく変更を加えると、やり直し履歴は消えます</span></small>';r.title="取り消した変更をもう一度適用します";r.onclick=doRedo;u.after(r)}}
 function syncThemeColor(){const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=document.body.classList.contains("dark")?"#0d1526":"#f4f7fb"} // 手動切替・保存済みテーマにもブラウザ枠色を追従させる
@@ -10976,7 +11079,7 @@ window.npSetDepSort=mode=>{npState.depSort=(mode==="std"||mode==="dla")?mode:"ar
 // 便データ基準のため自動追随する。今朝の同便名レコードは書き換えない（案は今夜→翌朝分）。
 let npApplyBusy=false;
 window.npApply=idx=>{
-  if(MONITOR||npApplyBusy||npState.computing||npState.stale||!npState.plans)return; // 二重確定ガード
+  if(!canEdit()||npApplyBusy||npState.computing||npState.stale||!npState.plans)return; // モニター遮断＋二重確定ガード
   npApplyBusy=true;
   try{npApplyInner(idx)}finally{npApplyBusy=false}
 };
