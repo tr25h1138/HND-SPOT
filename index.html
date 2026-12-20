@@ -183,6 +183,7 @@ svg.connect-line{position:absolute;left:0;top:0;pointer-events:none;z-index:4;ov
 .bar .atdearly{position:absolute;z-index:1;top:0;bottom:0;box-sizing:border-box;border:1px dashed rgba(47,127,196,.40);border-left:0;border-radius:0 6px 6px 0;background:repeating-linear-gradient(45deg,rgba(47,127,196,.28) 0 3px,rgba(143,208,245,.16) 3px 8px);pointer-events:none} /* 早発ATD→STD: 占有終了後の定刻ゴーストは薄い青斜線（実体なし） */
 .bar .overlapseg{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(229,72,77,.8) 0 3px,transparent 3px 7px);z-index:2}
 .bar .towlabel{position:absolute;left:4px;top:3px;font-size:11px;color:var(--tow);white-space:nowrap}
+.bar .lock{position:absolute;right:1px;top:1px;font-size:10px;line-height:1;z-index:6;pointer-events:none}
 .bar .towlabel.tr{left:auto;right:2px;top:-16px;font-weight:700}
 .bar .towlabel.tl{left:2px;top:-16px;font-weight:700}
 .bar .nightlabel{position:absolute;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:34px 52px 12px 30px;column-gap:2px;align-items:center;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;background:transparent;text-align:left}
@@ -464,6 +465,8 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;padding:10px;bo
 body.dark #swapmsg .swap-chip{background:rgba(255,255,255,.10)}
 #swapmsg .swap-blocked{display:block;margin-top:3px;font-weight:800;color:var(--red)}
 #swapmsg .swap-caution{display:block;margin-top:3px;font-weight:700;color:#9a6206}
+#swapmsg .swap-score{display:block;margin-top:3px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+#wxLine .xw.tail{color:#c62828;font-weight:900}
 body.dark #swapmsg .swap-caution{color:#f2c063}
 /* 3便以上 接続入れ替え 選択ポップアップ（出発側巡回・選択専用。プレビューと確定は上部バー＋チャート） */
 #dlgMultiSwap{width:min(720px,calc(100vw - 16px));max-width:min(720px,calc(100vw - 16px));box-sizing:border-box}
@@ -796,6 +799,7 @@ body.monitor section[data-help="restrictions"] button,body.monitor section[data-
 body.monitor #dlgFlight,body.monitor #dlgInput,body.monitor #dlgChange,body.monitor #dlgRestriction,body.monitor #dlgMultiSwap,body.monitor #swapMultiBtn,
 body.monitor #btnInternal,body.monitor #dlgInternal,body.monitor #foldWrap,body.monitor #changeWrap{display:none!important}
 body.monitor #btnGateLearnExport,body.monitor #btnBulkExport{display:none!important}
+body.monitor #btnGateLearnImport,body.monitor #btnDiagBundle{display:none!important}
 body.monitor #board button.board-view,body.monitor #board button.board-op.view-op{display:inline-block!important}
 body.monitor .accepted-warns button.aw-history{display:inline-block!important} /* 過去履歴の展開/閉じるは表示切替のみ */
 body.monitor #boardBulk,body.monitor #boardMemo,body.monitor .board-selcol{display:none!important}
@@ -1352,6 +1356,9 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
       <button class="primary" id="btnManual">マニュアル入力</button>
       <button id="btnGateLearnExport" title="デフォルトゲート学習の蓄積（公式ゲート観測＋算出済み学習デフォルト）をJSONファイルでダウンロードします">蓄積エクスポート</button>
       <button id="btnBulkExport" title="全蓄積データ（ゲート学習・ローテーション証拠・METAR/TAF/滑走路履歴・公式キャッシュ等）と現在の便・制限・他社バー・変更テキスト基準をJSONファイルで一括ダウンロードします。運用データを含みます。取り扱いに注意してください（社内公式データ設定などの認証情報は含みません）">活用データ一括エクスポート</button>
+      <button id="btnGateLearnImport" title="蓄積エクスポート／活用データ一括エクスポートのJSONから、ゲート学習観測だけを差分確認（DryRun）してマージします。不正なJSONでは何も変えません">蓄積インポート</button>
+      <button id="btnDiagBundle" title="直近の画面エラー（最大20件）と取得状態をJSONでダウンロードします（認証情報は含みません）">診断バンドル</button>
+      <input type="file" id="gateLearnImportFile" accept=".json,application/json" hidden>
       <button id="btnInternal" aria-pressed="false" title="社内公式データ（JSON URL・読み取り専用GET）の設定">社内公式データ設定</button>
     </span>
   </span>
@@ -1457,6 +1464,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
       <label class="switch"><input type="checkbox" id="fApu"> APU ON</label>
       <label class="switch"><input type="checkbox" id="fNight"> 夜間駐機</label>
       <label class="switch"><input type="checkbox" id="fStandby"> 翌朝出発なし</label>
+      <label class="switch" title="公式ゲート自動反映・ローテーション逆算・学習仮適用の対象外にし、変更テキストにも出しません"><input type="checkbox" id="fLocked"> 🔒 ロック（自動反映対象外）</label>
     </div>
     <div id="dlaBox"></div>
   </div>
@@ -1632,6 +1640,18 @@ const assertWritable=()=>{if(MONITOR)throw new Error("monitor is read-only")};
 
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{if(MONITOR)return true;try{localStorage.setItem(k,v);return true}catch(e){return false}}; // モニターは保存しない（編集側のデータを上書きしない）
+const APP_BUILD_DATE="2026-12-20"; // エクスポート／診断バンドルの appBuild
+/* 診断バンドル用エラー記録: window error / unhandledrejection を直近20件だけ小さく保持。
+   URL・長いトークンらしき文字列は伏せ、認証情報は記録しない。モニターでは保存しない（lsSet側）。 */
+const DIAG_ERR_KEY="hnd-diag-errors-v1";
+function diagErrors(){try{const v=JSON.parse(lsGet(DIAG_ERR_KEY)||"[]");return Array.isArray(v)?v.slice(-20):[]}catch(e){return[]}}
+function diagRecord(type,msg){
+  const clean=String(msg||"").replace(/https?:\/\/\S+/g,"[url]").replace(/[A-Za-z0-9_\-]{32,}/g,"[masked]").slice(0,300);
+  const list=diagErrors();list.push({at:new Date().toISOString(),type:String(type||"error").slice(0,30),message:clean});
+  lsSet(DIAG_ERR_KEY,JSON.stringify(list.slice(-20)));
+}
+addEventListener("error",e=>{try{diagRecord("error",(e&&e.message)||"error")}catch(_){}});
+addEventListener("unhandledrejection",e=>{try{diagRecord("unhandledrejection",String((e&&e.reason&&e.reason.message)||(e&&e.reason)||"rejection"))}catch(_){}});
 function parseT(s,base){
   if(s==null||s==="")return null; s=String(s).trim();
   let day=0; if(s.startsWith("+")){day=1440;s=s.slice(1)} if(s.startsWith("-")){day=-1440;s=s.slice(1)}
@@ -1647,7 +1667,7 @@ function F(arr,dep,reg,spot,start,end,from,to,o={}){
   return Object.assign({id:uid++,arr,dep,reg,regSrc:"hist",ac:"reg:"+reg,spot,start:parseT(start),end:parseT(end,parseT(start)),from:from||"",to:to||"",
     apu:!!o.apu,night:!!o.night,standby:!!o.standby,nightProv:!!o.nightProv,dla:o.dla?parseT(o.dla,parseT(start)):null,
     towFrom:o.towFrom||"",towTo:o.towTo||"",arrSpot:o.arrSpot||"",towAt:o.towAt?parseT(o.towAt,parseT(start)):null,towInSpot:o.towInSpot||"",towInAt:o.towInAt?parseT(o.towInAt,parseT(start)):null,
-    nuki:o.nuki?{spot:o.nuki[0],out:parseT(o.nuki[1]),back:parseT(o.nuki[2])}:null},o.extra||{});
+    nuki:o.nuki?{spot:o.nuki[0],out:parseT(o.nuki[1]),back:parseT(o.nuki[2])}:null,locked:!!o.locked},o.extra||{});
 }
 /* ---- 他社バー（#21/#25/#29等PBBの他社使用便） ----
    SKY便とは別データ（state.otherFlights）で、変更テキスト・一覧表・トーイング一覧には混ぜない。
@@ -2184,7 +2204,7 @@ function sanitizeState(st){
     const towInAt=(towInSpot&&towInSpot!==f.spot&&num(f.towInAt)!=null&&start<f.towInAt&&f.towInAt<end)?f.towInAt:null; // 夜間駐機案確定時の翌朝トーイングイン（時刻・出発SPOT。不正なら無効化）
     flights.push({id:fid,arr:str(f.arr),dep:str(f.dep),reg:str(f.reg),regSrc:["adsb","api","hist","prov"].includes(f.regSrc)?f.regSrc:"hist",ac:(typeof f.ac==="string"&&f.ac)?f.ac:"reg:"+str(f.reg),spot:f.spot,arrSpot,towAt,
       start,end,from:str(f.from),to:str(f.to),apu:!!f.apu,night:!!f.night,standby:!!f.standby,nightProv:!!f.nightProv,
-      dla:inRange(f.dla),etaManual:inRange(f.etaManual),cancelled:!!f.cancelled,maint:!!f.maint,runup:!!f.runup,towFrom:SPOTS.includes(f.towFrom)?f.towFrom:"",towTo:SPOTS.includes(f.towTo)?f.towTo:"",towInSpot:towInAt?towInSpot:"",towInAt,nuki});
+      dla:inRange(f.dla),etaManual:inRange(f.etaManual),cancelled:!!f.cancelled,maint:!!f.maint,runup:!!f.runup,locked:!!f.locked,towFrom:SPOTS.includes(f.towFrom)?f.towFrom:"",towTo:SPOTS.includes(f.towTo)?f.towTo:"",towInSpot:towInAt?towInSpot:"",towInAt,nuki});
   });
   const restrictions=(Array.isArray(st.restrictions)?st.restrictions.slice(0,200):[])
     .filter(r=>r&&SPOTS.includes(r.spot)&&num(r.start)!=null&&num(r.end)!=null&&r.start<r.end)
@@ -2995,6 +3015,8 @@ const GATE_ROUTES=[
 ];
 const GATE_INTERVAL=10*60*1000, GATE_CACHE_KEY="hnd-spot-official-gate-v2";
 let gateByDep={}, gateAt=0, gateErr="", gateBusy=false, gateNextAt=0, gateMatched=0, gateSuppressNote="";
+let gateFailCount=0; // 公式取得の連続失敗回数（バックオフ 10→20→40分上限・成功で復帰）
+const gateBackoffMin=()=>gateFailCount<=0?10:Math.min(40,10*Math.pow(2,gateFailCount));
 let opDayGen=0; // 運航日世代。切替で+1し、切替前に始めた取得の応答は古い世代として破棄する
 let rolloverBusy=false; // rolloverCheck再入防止（同期処理＋運航日先行保存で冪等だが明示）
 let gateApplyInfo=null; // {applied,unapplied,otherApplied} 直近取得の自動適用結果
@@ -3012,8 +3034,9 @@ function gateReportLine(){ // 表示は最新1件だけ横1行（履歴データ
   const hist=gateHistory(r),h=hist[0];
   const checked=(r.checkedAt&&(!h||r.checkedAt!==h.at))?`直近取得 ${hhmm(r.checkedAt)}・変更なし`:"";
   if(!h)return "公式採用履歴 なし"+(checked?`／${checked}`:"");
-  const list=(h.changes||[]).map(c=>`SKY${c.dep} #${c.from}→#${c.to}`+(c.note?`（${c.note}）`:"")).join("、");
-  return `公式採用履歴 ${hhmm(h.at)} ${list}`
+  const list=(h.changes||[]).map(c=>`SKY${c.dep} #${c.from}→#${c.to}`+(c.note||c.why?`（${[c.note,c.why?"理由: "+c.why:""].filter(Boolean).join("／")}）`:"")).join("、");
+  const skipped=(h.skipped&&h.skipped.length)?`／見送り: ${h.skipped.map(c=>`SKY${c.dep}（${c.why}）`).join("、")}`:"";
+  return `公式採用履歴 ${hhmm(h.at)} ${list||"変更なし"}${skipped}`
     +(h.unapplied?`（未適用${h.unapplied}便・要確認）`:"")
     +(checked?`（${checked}）`:"");
 }
@@ -3031,7 +3054,7 @@ const gateCompareActive=()=>new Date().getHours()>=3; // 03:00タイムスリッ
 let gateLearnCache=null; // {day,defaults} 表示用キャッシュ（記録・適用で無効化）
 function gateLearnStore(){
   let r=null;try{r=JSON.parse(lsGet("hnd-gate-learn-v1")||"null")}catch(e){}
-  if(!r||typeof r!=="object")return{obs:{},appliedDay:lsGet("hnd-gate-learn-applied")||""};
+  if(!r||typeof r!=="object")return{obs:{},appliedDay:lsGet("hnd-gate-learn-applied")||"",irregularDays:[]};
   const src=(r.obs&&typeof r.obs==="object")?r.obs:r; // 旧ラッパー形式も読む
   const obs={};
   Object.entries(src).slice(0,200).forEach(([dep,days])=>{
@@ -3043,20 +3066,24 @@ function gateLearnStore(){
     if(Object.keys(d).length)obs[dep]=d;
   });
   const ap=lsGet("hnd-gate-learn-applied")||r.appliedDay||"";
-  return{obs,appliedDay:/^\d{4}-\d{2}-\d{2}$/.test(ap)?ap:""};
+  const irregularDays=[...new Set((Array.isArray(r.irregularDays)?r.irregularDays:[])
+    .filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(-60);
+  return{obs,appliedDay:/^\d{4}-\d{2}-\d{2}$/.test(ap)?ap:"",irregularDays};
 }
 function gateLearnSave(store){
   if(MONITOR)return false;
   gateLearnCache=null;
-  const ok=lsSet("hnd-gate-learn-v1",JSON.stringify(store.obs));
+  const ok=lsSet("hnd-gate-learn-v1",JSON.stringify({obs:store.obs,irregularDays:store.irregularDays||[]})); // 旧形式（obsのみ）も読める
   if(store.appliedDay)lsSet("hnd-gate-learn-applied",store.appliedDay);
   return ok;
 }
-function gateLearnRecord(gates,day){
+function gateLearnRecord(gates,day,irregular){
   if(MONITOR||tempEdit||!gates||!/^\d{4}-\d{2}-\d{2}$/.test(day||""))return 0;
   const store=gateLearnStore();
   const cutoff=new Date(day+"T12:00:00").getTime()-28*86400000;
   let changed=0;
+  if(irregular&&!(store.irregularDays||[]).includes(day)){ // 当日8便以上ゲート変更=イレギュラー日（学習デフォルト算出から除外）
+    store.irregularDays=[...(store.irregularDays||[]),day].sort();changed++;}
   Object.entries(gates).forEach(([dep,g])=>{
     if(!/^\d{3}$/.test(dep)||!SPOTS.includes(g))return;
     const days=store.obs[dep]=store.obs[dep]||{};
@@ -3068,6 +3095,7 @@ function gateLearnRecord(gates,day){
     });
     if(!Object.keys(store.obs[dep]).length)delete store.obs[dep];
   });
+  store.irregularDays=(store.irregularDays||[]).filter(d=>new Date(d+"T12:00:00").getTime()>=cutoff);
   if(changed)gateLearnSave(store);
   return changed;
 }
@@ -3078,10 +3106,11 @@ function gateLearnDefaults(day){
   const base=new Date(day+"T12:00:00").getTime(),wd=new Date(day+"T12:00:00").getDay();
   const out={};
   Object.entries(store.obs).forEach(([dep,days])=>{
-    // 今日の観測は除く（今日の公式は公式自体が正。学習は過去日だけから）
+    // 今日の観測とイレギュラー日（外れ値）は除く（今日の公式は公式自体が正。学習は過去の通常日だけから）
+    const irr=new Set(store.irregularDays||[]);
     const entries=Object.entries(days).filter(([d])=>{
       const t=new Date(d+"T12:00:00").getTime();
-      return d<day&&base-t<=14*86400000;
+      return d<day&&base-t<=14*86400000&&!irr.has(d);
     }).sort((a,b)=>a[0]<b[0]?-1:1);
     const sameWd=entries.filter(([d])=>new Date(d+"T12:00:00").getDay()===wd);
     const pool=sameWd.length>=2?sameWd:entries;
@@ -3089,7 +3118,10 @@ function gateLearnDefaults(day){
     const cnt={},last={};
     pool.forEach(([d,g])=>{cnt[g]=(cnt[g]||0)+1;last[g]=d});
     const gate=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||(last[a]<last[b]?1:-1))[0];
-    out[dep]={gate,days:pool.length,basis:sameWd.length>=2?"同曜日":"直近14日"};
+    const samples=cnt[gate],ratio=samples/pool.length;
+    out[dep]={gate,days:pool.length,basis:sameWd.length>=2?"同曜日":"直近14日",
+      samples,sameWeekdayDays:sameWd.length,lastSeen:last[gate],
+      confidence:(samples>=5&&ratio>=0.8)?"high":(samples>=3&&ratio>=0.6)?"med":"low"};
   });
   gateLearnCache={day,defaults:out};
   return out;
@@ -3109,7 +3141,7 @@ function gateLearnApplyToFlights(flights,defaults,others){
   };
   flights.forEach(f=>{
     const d=f.dep&&defaults[f.dep];
-    if(!d||f.night||f.standby||f.cancelled||f.maint||f.runup)return;
+    if(!d||f.locked||f.night||f.standby||f.cancelled||f.maint||f.runup)return; // ロック便は学習仮適用の対象外
     if(f.end<0||f.end>=1440||f.spot===d.gate)return;
     if(f.nuki&&f.nuki.spot)return; // 中抜き形は戻し先再計画が要るため触らない
     const cand={...f,spot:d.gate,arrSpot:(f.arrSpot&&f.arrSpot===f.spot)?d.gate:f.arrSpot};
@@ -3144,9 +3176,13 @@ function gateLearnExportData(){ // 蓄積エクスポート用データ（観測
     Object.keys(store.obs[dep]).sort().forEach(d=>{
       observations[dep][d]=store.obs[dep][d];obsCount++});
   });
-  return{exportedAt:new Date().toISOString(),operationDate:day,
+  const defaults=gateLearnDefaults(day),irregularDays=(store.irregularDays||[]).slice().sort();
+  return{schemaVersion:1,appBuild:APP_BUILD_DATE,exportedAt:new Date().toISOString(),operationDate:day,
+    audit:{masked:true,credentialsIncluded:false},
+    counts:{flights:Object.keys(observations).length,observations:obsCount,
+      defaults:Object.keys(defaults).length,irregularDays:irregularDays.length},
     flightCount:Object.keys(observations).length,observationCount:obsCount,
-    observations,defaults:gateLearnDefaults(day)};
+    observations,defaults,irregularDays};
 }
 function gateLearnExport(){ // ⋯メニュー「蓄積エクスポート」: JSONダウンロード（空ならトーストのみ）
   if(MONITOR)return;
@@ -3227,9 +3263,12 @@ function buildBulkExportData(input){ // 純関数: 入力を正規化し section
     state:flightsOf(sections.state),
     baseline:flightsOf(sections.baseline),
   };
-  return{format:"hnd-spot-data",version:1,
+  return{format:"hnd-spot-data",version:1,schemaVersion:1,
+    appBuild:(typeof inp.appBuild==="string"&&inp.appBuild)?inp.appBuild
+      :(typeof APP_BUILD_DATE!=="undefined"?APP_BUILD_DATE:null),
     exportedAt:inp.exportedAt||new Date().toISOString(),
     operationDate:inp.operationDate||todayStr(),
+    audit:{masked:true,credentialsIncluded:false},
     sections,counts};
 }
 function collectBulkExportData(){ // ホワイトリストのキーだけを読む（それ以外は一切読まない）
@@ -3241,7 +3280,7 @@ function collectBulkExportData(){ // ホワイトリストのキーだけを読�
   const curBaseline=tempEdit?JSON.parse(tempEdit.baseline)
     :(typeof baseline!=="undefined"?baseline:null);
   return buildBulkExportData({
-    exportedAt:new Date().toISOString(),operationDate:day,
+    appBuild:APP_BUILD_DATE,exportedAt:new Date().toISOString(),operationDate:day,
     gateLearn:{observations:gl.observations,defaults:gl.defaults},
     gateLearnApplied:lsGet("hnd-gate-learn-applied")||"",
     rotEvidence:readJson("hnd-rot-evidence"),
@@ -3270,6 +3309,91 @@ function bulkExport(){ // ⋯メニュー「活用データ一括エクスポー
   toast(`活用データ一括エクスポート: ゲート観測${c.gateLearn}件・ローテーション証拠${c.rotEvidence}件・METAR履歴${c.metarHist}件・滑走路履歴${c.rwyHist}件・現在の便${c.state}件をダウンロードしました`);
 }
 /* bulk-export:end */
+/* ---- 蓄積インポート DryRun（2026-12-20 Gemini改善案P0-8） ----
+   蓄積エクスポート／活用データ一括エクスポートJSONからゲート学習観測だけを取り込む。
+   schema検証→差分件数confirm→OKでマージ。同日競合はconfirm文に明記してインポート側で上書き。
+   不正JSON・観測なしは無変更トースト。便データ・制限・他社バーは一切触らない。 */
+/* gate-import:start */
+function parseGateLearnImport(text){
+  let data;try{data=JSON.parse(text)}catch(e){return null}
+  if(!data||typeof data!=="object"||Array.isArray(data))return null;
+  if(data.schemaVersion!=null&&data.schemaVersion!==1)return null;
+  const gl=(data.sections&&typeof data.sections==="object"&&data.sections.gateLearn)||null;
+  const src=data.observations||(gl&&gl.observations);
+  if(!src||typeof src!=="object"||Array.isArray(src))return null;
+  const observations={};let valid=0,skipped=0;
+  Object.entries(src).slice(0,200).forEach(([dep,days])=>{
+    if(!/^\d{3}$/.test(dep)||!days||typeof days!=="object"||Array.isArray(days)){skipped++;return}
+    const d={};
+    Object.entries(days).slice(0,120).forEach(([day,g])=>{
+      if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&SPOTS.includes(g)){d[day]=g;valid++}else skipped++;
+    });
+    if(Object.keys(d).length)observations[dep]=d;
+  });
+  if(!valid)return null;
+  const irrSrc=data.irregularDays||(gl&&gl.irregularDays)||[];
+  const irregularDays=[...new Set((Array.isArray(irrSrc)?irrSrc:[])
+    .filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  return{observations,irregularDays,valid,skipped};
+}
+function planGateLearnImport(currentObs,currentIrr,incoming){
+  const merged=JSON.parse(JSON.stringify(currentObs||{}));
+  let add=0,overwrite=0,same=0;const conflicts=[];
+  Object.entries(incoming.observations).forEach(([dep,days])=>{
+    merged[dep]=merged[dep]||{};
+    Object.entries(days).forEach(([day,g])=>{
+      if(!(day in merged[dep])){merged[dep][day]=g;add++}
+      else if(merged[dep][day]===g)same++;
+      else{conflicts.push({dep,day,from:merged[dep][day],to:g});merged[dep][day]=g;overwrite++}
+    });
+  });
+  const irregularDays=[...new Set([...(currentIrr||[]),...(incoming.irregularDays||[])])].sort();
+  return{merged,irregularDays,add,overwrite,same,conflicts,
+    irregularAdd:irregularDays.length-(currentIrr||[]).length};
+}
+/* gate-import:end */
+async function gateLearnImportFile(file){
+  if(MONITOR||!file)return;
+  if(tempEdit){toast("一時編集（仮置き）中は蓄積インポートできません。確定／破棄してからどうぞ");return}
+  let text="";try{text=await file.text()}catch(e){}
+  const incoming=parseGateLearnImport(text);
+  if(!incoming){toast("⚠ 蓄積インポート: JSONを読み取れませんでした（何も変更していません）");return}
+  const store=gateLearnStore();
+  const plan=planGateLearnImport(store.obs,store.irregularDays,incoming);
+  const msg=`蓄積インポート（DryRun）: ゲート学習観測だけをマージします。\n`
+    +`新規 ${plan.add}件／同一 ${plan.same}件／同日競合 ${plan.overwrite}件`
+    +(plan.overwrite?`（同日競合はインポート側で上書きします。例: ${plan.conflicts.slice(0,3).map(c=>`SKY${c.dep} ${c.day} #${c.from}→#${c.to}`).join("、")}）`:"")
+    +`\nイレギュラー日 追加 ${plan.irregularAdd}日／不正スキップ ${incoming.skipped}件\n`
+    +`便データ・制限・他社バーは変更しません。取り込みますか？`;
+  if(!confirm(msg))return;
+  store.obs=plan.merged;store.irregularDays=plan.irregularDays;
+  gateLearnSave(store);
+  toast(`蓄積インポート完了: 新規${plan.add}件・同日競合上書き${plan.overwrite}件・同一${plan.same}件（学習デフォルトに反映）`);
+  render();
+}
+/* ---- 診断バンドル（2026-12-20 Gemini改善案P0-25）: エラー直近20件＋取得状態。認証情報なし ---- */
+function buildDiagBundle(){
+  const errors=diagErrors();
+  return{schemaVersion:1,appBuild:APP_BUILD_DATE,exportedAt:new Date().toISOString(),
+    operationDate:todayStr(),audit:{masked:true,credentialsIncluded:false},
+    counts:{errors:errors.length,
+      flights:(typeof state!=="undefined"&&state&&Array.isArray(state.flights))?state.flights.length:0},
+    errors,
+    gate:{lastSuccessAt:gateAt?new Date(gateAt).toISOString():null,
+      failCount:gateFailCount,backoffMin:gateBackoffMin(),error:gateErr||""},
+    viewport:{w:window.innerWidth,h:window.innerHeight},
+    userAgent:String(navigator.userAgent||"").slice(0,200)};
+}
+function diagBundleExport(){
+  if(MONITOR)return;
+  const data=buildDiagBundle();
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="hnd-diag-"+data.operationDate.replaceAll("-","")+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast(`診断バンドル: エラー${data.counts.errors}件・公式取得失敗${data.gate.failCount}回をダウンロードしました（認証情報なし）`);
+}
 function gateDepartures(){ // 当日出発分（夜間駐機の翌朝出発・欠航は対象外）
   const map={};
   state.flights.forEach(f=>{if(f.dep&&!f.standby&&!f.cancelled&&f.end>=0&&f.end<1440&&!map[f.dep])map[f.dep]=f});
@@ -3299,18 +3423,20 @@ function gateStatusText(){
     +(()=>{const n=Object.keys(gateLearnDefaults(todayStr())).length;
       return n?`・学習デフォルト${n}便`:""})();
   const arrErrTxt=hanedaArrErr?`（到着時刻取得失敗: ${hanedaArrErr}・前回保持）`:"";
+  const failTxt=gateFailCount>0
+    ?`・取得失敗${gateFailCount}回（次回${gateBackoffMin()}分間隔・最終成功${gateAt?new Date(gateAt).toTimeString().slice(0,5):"なし"}）`:"";
   if(!gateAt){
     if(hanedaTimeAt||arrN)return `公式ゲート自動更新: ゲート未取得${arrTxt}${hanedaTimeAt?`（${new Date(hanedaTimeAt).toTimeString().slice(0,5)}取得）`:""}`
-      +(gateErr?`（ゲート取得失敗: ${gateErr}・前回保持）`:"")+arrErrTxt;
+      +(gateErr?`（ゲート取得失敗: ${gateErr}・前回保持）`:"")+failTxt+arrErrTxt;
     return "公式ゲート自動更新: 未取得（取得失敗時は前回保持・ポップアップしません）"
-      +(gateErr?`（取得失敗: ${gateErr}）`:"")+arrErrTxt;
+      +(gateErr?`（取得失敗: ${gateErr}）`:"")+failTxt+arrErrTxt;
   }
   const t=new Date(gateAt).toTimeString().slice(0,5);
   const base=gateApplyInfo
     ? `公式ゲート自動更新 ${t}取得・適用${gateApplyInfo.applied}便・未適用${gateApplyInfo.unapplied}便`
       +(gateApplyInfo.otherApplied?"・他社バー更新":"")
     : `公式ゲート自動更新 ${t}取得・${gateMatched}便照合・食い違い${gateWarnings().filter(warnVisible).length}件`;
-  return base+arrTxt
+  return base+arrTxt+failTxt
     +(gateErr?`（取得失敗: ${gateErr}・前回保持）`:"")
     +arrErrTxt
     +(gateSuppressNote?`（${gateSuppressNote}）`:"");
@@ -3563,7 +3689,7 @@ function planRotFlowReconnect(work,ctx){
     }
     return false;
   }
-  const changes=[];
+  const changes=[];const whySkipped=[];
   const depOrder=Object.keys(ROT_FLOW_CONN)
     .map(dep=>{const recs=work.filter(f=>f.dep===dep&&f.end>=0&&f.end<1440);
       return recs.length===1?{dep,end:recs[0].end}:null})
@@ -3580,9 +3706,10 @@ function planRotFlowReconnect(work,ctx){
     const r2=r2s[0];
     if(r2.standby||r2.cancelled||r2.maint||r2.runup)continue;
     if(r2.end<1440&&(departed.has(r2.dep)||(now!=null&&now>r2.end+60)))continue;
-    if(manualIds.has(f.id)||manualIds.has(r2.id))continue; // 手動編集保護
+    if(f.locked||r2.locked){whySkipped.push({dep,why:"手動ロックのため逆算組替を見送り"});continue}
+    if(manualIds.has(f.id)||manualIds.has(r2.id)){whySkipped.push({dep,why:"手動編集保護のため逆算組替を見送り"});continue}
     const evD=evidence[dep],evA=evidence[A];
-    if(evD&&evA&&evD!==evA)continue; // ADS-B実証拠が仮説に勝つ（機材グリを上書きしない）
+    if(evD&&evA&&evD!==evA){whySkipped.push({dep,why:"証拠優先（ADS-B実証拠）のため逆算組替を見送り"});continue}
     const mk=(rec,src)=>{ // 到着側交換: REG/regSrc/ac/from/start/etaManualは到着側に付いて移動
       const c={...rec,nuki:rec.nuki?{...rec.nuki}:null};
       c.arr=src.arr;c.from=src.from;c.start=src.start;
@@ -3600,20 +3727,23 @@ function planRotFlowReconnect(work,ctx){
     if(segsD.some(a=>segsR.some(b=>a.spot===b.spot&&a.start<b.end&&b.start<a.end)))continue;
     changes.push({id:f.id,dep,fromSpot:f.spot,fromArrSpot:f.arrSpot||"",toSpot:cD.spot,toArrSpot:null,
       note:`接続組替（ローテーション逆算） ${A}→${dep} #${cD.spot}`,
+      why:"基本パターン接続（ローテーション逆算）",
       rotFlow:true,swap:{otherId:r2.id,r1:cD,r2:cR}});
     Object.assign(f,cD);Object.assign(r2,cR); // 逐次交換で循環ケースも収束させる
     done.add(dep);
   }
+  changes.whySkipped=whySkipped; // 見送り理由（公式採用履歴へ保持）
   return changes;
 }
 /* rot-flow-reconnect:end */
 const ROT_FLOW_STORE_KEY="hnd-rot-flow-reconnect"; // 当日適用済みdep＋自動組替済みシグネチャ（運航日単位）
 function rotFlowStore(){
   let r=null;try{r=JSON.parse(lsGet(ROT_FLOW_STORE_KEY)||"null")}catch(e){}
-  if(!r||r.day!==todayStr())return{day:todayStr(),deps:[],sigs:[]};
+  if(!r||r.day!==todayStr())return{day:todayStr(),deps:[],sigs:[],why:{}};
   return{day:r.day,
     deps:Array.isArray(r.deps)?r.deps.filter(d=>/^\d{3}$/.test(d)):[],
-    sigs:Array.isArray(r.sigs)?r.sigs.filter(x=>typeof x==="string").slice(-200):[]};
+    sigs:Array.isArray(r.sigs)?r.sigs.filter(x=>typeof x==="string").slice(-200):[],
+    why:(r.why&&typeof r.why==="object"&&!Array.isArray(r.why))?r.why:{}};
 }
 function rotFlowEvidenceMap(){ // ADS-B実証拠（便名→REG）: 当日蓄積＋regSrc=adsb＋現在受信中
   const ev={};
@@ -3654,7 +3784,7 @@ function planGateAutoApply(parsed){ // 公式との差分を全便返す（競�
   const work=state.flights.map(f=>({...f,nuki:f.nuki?{...f.nuki}:null}));
   const deps={};
   work.forEach(f=>{if(f.dep&&!f.standby&&!f.cancelled&&f.end>=0&&f.end<1440&&!deps[f.dep])deps[f.dep]=f});
-  const changes=[],unapplied=[];
+  const changes=[],unapplied=[],skipped=[];
   const overlaps=(seg,excludeIds)=>{ // 他便区間・他社バーとの重なり（対象自身の旧区間は除外）
     for(const o of work){if(excludeIds.includes(o.id))continue;
       for(const sg of gateSegsOf(o))
@@ -3665,26 +3795,27 @@ function planGateAutoApply(parsed){ // 公式との差分を全便返す（競�
     const f=deps[dep],g=parsed.sky[dep];
     if(!g||!g.gate||g.gate===LEGACY_SPOT||!SPOTS.includes(g.gate)||g.gate===f.spot)return;
     if(f.night||f.standby||f.cancelled)return; // 夜間駐機・欠航は上書きしない
+    if(f.locked){skipped.push({dep,fromSpot:f.spot,toSpot:g.gate,why:"手動ロックのため公式自動反映を見送り"});return}
     if(g.category==="departed"||/出発済|欠航|取消|運休/.test(g.status))return;
     if(g.depMin!=null&&Math.abs(g.depMin-f.end)>90)return; // 出発時刻が大きく違う記録は別便・別日疑い
     const G=g.gate;
     if(!gateNukiForm(f)){
       if(f.nuki){unapplied.push({id:f.id,dep,fromSpot:f.spot,toSpot:G});return;} // 中抜き形だが時刻不正等は未適用＋警告
       changes.push({id:f.id,dep,fromSpot:f.spot,fromArrSpot:f.arrSpot||"",
-        toSpot:G,toArrSpot:(f.arrSpot&&f.arrSpot===f.spot)?G:null});
+        toSpot:G,toArrSpot:(f.arrSpot&&f.arrSpot===f.spot)?G:null,why:"公式ゲート"});
       if(f.arrSpot&&f.arrSpot===f.spot)f.arrSpot=G;
       f.spot=G;return;
     }
     // 中抜き便: 戻し区間（back–STD）がGで被らなければ接続不変で公式へ寄せる
     if(!overlaps({spot:G,start:f.nuki.back,end:f.end},[f.id])){
       changes.push({id:f.id,dep,fromSpot:f.spot,fromArrSpot:f.arrSpot||"",
-        toSpot:G,toArrSpot:null,nukiDirect:true});
+        toSpot:G,toArrSpot:null,nukiDirect:true,why:"公式ゲート"});
       f.spot=G;return;
     }
     // 被る場合: 到着spot=Gの到着便B（GDT35分以上・出発EはDより後）へ接続組替
     const cands=[];
     work.forEach(r2=>{
-      if(r2.id===f.id||!r2.arr||!r2.dep||r2.night||r2.standby||r2.cancelled)return;
+      if(r2.id===f.id||r2.locked||!r2.arr||!r2.dep||r2.night||r2.standby||r2.cancelled)return;
       if(r2.nuki&&r2.nuki.spot)return; // 相手は中抜き形でないこと
       if((r2.arrSpot||r2.spot)!==G)return;
       if(r2.start<0||r2.end>=1440)return;
@@ -3716,7 +3847,7 @@ function planGateAutoApply(parsed){ // 公式との差分を全便返す（競�
       etaManual:f.etaManual!=null?f.etaManual:null};
     const note=`接続組替 ${B}→${dep} #${G}／${A}→${E} 中抜き#${f.nuki.spot}→${fmt(back)} #${r2.spot}`;
     changes.push({id:f.id,dep,fromSpot:f.spot,fromArrSpot:f.arrSpot||"",toSpot:G,toArrSpot:null,
-      note,swap:{otherId:r2.id,r1,r2:r2New}});
+      note,why:"公式ゲート（接続組替）",swap:{otherId:r2.id,r1,r2:r2New}});
     Object.assign(f,r1);Object.assign(r2,r2New);
   });
   // 公式優先: 競合・注意が生じても公式ゲートへ寄せる（警告は競合チェックに残す）。
@@ -3725,7 +3856,8 @@ function planGateAutoApply(parsed){ // 公式との差分を全便返す（競�
   // モニター・一時編集（仮置き）中は呼び出し側（applyGateFresh）が適用自体をしない。
   const rotChanges=planRotFlowReconnect(work,rotFlowContext(parsed,others,changes));
   changes.push(...rotChanges);
-  return{active:changes,unapplied,rotDeps:rotChanges.map(c=>c.dep),
+  return{active:changes,unapplied,skipped:[...skipped,...(rotChanges.whySkipped||[])],
+    rotDeps:rotChanges.map(c=>c.dep),
     otherApplied:!!otherCandidate,otherFlights:otherCandidate};
 }
 /* gate-reconnect:end */
@@ -3756,6 +3888,11 @@ function rolloverCheck(){ // 運航日切替（03:00）。モニター表示で�
   if(rolloverBusy)return;rolloverBusy=true;
   try{
   opDayGen++; // 切替前に始めた取得（公式ゲート等）の応答を破棄させる
+  // 03:00棚卸し: リセット前に前運航日の未対応警告・未送信変更を数えて履歴＋トーストに1行残す
+  let rollWarn=0,rollChange=0;
+  try{const accK=new Set((state.acceptedWarnings||[]).map(a=>a.key));
+    rollWarn=checkWarnings().filter(warnVisible).filter(w=>!accK.has(w.key)).length;
+    rollChange=changeCount();}catch(e){}
   snapshotPrevDayRegs(prev); // 前日REGをこっそり保存（通知・変更テキストなし）
   undoStack=[];redoStack=[];state.acceptedWarnings=[];acceptedHistoryOpen=false;acceptedHistoryDay=today;
   gdtSuggestDismissed.clear(); // 前運航日の見送りで今日の同提案時刻を消さない
@@ -3763,14 +3900,15 @@ function rolloverCheck(){ // 運航日切替（03:00）。モニター表示で�
   // スポット・接続・中抜き・夜間駐機等の手動配置は触らない。baselineも同じ形に合わせて変更テキストに出さない
   state.flights.forEach(f=>{f.dla=null;f.etaManual=null}); // 手動ETAも前運航日から持ち越さない
   baseline=JSON.parse(JSON.stringify(state));save();
-  gateByDep={};gateAt=0;gatePrevFresh=null;gateApplyInfo=null;
+  gateByDep={};gateAt=0;gatePrevFresh=null;gateApplyInfo=null;gateFailCount=0;
   hanedaArrByNo={};hanedaDepByNo={};hanedaJlArrByNo={};hanedaJlDepByNo={};hanedaTimeAt=0;hanedaArrErr=""; // 運航日切替で前日の到着/出発時刻を残さない
   try{localStorage.removeItem(HANEDA_TIME_CACHE_KEY)}catch(e){}
   internalEtaById={};internalStatusById={};internalNextAt=0; // 運航日切替で前日の見込みを残さない
   gateLearnApplyToday(); // 公式未取得の間は学習デフォルトを仮適用（公式取得後に上書き）
   gateNextAt=0;try{fetchGate()}catch(e){} // 失敗しても例外を出さない（前回保持・次回取得で自動適用）
   refMin=null;render();scrollToInitial();
-  toast(`運航日が切り替わりました（${today}）。公式ゲートで最新SPOTに更新します`);
+  logHistory("運航日切替棚卸し",prev,`未対応警告${rollWarn}件・未送信変更${rollChange}件`);
+  toast(`運航日が切り替わりました（${today}）。棚卸し: 未対応警告${rollWarn}件・未送信変更${rollChange}件（前運航日）。公式ゲートで最新SPOTに更新します`);
   }finally{rolloverBusy=false}
 }
 function applyGateFresh(parsed,at){
@@ -3778,7 +3916,7 @@ function applyGateFresh(parsed,at){
   Object.keys(deps).forEach(d=>localSpot[d]=deps[d].spot);
   const gates={};Object.keys(deps).forEach(d=>{if(parsed.sky[d]&&parsed.sky[d].gate)gates[d]=parsed.sky[d].gate}); // 翌日ゲートは見ない・当日の出発便のみ保持（2026-12-19 JUNさん指示）
   gatePopupSigs.clear();gateSuppressNote="";
-  let applied=0,unapplied=0,otherApplied=false;
+  let applied=0,unapplied=0,otherApplied=false,irregularDay=false;
   if(!MONITOR&&!tempEdit){ // モニター・一時編集（仮置き）中は自動適用で上書きしない（取得・表示情報の更新は継続、確定後に再取得して通常反映）
     const plan=planGateAutoApply(parsed);
     const appliedRotDeps=[],appliedSwapSigs=[];let rotUndoPushed=false;
@@ -3803,6 +3941,8 @@ function applyGateFresh(parsed,at){
       const store=rotFlowStore();
       store.deps=[...new Set([...store.deps,...appliedRotDeps])];
       store.sigs=[...new Set([...store.sigs,...appliedSwapSigs])].slice(-200);
+      store.why=store.why||{};
+      plan.active.forEach(c=>{if(c.rotFlow)store.why[c.dep]=c.why||"基本パターン接続（ローテーション逆算）"});
       lsSet(ROT_FLOW_STORE_KEY,JSON.stringify(store));
     }
     if(plan.otherApplied&&plan.otherFlights){
@@ -3813,9 +3953,14 @@ function applyGateFresh(parsed,at){
     gateApplyInfo={applied,unapplied,otherApplied};
     { // 事後報告: 採用分は便名と変更前→公式スポットを残す。採用なし取得では前回報告を消さず確認時刻だけ更新
       const prev=gateReport();
-      const changes=plan.active.map(c=>({dep:c.dep,from:c.fromSpot,to:c.toSpot,...(c.note?{note:c.note}:{})}));
+      const changes=plan.active.map(c=>({dep:c.dep,from:c.fromSpot,to:c.toSpot,
+        ...(c.note?{note:c.note}:{}),why:c.why||(c.rotFlow?"基本パターン接続（ローテーション逆算）":"公式ゲート")}));
+      const skipped=(plan.skipped||[]).map(c=>({dep:c.dep,why:c.why}));
       const hist=gateHistory(prev);
-      if(changes.length)hist.unshift({at,changes,unapplied});
+      const skippedSig=JSON.stringify(skipped);
+      const prevSkippedSig=hist.length?JSON.stringify(hist[0].skipped||[]):"[]";
+      if(changes.length||(skipped.length&&skippedSig!==prevSkippedSig))
+        hist.unshift({at,changes,unapplied,...(skipped.length?{skipped}:{})});
       lsSet(GATE_REPORT_KEY,JSON.stringify({day:todayStr(),
         at:hist.length?hist[0].at:at,checkedAt:at,
         changes:hist.length?hist[0].changes:[],unapplied:hist.length?hist[0].unapplied:unapplied,
@@ -3835,8 +3980,13 @@ function applyGateFresh(parsed,at){
       else news.forEach(k=>gatePopupSigs.add(k));
     }
     if(applied>0)toast(`公式自動採用: `+plan.active.map(c=>`SKY${c.dep} #${c.fromSpot}→#${c.toSpot}`+(c.note?`（${c.note}）`:"")).join("、"));
+    // イレギュラー日判定: 前回公式から8便以上変更、または初回取得で8便以上適用
+    const gateChanged=gatePrevFresh
+      ?Object.keys(gates).filter(d=>gatePrevFresh[d]&&gatePrevFresh[d]!==gates[d]).length
+      :plan.active.filter(c=>!c.rotFlow).length;
+    irregularDay=gateChanged>=8;
   }
-  gateLearnRecord(gates,todayStr()); // 公式ゲートを学習記録（同日置換・モニター/仮置き中は記録しない）
+  gateLearnRecord(gates,todayStr(),irregularDay); // 公式ゲートを学習記録（同日置換・イレギュラー日は学習除外・モニター/仮置き中は記録しない）
   gateByDep=gates;gateAt=at;gateErr="";
   gateMatched=Object.keys(gates).filter(d=>deps[d]).length;
   gatePrevFresh={...gates};gatePrevLocalSpot=localSpot;
@@ -3880,6 +4030,7 @@ async function fetchGate(){
       ||known.length<matched.length*0.7||timeOk.length<matched.length*0.8)
       throw new Error("公式ゲートを読み取れませんでした"); // 読めない時は前回保持（誤適用防止）
     const at=Date.now();
+    gateFailCount=0; // 公式取得成功でバックオフ復帰（次回は通常10分）
     applyGateFresh(parsed,at);
     const depTimes={};
     Object.keys(deps).forEach(d=>{const g=parsed.sky[d];if(!g)return; // 翌日出発便の時刻記録は持たない（当日のみ）
@@ -3889,7 +4040,8 @@ async function fetchGate(){
     hanedaTimeAt=at;saveHanedaTimeCache(at);
   }catch(e){
     if(gen!==opDayGen){gateErr="";gateNextAt=0} // 切替跨ぎの破棄は失敗扱いしない（次回すぐ再取得）
-    else gateErr=(e&&e.name==="AbortError")?"タイムアウト":String(e&&e.message||e);
+    else{gateErr=(e&&e.name==="AbortError")?"タイムアウト":String(e&&e.message||e);
+      gateFailCount++;gateNextAt=Date.now()+gateBackoffMin()*60*1000;} // バックオフ 20→40分上限
     gatePopupSigs.clear(); // 取得失敗時はポップアップしない（前回表示・前回データを保持）
   }
   try{ // 到着SKY+JAL（ATA/ETA）。失敗しても出発ゲート適用は止めない（前回保持）
@@ -5142,6 +5294,7 @@ function render(){
       const inL=od.left?' style="left:36px"':"", inR=od.right?' style="right:36px"':"";
       const inLt=od.left?' style="left:32px"':"", inRt=od.right?' style="right:32px"':"";
       if(si===0&&f.arr)inner+=`<span class="arr"${inL}>${esc(f.arr)}</span>`;
+      if(si===0&&f.locked)inner+=`<span class="lock" title="ロック（自動反映対象外）">🔒</span>`;
       if(si===0){const ai=adsbInfoFor(f);const oi=officialInfoFor(f);
         const ii=internalCfg.on?internalStatusById[f.id]:null;
         if(ai||oi||ii||(etaInfo&&(etaInfo.source==="社内公式"||etaInfo.source==="羽田公式"))){b.classList.add("adsb-live");
@@ -5188,7 +5341,7 @@ function render(){
       b.innerHTML=inner;
       const ntTitle=nightTowOf(f);
       b.title=`${f.arr?f.arr+"→":""}${f.dep} ${f.reg} #${s.spot} ${fmt(s.start)}〜${fmt(s.end)}`+(f.arr?` / STA ${fmt(f.start)}${f.start<0?"（前日）":""}`:"")+(f.dep?` / STD ${fmt(f.end)}${f.end>=1440?"（翌日）":""}`:"")+(f.dla&&f.dla>f.end&&last&&!atdDisp?` / STD ${fmt(f.end)}→DLA SET ${fmt(f.dla)}（+${f.dla-f.end}分）`:"")+(ntTitle?` / 到着#${ntTitle.spot} ${fmt(f.start)}〜${fmt(ntTitle.at)}→駐機#${f.spot}`:"")+(renderSegs.some(rs=>rs.tomorrowTowIn)?` / 翌朝${fmt(renderSegs[renderSegs.length-1].start)} #${f.spot}⇢#${renderSegs[renderSegs.length-1].spot} トーイングインして出発（今日朝の形・翌日・表示のみ）`:"")+(si===0&&adsbInfoFor(f)?` / ADS-B ${ADSB_LABEL[adsbInfoFor(f).phase]}（推定・${new Date(adsbAt).toTimeString().slice(0,5)}取得）`:"") +(etaInfo?(etaInfo.actual?` / ATA ${fmt(etaInfo.eta)}（STA${etaInfo.delay>=0?"+":""}${etaInfo.delay}分・羽田公式）`:` / ${etaInfo.source}ETA ${fmt(etaInfo.eta)}（STA${etaInfo.delay>=0?"+":""}${etaInfo.delay}分・表示のみ、データ未変更）`):"")
-      +(last&&depDisp&&depDisp.hd?(depDisp.actual?` / ATD ${fmt(depDisp.t)}（STD${depDisp.delay>=0?"+":""}${depDisp.delay}分・羽田公式）`:` / DLA ${fmt(depDisp.hd.t)}（STD+${depDisp.hd.delay}分・羽田公式）`):"")+(si===0&&officialInfoFor(f)&&officialInfoFor(f).remark?` / 公式備考: ${officialInfoFor(f).remark}`:"")+(si===0&&internalCfg.on&&internalStatusById[f.id]?` / 社内公式: ${internalStatusById[f.id]}${internalUpdatedAt?"（公式更新 "+internalUpdatedAt+"）":""}`:"")+" / 右クリック・長押しで同REGハイライト";
+      +(last&&depDisp&&depDisp.hd?(depDisp.actual?` / ATD ${fmt(depDisp.t)}（STD${depDisp.delay>=0?"+":""}${depDisp.delay}分・羽田公式）`:` / DLA ${fmt(depDisp.hd.t)}（STD+${depDisp.hd.delay}分・羽田公式）`):"")+(si===0&&officialInfoFor(f)&&officialInfoFor(f).remark?` / 公式備考: ${officialInfoFor(f).remark}`:"")+(si===0&&internalCfg.on&&internalStatusById[f.id]?` / 社内公式: ${internalStatusById[f.id]}${internalUpdatedAt?"（公式更新 "+internalUpdatedAt+"）":""}`:"")+(f.locked?" / 🔒ロック（自動反映対象外・変更テキスト対象外）":"")+" / 右クリック・長押しで同REGハイライト";
       b.dataset.dispStart=dispStart;
       if(f.start>=0){b.tabIndex=0;b.setAttribute("role","button"); // 前日バーはtabIndexなし・キー操作不可（従来どおり）
         b.setAttribute("aria-label",`${f.arr?f.arr+"→":""}${f.dep}便 #${s.spot} Enterで編集、上下キーでスポット変更`)}
@@ -5487,7 +5640,7 @@ function renderWarnings(){
   const ist=internalStatusText();
   if(ist){const is=document.createElement("div");is.className="internal-status";is.textContent=ist;el.appendChild(is)}
   const legend=document.createElement("div");legend.className="warn-legend";
-  [["prio-red","要対応"],["prio-yellow","注意"],["prio-green","改善"]]
+  [["prio-red","⚠ 要対応"],["prio-yellow","! 注意"],["prio-green","✓ 改善"]]
     .forEach(([cls,lab])=>{const sp=document.createElement("span");sp.className=cls;sp.textContent=lab;legend.appendChild(sp)});
   el.appendChild(legend);
   suspiciousPlacements().filter(c=>warnWindowVisible(c.start,c.end)).forEach(c=>{ // 怪しい配置（当日分のみ。進行中は残し過去・翌日は出さない）: 公式ゲート要再確認候補＋公式検索リンク（自動取得なし）
@@ -5501,7 +5654,7 @@ function renderWarnings(){
   });
   const accKeys=new Set((state.acceptedWarnings||[]).filter(a=>a.day===todayStr()).map(a=>a.key));
   const w=all.filter(x=>!accKeys.has(x.key));
-  const wtc=$("warnTabCount");if(wtc){wtc.textContent=w.length?String(w.length):"";wtc.classList.toggle("on",w.length>0)}
+  const wtc=$("warnTabCount");if(wtc){wtc.textContent=w.length?((w.some(x=>x.level==="error")?"⚠":"!")+w.length):"";wtc.classList.toggle("on",w.length>0)}
   const acceptedNow=all.filter(x=>accKeys.has(x.key)); // 今の条件で許容済みのもの（戻す対象）
   if(!w.length){
     const ok=document.createElement("span");ok.className="ok";
@@ -5514,7 +5667,7 @@ function renderWarnings(){
     const d=document.createElement("div");d.className="warn prio-"+meta.prio+(x.level==="caution"?" caution":"");
     warnHead(x).els.forEach(e=>d.appendChild(e));
     const m=document.createElement("span");m.className="warn-msg";
-    m.textContent=(x.level==="error"?"⚠ ":"・")+x.msg;d.appendChild(m);
+    m.textContent=(x.level==="error"?"⚠ ":"! ")+x.msg;d.appendChild(m);
 if(x.gdtSuggest&&!MONITOR&&!gdtSuggestDismissed.has(x.gdtSuggest.key)){
 const sg=document.createElement("span");sg.className="gdt-suggest";
 const lab=document.createElement("span");lab.textContent=gdtSuggestLabel(x.gdtSuggest);sg.appendChild(lab);
@@ -7569,6 +7722,17 @@ function swapEligible(f){return f&&f.arr&&f.dep&&!f.night&&!f.standby&&!f.cancel
    ただし一時編集（仮置き）中だけ2便交換の新規エラーを注意へ寄せて確定可能にする（辻褄合わせ用）。 */
 /* swap-preview:start */
 function swapHalfOverlayVisible(preview){return !(preview&&preview.kind==="multi")} // 3便以上プレビュー中は前半/後半オーバーレイを全て隠す（2便は従来どおり）
+function swapPreviewScore(sim,ids){ // 簡易スコア1行: 重なり最大／GDT最小／制限抵触数（注意表示とは別に数値だけ）
+  try{
+    const ov=Math.max(0,multiSwapMaxOverlap(sim,ids));
+    const targets=sim.flights.filter(f=>ids.includes(f.id));
+    const gdt=targets.length?Math.min(...targets.map(f=>f.end-f.start)):0;
+    let restr=0;const bands=allRestrictions(sim);
+    targets.forEach(f=>segments(f).forEach(sg=>{
+      if(bands.some(r=>r.spot===sg.spot&&Math.min(r.end,sg.end)-Math.max(r.start,sg.start)>0))restr++;}));
+    return `スコア: 重なり最大${ov}分／GDT最小${gdt}分／制限抵触${restr}件`;
+  }catch(e){return ""}
+}
 function evaluateSwapPreview(){ // 現在のプレビュー指定を実データから評価（実データ不変）。無効ならnull
   if(!swapPreview)return null;
   if(swapPreview.kind==="multi"){
@@ -7578,7 +7742,8 @@ function evaluateSwapPreview(){ // 現在のプレビュー指定を実データ
       title:`${ev.flights.length}便巡回入替（${msDir>0?"順":"逆"}回転）`,
       lines:ev.flights.map((f,i)=>{const nf=ev.simFlights[i];
         return`${msBadgeLabel(i)} ${f.reg} #${f.spot}: SKY${f.dep}→SKY${nf.dep}`}),
-      blocked:ev.blocked,cautions:[...new Set(ev.cautions)],confirmLabel:`確定（${ev.flights.length}便）`};
+      blocked:ev.blocked,cautions:[...new Set(ev.cautions)],score:swapPreviewScore(ev.sim,ev.flights.map(f=>f.id)),
+      confirmLabel:`確定（${ev.flights.length}便）`};
   }
   const a=state.flights.find(f=>f.id===swapPreview.first),b=state.flights.find(f=>f.id===swapPreview.second);
   if(!swapEligible(a)||!swapEligible(b))return null;
@@ -7597,7 +7762,7 @@ function evaluateSwapPreview(){ // 現在のプレビュー指定を実データ
       :`${f.reg}: SKY${f.arr}→SKY${f.dep} #${f.spot} STD ${fmt(f.end)} ⇒ SKY${nf.arr}→SKY${nf.dep} #${nf.spot} STD ${fmt(nf.end)}${tail}`}),
     blocked:tempEdit?[]:assess.blocked.map(w=>w.msg),
     cautions:[...new Set([...notes,...(tempEdit?assess.blocked.map(w=>`一時編集（仮置き）中: ${w.msg}（確定前に競合チェックで解消を）`):[]),...assess.cautions.map(w=>w.msg)])],
-    confirmLabel:"確定"};
+    score:swapPreviewScore(sim,[a.id,b.id]),confirmLabel:"確定"};
 }
 /* swap-preview:end */
 function updateSwapPreviewBar(ev){ // 上部バーにプレビュー内容と確定／取消を出す（下部・ポップアップ内に埋もれさせない）
@@ -7612,6 +7777,7 @@ function updateSwapPreviewBar(ev){ // 上部バーにプレビュー内容と確
   const trunc=t=>t.length>90?t.slice(0,90)+"…":t;
   $("swapmsg").innerHTML=`<span class="swap-title">${esc(ev.title)}</span><br>`+
     ev.lines.map(l=>`<span class="swap-chip">${esc(l)}</span>`).join("")+
+    (ev.score?`<span class="swap-score">${esc(ev.score)}</span>`:"")+
     (ev.blocked.length?`<span class="swap-blocked">⛔ 確定不可: ${esc(ev.blocked.slice(0,4).join("／"))}${more(ev.blocked,4)}</span>`:"")+
     (ev.cautions.length?(ev.kind==="multi"
       ?`<span class="swap-caution">⚠ 注意${ev.cautions.length}件（確定可・後で調整）: ${esc(trunc(ev.cautions[0]))}</span>`
@@ -7912,7 +8078,7 @@ window.openFlight=function(id){
   $("fTowFrom").value=f.towFrom;$("fTowTo").value=f.towTo;
   const nk0=nukiOf(f);$("fNukiSpot").value=nk0?nk0.spot:"";$("fNukiOut").value=nk0?fmtInput(nk0.out):"";$("fNukiBack").value=nk0?fmtInput(nk0.back):"";
   const nt0=nightTowOf(f);$("fArrSpot").value=nt0?nt0.spot:"";$("fTowAt").value=nt0?fmtInput(nt0.at):"";
-  $("fDla").value=f.dla?fmtInput(f.dla):"";$("fApu").checked=f.apu;$("fNight").checked=f.night;$("fStandby").checked=f.standby;
+  $("fDla").value=f.dla?fmtInput(f.dla):"";$("fApu").checked=f.apu;$("fNight").checked=f.night;$("fStandby").checked=f.standby;$("fLocked").checked=!!f.locked;
  const sgDlg=gdtSuggestFor(f); // 提案時刻>STDかつ実効グランド35分未満の時だけ提案文を出す（確保済みは提案文自体なし・手動DLA入力欄は残す）
 if(sgDlg){const proposal=sgDlg.proposal;
 $("dlaBox").innerHTML=`<p class="note">DLA SET ${gdtSuggestLabel(sgDlg)}（${sgDlg.source} ${fmt(sgDlg.base)}・GDT${sgDlg.ground}分） = <b>${fmt(proposal)}</b>
@@ -7965,7 +8131,7 @@ $("fSave").onclick=()=>{
     spot:$("fSpot").value,start,end,from:$("fFrom").value.trim().toUpperCase(),to:$("fTo").value.trim().toUpperCase(),
     towFrom:$("fTowFrom").value,towTo:$("fTowTo").value,nuki:test.nuki,arrSpot:newArrSpot,towAt:newTowAt,
     dla:$("fDla").value?parseT($("fDla").value,start):null,
-    apu:$("fApu").checked,night:$("fNight").checked,standby:$("fStandby").checked});
+    apu:$("fApu").checked,night:$("fNight").checked,standby:$("fStandby").checked,locked:$("fLocked").checked});
   if(!f.night&&!f.standby)f.nightProv=false; // 夜間駐機でなくなったら確定前扱いも外す
   if(f.standby)f.end=parseT("+09:00");
   $("dlgFlight").close();render();
@@ -7979,7 +8145,7 @@ function openNewFlight(){
   $("fStart").value="1000";$("fEnd").value="1040";$("fFrom").value="UKB";$("fTo").value="UKB";
   $("fTowFrom").value="";$("fTowTo").value="";$("fNukiSpot").value="";$("fNukiOut").value="";$("fNukiBack").value="";
   $("fArrSpot").value="";$("fTowAt").value="";
-  $("fDla").value="";$("fApu").checked=false;$("fNight").checked=false;$("fStandby").checked=false;
+  $("fDla").value="";$("fApu").checked=false;$("fNight").checked=false;$("fStandby").checked=false;$("fLocked").checked=false;
   $("dlaBox").innerHTML="";
   $("dlgFlight").showModal();
 }
@@ -8227,6 +8393,9 @@ function inputPreviewHTML(r){
 }
 $("btnGateLearnExport").onclick=()=>gateLearnExport();
 $("btnBulkExport").onclick=()=>bulkExport();
+$("btnGateLearnImport").onclick=()=>{if(MONITOR)return;$("gateLearnImportFile").click()};
+$("gateLearnImportFile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";gateLearnImportFile(f)});
+$("btnDiagBundle").onclick=()=>diagBundleExport();
 $("btnInput").onclick=()=>{if(tempEdit){toast("一時編集（仮置き）中はインプットデータを取り込めません。確定／破棄してからどうぞ");return}$("inPreview").textContent="";$("dlgInput").showModal()};
 $("inText").oninput=()=>{$("inPreview").innerHTML=inputPreviewHTML(parseInput($("inText").value))};
 $("inCancel").onclick=()=>$("dlgInput").close();
@@ -8260,8 +8429,9 @@ function changeLines(){
     if(f.dep&&!baseByDep[f.dep])baseByDep[f.dep]=f;
     if(f.arr&&!baseByArr[f.arr])baseByArr[f.arr]=f});
   const curIds=new Set(state.flights.map(f=>f.id));
-  baseline.flights.forEach(b=>{if(!curIds.has(b.id))lines.機材変更.push(`・SKY${b.arr||"---"}→SKY${b.dep||"---"} 削除（#${b.spot} / ${b.reg}）`)});
+  baseline.flights.forEach(b=>{if(b.locked)return;if(!curIds.has(b.id))lines.機材変更.push(`・SKY${b.arr||"---"}→SKY${b.dep||"---"} 削除（#${b.spot} / ${b.reg}）`)});
   state.flights.forEach(f=>{
+    if(f.locked)return; // ロック便は変更テキスト対象外
     const b=baseById[f.id];
     if(!b){lines.機材変更.push(`・SKY${f.arr||"---"}→SKY${f.dep||"---"} 追加（#${f.spot} / ${f.reg}）`);return}
     if(b.reg!==f.reg)lines.機材変更.push(`・SKY${f.dep||f.arr} REG ${b.reg}→${f.reg}（#${f.spot}）`);
@@ -8313,7 +8483,9 @@ const HELP={
   btnSpotSwap:["スポット入れ替え", "スポットだけを2便で入れ替えます。1便目→2便目のバーをタップ（Esc／再押下で取消）。接続・REG・STD/STA・DLAは変わりません。", "ボタンを押さなくても、バーを縦ドラッグして別のSKYバーの上へ落とすとスポット入れ替えになります（空き行へは従来のスポット移動）。右クリックメニューからも開始できます。到着スポットが旧出発スポットと同一の通常便は到着も追随し、夜間到着PBB等の特殊形は保持します。Undo可、変更テキストにスポット変更として出ます。"],
 btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった切って交換します（便まるごとではありません）。バー前半（到着側）か後半（出発側）をタップし（区間が分かれる中抜き・トーイングイン便は、到着区間全体が到着側、中抜き区間は前半が到着側・後半が出発側、戻し／出発区間全体が出発側。選択枠は最初区間の前半／最後区間の後半だけに実区間内で出ます）、相手の同じ側をタップすると画面上部（チャート直上）にプレビューが出て、フロー図（チャート）自体が入替後の形（対象バー赤破線）になります。確定／取消は上部プレビューからで、確定前は保存データ不変、取消で元の形に戻ります。", "出発側交換は便名・STD・行先を交換し、機材REG・到着側は到着機材そのままです。新STDまで35分未満のトーイングイン予定は取消して到着SPOTに留まって出発し、空いたSPOTは相手の中抜き戻し先へ回して戻し時刻も再計画します。相手が中抜き先（#501等）に置いたまま出発SPOT化している形（到着PBB・中抜き先＝出発SPOT／中抜き情報なし）でも中抜き継続として扱い、空いたPBBへSTD60分前目安（60〜35分前）でトーイングで戻す形に再計画します（中抜き出しは既存の中抜き／トーイング時刻、無ければ到着30分後の仮時刻。例: 一時編集で018→027の後半→510→523の後半をタップすると、018→523は#22据え置き、510→027は中抜き#501維持→19:00に#19戻しでプレビュー確定できます）。到着側交換は到着便・STA・REG（機材）・中抜き・到着SPOTを交換し、出発便名・STDは不変です。トーイングイン予定は余裕があれば出発SPOTへ直接ブロックイン、STDまで35分未満なら到着SPOT留置出発になり、中抜き戻しはSTD60〜35分前へ寄せます。再計画・解除・仮時刻調整はプレビューで明示します。競合が増える交換は上部プレビューで確定不可（理由表示）、注意は上部プレビューに表示します。確定後はUndo可。モード中の上部バーの「3便以上」ボタンで選択ポップアップを開き、当日出発便を順番に3便以上選んで出発側だけを巡回入れ替えできます（順回転＝各機材が次の便へ、逆回転＝前の便へ。REG・SPOT・到着側不変。選択順は①→②→③→①の巡回矢印表示で回転方向に追随し、「STD順に並べる」・並べ替え・取消・全解除・検索付き）。選択後「チャートでプレビュー」でポップアップを閉じ、上部プレビュー（番号付きチップ）＋チャートで確認してから確定します（プレビュー中は前半/後半オーバーレイを隠し、対象バーだけ赤破線＋選択順番号バッジ、非対象バーは薄く表示。確定／取消で通常表示に戻ります）。3便以上は新STDがSTA以前の物理的不可能だけ確定不可で、重なり・GDT不足・新規競合は注意（件数＋代表例）表示の上で確定できます（後で調整）。2便交換は従来どおり新規エラーで確定不可です。夜間駐機翌朝出発・欠航・他社便は対象外、モニターでは不可）。"],
   btnChangeMenu:["変更メニュー", "変更系の操作を集約したメニューです。一時編集／現在の形を保存／保存した形に戻す／状態に戻す／変更を取り消す／取り消しをやり直す、が入っています。スポット入れ替え／接続入れ替え／変更テキストは上部バーに表出ししています（上部メニューは1段固定で、収まらない幅では横スクロール1行になります）。", "変更テキストの件数は表出しの「変更テキスト（○件）」ボタンに出ます。一時編集モード中はこのボタンが黄色く強調され、一時編集の確定／破棄はメニューの外（上部バー）にそのまま出ます。モニター表示では「変更」メニュー自体と表出しの3ボタンが出ません。"],
-  btnFold:["その他の操作（⋯）", "表示範囲／時間軸縮小・拡大／便追加／モニターURLコピー／インプットデータ／マニュアル入力／蓄積エクスポート／活用データ一括エクスポート／社内公式データ設定／夜間駐機・トーイング／音声、が入っています。"],
+  btnFold:["その他の操作（⋯）", "表示範囲／時間軸縮小・拡大／便追加／モニターURLコピー／インプットデータ／マニュアル入力／蓄積エクスポート／活用データ一括エクスポート／蓄積インポート／診断バンドル／社内公式データ設定／夜間駐機・トーイング／音声、が入っています。"],
+  btnGateLearnImport:["蓄積インポート", "蓄積エクスポート／活用データ一括エクスポートのJSONから、ゲート学習観測だけを取り込みます。ファイル選択後に差分件数（新規／同一／同日競合／イレギュラー日）を確認してからマージし、同日競合はインポート側で上書きします。不正なJSONでは何も変えません。便データ・制限・他社バーは変更しません。モニターでは表示されません。"],
+  btnDiagBundle:["診断バンドル", "直近の画面エラー（最大20件）と公式取得の最終成功・失敗回数をJSONでダウンロードします。認証情報は含みません。モニターでは表示されません。"],
   btnChange:["変更テキスト", "基準から変えた機材・スポット・中抜き・トーイングだけを全社チャット用テキストにします。コピーして貼るだけ（自動送信なし）。"],
   btnRange:["表示範囲", "5:00（日中帯の先頭）へ戻します。開いた時は現在時刻付近。", "時間軸は前日20:00〜翌09:00。前日20時以降・翌09時までは今日パターンの前日/翌日バー（破線・斜線、表示のみ）。圧縮せず横スクロール。"],
   btnNow:["現在時刻に戻す", "赤線／時刻ピルのドラッグで指定時刻表示にしている時に現在時刻基準に戻し、画面幅・ズームによらずスポット列の右端が現在-4時間になる固定位置へスクロールします。その後は時間経過に合わせて自動で追随し、赤線の画面上位置が一定に保たれます。手動で横スクロールすると追随は止まり、このボタン（または起動・リサイズ）で再び固定されます。"],
@@ -8328,8 +8500,8 @@ btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった
   btnTempConfirm:["一時編集を確定", "仮置き形を通常編集として反映します（Undo 1件・保存・変更テキスト通常どおり）。エラー級の競合が残っていたら件数を確認し、キャンセルで一時編集を続けられます。"],
   btnTempDiscard:["一時編集を破棄", "仮置きを破棄して、一時編集に入る前の形へ完全に戻します。"],
   btnReset:["状態に戻す", "今日保存した形（未保存なら今日の初期配置）へ戻し、公式ゲート表示を反映します。確認あり、「変更を取り消す」で戻せます。", "許容済み警告は保持されます。"],
-  btnUndo:["変更を取り消す", "直前の変更を1つ取り消して、1つ前の状態へ戻します（キー: z）。"],
-  btnRedo:["取り消しをやり直す", "取り消した変更をもう一度適用して、次の状態へ進めます。"],
+  btnUndo:["変更を取り消す", "直前の変更を1つ取り消して、1つ前の状態へ戻します（キー: z / Ctrl+Z / Cmd+Z。入力欄では無効）。"],
+  btnRedo:["取り消しをやり直す", "取り消した変更をもう一度適用して、次の状態へ進めます（キー: Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y。入力欄では無効）。"],
   btnTheme:["ライト／ダーク切替", "画面の明るさを切り替えます。選んだ表示は次回も覚えています。"],
   btnAdsb:["ADS-B", "ADS-Bは常時ON・5分間隔で穏やかに取得。飛行中／着陸／スポットイン推定とETAを表示します（定刻データは不変）。", "SKY便名で照合。ETAが定刻と3分以上ずれるとバー左端がETA寄りに動き、遅延区間は赤表示。他社バーも照合し出発済／遅延を推定（REG表示・自動修正はSKYのみ。実測REGが違えば接続先含め静かに修正し、変更テキストには出ません）。スポット番号はADS-Bでは分かりません。失敗時は前回表示を維持。"],
   adsb:["ADS-B試作", "ADS-B照合結果です。ETA等は概算推定で、実運航の判断には使わないでください。左端が動いても定刻は不変。"],
@@ -8594,7 +8766,13 @@ function startTempEdit(){
   toast("一時編集（仮置き）中: バー前半（到着）／後半（出発）タップで接続入れ替え、ドラッグでSPOT移動。10分超重なっても仮置き可。確定／破棄は上部ボタン（確定まで保存・変更テキストに反映されません）");
 }
 function endTempEditModes(){if(swapMode)endSwap();if(spotSwapMode)endSpotSwap(false)}
+let tempConfirmBusy=false;
 function confirmTempEdit(){
+  if(!tempEdit||tempConfirmBusy)return; // 二重確定ガード（連打防止）
+  tempConfirmBusy=true;const _cb=$("btnTempConfirm");if(_cb)_cb.disabled=true;
+  try{confirmTempEditInner()}finally{tempConfirmBusy=false;if(_cb)_cb.disabled=false}
+}
+function confirmTempEditInner(){
   if(!tempEdit)return;
   if(swapPreview){toast("接続入れ替えプレビュー中は確定できません。プレビューを確定／取消してからどうぞ");return}
   const errs=visibleWarnings().filter(w=>w.level==="error");
@@ -8982,6 +9160,16 @@ function windHtml(raw){
   const txt=w.vrb?`VRB ${w.kt}kt${gust}`:w.kt===0?"静穏 0kt":`${String(w.dir).padStart(3,"0")}° ${w.kt}kt${gust}`;
   return windArrowSvg(raw)+`<span class="wind">${txt}</span>`;
 }
+function tailwindWarn(rwyLabel,raw){ // LDG滑走路への追い風成分>10ktだけ小さく⚠（誤警報回避で閾値高め・ポップアップなし）
+  const w=parseWind(raw);if(!w||w.vrb||!w.kt)return null;
+  let max=0,maxRwy="";
+  for(const m of String(rwyLabel||"").matchAll(/\b(04|05|16|22|23|34)([LRC])?\b/g)){
+    const hdg=(+m[1]*10)%360;
+    const tail=-w.kt*Math.cos((w.dir-hdg)*Math.PI/180);
+    if(tail>max){max=tail;maxRwy=m[1]+(m[2]||"")}
+  }
+  return max>10?{kt:Math.round(max),rwy:maxRwy,dir:w.dir,windKt:w.kt}:null;
+}
 function xwHtml(rwyGroup,raw){
   return `<span class="wx-k">XW</span>`+(crosswindHtml(rwyGroup,raw)||`<span class="xw">—</span>`);
 }
@@ -9001,12 +9189,16 @@ function syncRwyRefreshBtns(){document.querySelectorAll("[data-rwy-refresh]").fo
 function wxGroupHtml(kind,runways,op,raw,pat,showPat){
   // LDG／DEP とも TYPE・WIND・XW の同じ並び・見出しで統一。TYPEは原文前段を落とさず表示
   // 背景は運用パターン3種（北風=青／南風=橙／深夜早朝・その他=紫）。パターン名チップはLDG側だけ
-  return `<span class="wx-group${pat?" rwy-"+pat.key:""}" title="${pat?pat.name+"／":""}${rwyFetchTitle()}">`+
+  const tail=kind==="LDG"?tailwindWarn(runways,raw):null;
+  const tailTitle=tail?`／⚠ METAR風 ${String(tail.dir).padStart(3,"0")}° ${tail.windKt}kt はLDG RWY${tail.rwy}へ追い風成分 約${tail.kt}kt（滑走路運用と風向の整合を確認）`:"";
+  return `<span class="wx-group${pat?" rwy-"+pat.key:""}" title="${pat?pat.name+"／":""}${rwyFetchTitle()}${tailTitle}">`+
     (pat&&showPat?`<span class="rwy-pat">${pat.short}</span>`:"")+`<span class="wx-k">${kind}</span>`+
     `<a class="rwy" href="https://www.ntrack.mlit.go.jp/NtrackTop/show" target="_blank" rel="noopener" title="ntrack 羽田空港飛行コースHP">${esc(runways)}</a>`+
     `<span class="wx-sep">／</span><span class="wx-k">TYPE</span><span class="wx-op">${esc(op)}</span>`+
     `<span class="wx-sep">／</span><span class="wx-k">WIND</span>${windHtml(raw)}`+
-    `<span class="wx-sep">／</span>${xwHtml(runways,raw)}</span>`;
+    `<span class="wx-sep">／</span>${xwHtml(runways,raw)}`+
+    (tail?`<span class="xw tail" title="⚠ LDG RWY${tail.rwy}へ追い風成分 約${tail.kt}kt（METAR風向と滑走路運用の整合を確認）">⚠追い風${tail.kt}kt</span>`:"")+
+    `</span>`;
 }
 function wxPopButtonsHtml(){ // 上部WX帯はMETAR→TAF→滑走路再取得↻（原文は表に出さずホバーポップアップ。気象解説情報・時系列予報は下部RJTT WXパネル）
   return `<button type="button" data-wx-pop="metar" aria-haspopup="true" aria-expanded="false" title="METAR（カーソルを合わせると最新原文を表示）">METAR</button>`+
@@ -10194,7 +10386,13 @@ window.npSetDepSort=mode=>{npState.depSort=(mode==="std"||mode==="dla")?mode:"ar
 // 翌朝トーイングイン（時刻/出発SPOT）をチャートの便データへそのまま入れる。
 // 明示操作時のみ（モニター不可・要再計算時は不可）、Undo可、変更テキスト・競合チェックは
 // 便データ基準のため自動追随する。今朝の同便名レコードは書き換えない（案は今夜→翌朝分）。
+let npApplyBusy=false;
 window.npApply=idx=>{
+  if(MONITOR||npApplyBusy||npState.computing||npState.stale||!npState.plans)return; // 二重確定ガード
+  npApplyBusy=true;
+  try{npApplyInner(idx)}finally{npApplyBusy=false}
+};
+function npApplyInner(idx){
   if(MONITOR||npState.computing||npState.stale||!npState.plans)return;
   const p=npState.plans.plans[idx];if(!p)return;
   if(p.rows.some(r=>r.a.nukiInvalid||(r.nuki&&r.nuki.back>=r.depT)||(r.nuki&&r.spot===r.nuki.spot))){
@@ -10627,9 +10825,16 @@ render=function(){opsOrigRender();opsAfterRender()};
 
 /* --- 40 ショートカット --- */
 document.addEventListener("keydown",e=>{
-const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;
+const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return; // 入力欄では無効
 if(document.querySelector("dialog[open]"))return;
 const k=e.key.toLowerCase();
+if(e.ctrlKey||e.metaKey){ // Ctrl/Cmd+Z=undo、+Shift+Z / Ctrl+Y=redo
+  if(k==="z"&&e.shiftKey){e.preventDefault();doRedo()}
+  else if(k==="z"){e.preventDefault();doUndo()}
+  else if(k==="y"){e.preventDefault();doRedo()}
+  return;
+}
+if(e.altKey)return;
 if(k==="/"){e.preventDefault();$("flightSearch").focus()}
 else if(k==="i")$("btnInput").click();
 else if(k==="m")$("btnManual").click();
