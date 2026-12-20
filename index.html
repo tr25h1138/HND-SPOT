@@ -19,8 +19,9 @@ body.dark{
   --green:#a9c97e;--purple:#8f7fc4;--purple-d:#efeaff;--gray:#4c586c;--fly:#5ea9d6;--tow:#6fb3e8;
 }
 *{box-sizing:border-box}
+html{scrollbar-gutter:stable} /* 縦スクロールバー有無でページ幅が跳ねない */
 body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
-header{display:flex;flex-wrap:wrap;overflow:visible;justify-content:flex-start;gap:4px;align-items:center;padding:5px 8px;background:var(--panel);border-bottom:3px solid var(--yellow);max-width:100vw}
+header{display:flex;flex-wrap:wrap;overflow:visible;justify-content:flex-start;gap:4px;align-items:center;padding:5px max(10px,calc((100% - 1600px)/2 + 10px));background:var(--panel);border-bottom:3px solid var(--yellow);max-width:100%} /* 左右端を本文main(max-width1600px・padding10px)と揃える */
 header>*{flex:none;max-width:100%}
 header button{padding:4px 6px;font-size:12px;border-radius:8px;white-space:nowrap}
 #tempBar{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;background:var(--yellow);color:#222;border:1px solid #d9b400;border-radius:10px;padding:2px 6px;font-size:12px;max-width:100%}
@@ -49,7 +50,7 @@ button{font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:1p
 button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
 button.active{background:var(--yellow);color:#222;border-color:#d9b400;font-weight:700}
 button:disabled{opacity:.45;cursor:default}
-main{padding:6px 10px 30px;max-width:1600px;margin:0 auto}
+main{padding:6px 10px 30px;width:100%;max-width:1600px;margin:0 auto}
 .legend{display:flex;flex-wrap:wrap;white-space:nowrap;gap:3px 10px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px 9px;font-size:11.5px;margin-bottom:5px}
 .legend::-webkit-scrollbar{display:none}
 .legend>*{flex:none}
@@ -884,8 +885,8 @@ textarea{overflow:hidden!important;field-sizing:content;max-height:none!importan
   font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
   font-size:13px;font-variant-numeric:tabular-nums}
 table.board th{font-weight:700}
-/* 一覧見出しは英語大文字（ARR/DEP/ETD/FROM/TO/DIFF/PREV GAP/GDT/NEXT GAP/CONNECTION/REMARKS）。
-   PREV GAP/NEXT GAPが列内に収まるよう見出しだけ小さめ。印刷は従来9px */
+/* 一覧見出しは英語大文字（ARR/DEP/ETD/FROM/TO/DIFF/PREV/GDT/NEXT/CONNECTION/REMARKS）。
+   PREV/NEXTが列内に収まるよう見出しだけ小さめ。印刷は従来9px */
 table.board thead th{font-size:11.5px;letter-spacing:.01em}
 @media print{body.board-print table.board thead th{font-size:9px}}
 .buf{color:var(--text)}
@@ -992,8 +993,9 @@ body.dark .rotg-closed.prov{background:repeating-linear-gradient(45deg,rgba(180,
 .rotg-legend .lg-closed{background:repeating-linear-gradient(45deg,rgba(120,130,145,.55) 0 4px,transparent 4px 8px)}
 .rotg-legend .lg-est{background:color-mix(in srgb,var(--fly) 42%,transparent);border-style:dashed}
 .rotg-legend .lg-date{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
-.rotg-legend .lg-night{margin-left:auto;font-size:10px}
-.rotg-legend .lg-night+.lg-date{margin-left:0}
+.rotg-legend .lg-swap{margin-left:auto;font-size:10px}
+.rotg-legend .lg-night{font-size:10px}
+.rotg-legend .lg-night+.lg-date,.rotg-legend .lg-swap+.lg-date{margin-left:0}
 /* 空港タブ（ローテーション上部）: 選択空港を離発着する便だけハイライト、他は薄く */
 .rotg-ap-tabs{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-start;margin:0 0 6px}
 .rotg-ap-tabs button{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -5483,24 +5485,31 @@ function rotNextDay(day){
 }
 /* パターンチェーン→REG行の割り当て（純関数・抽出テスト対象）。
    chains: [{reg:昨日のREG, flights:[便名...], startAp, startMin, endAp, endMin}]、
-   evidence: {便名:REG}（ADS-B便名→REG照合のみ）、night: {REG:{ap:前夜到着空港, t:前夜到着分}}（省略可）。
-   優先順位: ①ADS-B証拠（票数の多い順） ②前夜到着空港マッチ（同一空港内で前夜早く
+   evidence: {便名:REG}（ADS-B実証拠・便名→REG照合のみ）、night: {REG:{ap:前夜到着空港, t:前夜到着分}}（省略可）、
+   seed: {便名:REG}（証拠種・省略可。2026-12-20限り当日初便実績）。
+   優先順位: ①ADS-B実証拠（票数の多い順） ①'証拠種（実証拠で決まった分は上書きしない）
+   ②前夜到着空港マッチ（同一空港内で前夜早く
    着いた機材→早い初便のFIFO） ③昨日のREG行（空いていれば） ④REG固定順の空き行。
    REG行の重複・チェーンの欠落なし、全行を埋める。 */
-function rotPatternAssign(chains,evidence,fleet,night){
-  const ev=evidence||{};
-  const scored=chains.map((c,i)=>{
-    const votes={};
-    (c.flights||[]).forEach(f=>{const r=ev[f];if(r&&fleet.includes(r))votes[r]=(votes[r]||0)+1});
-    const best=Object.entries(votes).sort((a,b)=>b[1]-a[1]||fleet.indexOf(a[0])-fleet.indexOf(b[0]))[0];
-    return{i,reg:best?best[0]:null,votes:best?best[1]:0};
-  });
+function rotPatternAssign(chains,evidence,fleet,night,seed){
   const assigned={},usedReg=new Set(),done=new Set();
-  // 1) ADS-B証拠のあるチェーン: 票数の多い順（同票はチェーン順）でREG行を確定
-  scored.filter(x=>x.reg).sort((a,b)=>b.votes-a.votes||a.i-b.i).forEach(x=>{
-    if(usedReg.has(x.reg))return; // 同REGが別チェーンにも出たら票の多い方だけ（機材入替・誤受信対策）
-    assigned[x.reg]=chains[x.i];usedReg.add(x.reg);done.add(x.i);
-  });
+  // 1) 証拠のあるチェーン: 票数の多い順（同票はチェーン順）でREG行を確定。
+  //    実証拠→証拠種の順に回すので、同じ便・チェーン・REG行で競合したら実証拠が勝つ
+  const assignByEvidence=ev0=>{
+    const ev=ev0||{};
+    const scored=chains.map((c,i)=>{
+      const votes={};
+      (c.flights||[]).forEach(f=>{const r=ev[f];if(r&&fleet.includes(r))votes[r]=(votes[r]||0)+1});
+      const best=Object.entries(votes).sort((a,b)=>b[1]-a[1]||fleet.indexOf(a[0])-fleet.indexOf(b[0]))[0];
+      return{i,reg:best?best[0]:null,votes:best?best[1]:0};
+    });
+    scored.filter(x=>x.reg).sort((a,b)=>b.votes-a.votes||a.i-b.i).forEach(x=>{
+      if(done.has(x.i)||usedReg.has(x.reg))return; // 同REGが別チェーンにも出たら票の多い方だけ（機材入替・誤受信対策）
+      assigned[x.reg]=chains[x.i];usedReg.add(x.reg);done.add(x.i);
+    });
+  };
+  assignByEvidence(evidence);
+  if(seed)assignByEvidence(seed);
   // 2) 前夜到着空港マッチ: 残りチェーンの初便出発空港と、残りREGの前夜到着空港が
   //    同じ空港同士で、前夜早く着いた機材（t昇順）→早い初便（startMin昇順）のFIFOで割り当てる
   if(night){
@@ -5617,16 +5626,14 @@ function renderRotation(){
       startAp:first?first.from:null,startMin:first?first.s:null,
       endAp:last?last.to:null,endMin:last?last.e:null};
   });
-  // 前夜位置: hnd-rot-night[今日]のposが予想材料。保存が無く2026-12-20だけは
-  // ROT_1219_ACTUAL（12/19実績チェーン。基本パターンの最終到着ではない）の各REG
-  // 最終到着を種データにする（7T・7Xは実績なし＝種なし）。それ以外は予想なし（従来動作）。
+  // 前夜位置: hnd-rot-night[今日]のposが予想材料。2026-12-20だけは
+  // ROT_1219_ACTUAL（12/19実績チェーン）の各REG最終到着を種データにし、
+  // 旧コードが保存した予想位置より優先する（旧形割り当てが残らないように）。
   const rotNightRaw=lsJson("hnd-rot-night",{});
   const rotNightStore=(rotNightRaw&&typeof rotNightRaw==="object"&&!Array.isArray(rotNightRaw))?rotNightRaw:{};
   let rotNight=null,rotNightLabel="";
   const rotSavedToday=rotNightStore[rotDay];
-  if(rotSavedToday&&rotSavedToday.pos&&typeof rotSavedToday.pos==="object"&&Object.keys(rotSavedToday.pos).length){
-    rotNight=rotSavedToday.pos;rotNightLabel="前夜位置 保存分から予想";
-  }else if(rotDay==="2026-12-20"){
+  if(rotDay==="2026-12-20"){
     rotNight={};
     Object.entries(ROT_1219_ACTUAL).forEach(([reg,v])=>{
       if(!v)return; // 7T・7Xは12/19実績なし＝種なし
@@ -5634,8 +5641,18 @@ function renderRotation(){
       if(last)rotNight[reg]={ap:last.to,t:last.e};
     });
     rotNightLabel="前夜位置 12/19実績から予想";
+  }else if(rotSavedToday&&rotSavedToday.pos&&typeof rotSavedToday.pos==="object"&&Object.keys(rotSavedToday.pos).length){
+    rotNight=rotSavedToday.pos;rotNightLabel="前夜位置 保存分から予想";
   }
-  const rotAssigned=rotPatternAssign(rotChains,rotEvidence,FLEET,rotNight);
+  // 2026-12-20限り: 全機材実績（ユーザーが送ったFR24履歴）の当日初便を証拠種にする。
+  // 前夜位置FIFO予想だけだとチェーン→REG行が大きく入れ替わり旧形に見えるため
+  // （例 NA行に547→618→729）。実証拠とは分離して後段で使い、実証拠が来たら
+  // そちらが勝つ。種はhnd-rot-evidenceへ保存しない。547チェーンと空チェーンは
+  // 種なしで残り行（7X/7T）へ決定的に回る。
+  const rotSeed=rotDay==="2026-12-20"
+    ?{"512":"7Q","152":"7R","140":"7U","002":"7Y","171":"7Z","551":"NA","703":"NC","183":"ND","761":"NE","706":"NF","591":"NG","705":"NJ","635":"NK","301":"NL","101":"NM","100":"NN","131":"NP","001":"NQ","300":"NR","831":"NT","303":"NU","553":"NX","510":"NY","003":"AA","503":"AB","511":"AC","513":"8A","182":"8B"}
+    :null;
+  const rotAssigned=rotPatternAssign(rotChains,rotEvidence,FLEET,rotNight,rotSeed);
   // 今夜位置を明日の予想材料として保存（割り当てチェーンの最終到着。空チェーン割当は
   // 今朝の位置を引き継ぐ）。これは予測の伝播で、実績の記録ではない。今日・明日のキーだけ
   // 残して剪定し、内容が変わった時だけ書く。モニターでは書かない。
@@ -5695,7 +5712,7 @@ function renderRotation(){
     `<span class="rotg-dir" role="group" aria-label="空港ハイライト方向">${[["both","両方"],["arr","到着"],["dep","出発"]].map(([d,lab])=>`<button type="button" class="${rotAirportDir===d?"active":""}" aria-pressed="${rotAirportDir===d}" onclick="setRotAirportDir('${d}')" title="空港ハイライト: ${lab==="両方"?"離発着両方":lab+"便だけ"}を強調">${lab}</button>`).join("")}</span>`+
     `<span class="rotg-search"><input id="rotSearchInput" type="search" inputmode="search" placeholder="便名検索" aria-label="ローテーション便検索" value="${esc(rotSearch)}" oninput="setRotSearch(this.value)" title="便名（例: 303）やREG（例: NP）で該当区間を強調">${rotSearch?`<span class="rotg-search-count">${rotSearchHits}件</span><button type="button" onclick="setRotSearch('')" title="検索解除" aria-label="検索解除">×</button>`:""}</span></div>`;
   box.innerHTML=apTabs+`<div class="rotg-wrap"><div class="rotg">${axis}${rows}${nowLine}</div></div>`+
-    `<div class="rotg-legend"><span><i class="lg-done"></i>出発済</span><span><i class="lg-fly"></i>飛行中</span><span><i class="lg-future"></i>これから</span><span><i class="lg-ground"></i>地上</span><span><i class="lg-closed"></i>運用時間外</span><span><i class="lg-est"></i>推定</span>${rotNightLabel?`<span class="lg-night" title="前夜に各空港へ到着した機材位置から今日のパターンを予想。ADS-B証拠が最優先で、証拠が出たら自動で修正されます">${esc(rotNightLabel)}</span>`:""}<span class="lg-date">${op[1]}/${op[2]}</span></div>`;
+    `<div class="rotg-legend"><span><i class="lg-done"></i>出発済</span><span><i class="lg-fly"></i>飛行中</span><span><i class="lg-future"></i>これから</span><span><i class="lg-ground"></i>地上</span><span><i class="lg-closed"></i>運用時間外</span><span><i class="lg-est"></i>推定</span><span class="lg-swap" title="基本パターンのチェーンは、ADS-B証拠・前夜位置の予想でREG行が入れ替わります（2026-12-20は当日初便実績の証拠種つき。ADS-B実証拠が最優先）">行は証拠・前夜位置で入替</span>${rotNightLabel?`<span class="lg-night" title="行は証拠・前夜位置で入れ替わります。前夜に各空港へ到着した機材位置から今日のパターンを予想。ADS-B実証拠が最優先で、証拠が出たら自動で修正されます">${esc(rotNightLabel)}</span>`:""}<span class="lg-date">${op[1]}/${op[2]}</span></div>`;
   if(rotSearchScroll){rotSearchScroll=false;
     const hit=box.querySelector(".rotg-seg.srch-hit")||box.querySelector(".rotg-row.srch-row");
     if(hit)hit.scrollIntoView({behavior:"smooth",block:"center",inline:"center"});}
@@ -6233,8 +6250,8 @@ function connPrevNext(slots){ // TSV接続前=前2便／接続後=後2便（空�
 /* board-col-widths:start */
 // 一覧列幅の正本（px）。到着／出発／両方の対応列は必ず同値。各列に余裕を持たせる:
 // 便名60・REG50・SPOT100（#29⇢#2BAYまで余裕）・STA/STD58・ATA/ETA/DLA96（チップ84＋余白）・
-// DIFF52・FROM/TO60・PREV GAP72・GDT58・NEXT GAP72・CONNECTION344（5枠56×5＋矢印12×4＋余白）・REMARKS216・詳細64。
-// PREV GAP/NEXT GAP見出し分をREMARKSから回し、表幅合計は従来どおり。
+// DIFF52・FROM/TO60・PREV72・GDT58・NEXT72・CONNECTION344（5枠56×5＋矢印12×4＋余白）・REMARKS216・詳細64。
+// PREV/NEXT見出し分をREMARKSから回し、表幅合計は従来どおり。
 // 表幅は列幅合計に固定し、内容量・コンテナ幅で伸縮させない（印刷だけCSSで従来autoへ戻す）
 const BOARD_COL_W={arr:60,dep:60,reg:50,spot:100,sta:58,std:58,ata:96,dla:96,
   diffA:52,diffD:52,from:60,to:60,prev:72,gdt:58,next:72,conn:344,note:216,ops:64};
@@ -6276,7 +6293,7 @@ function renderBoard(){
     .sort((a,b)=>(a.dla||a.end)-(b.dla||b.end))[0];
   const occ=boardOccupancy();
   const simMap=computeBoardSim();
-  // 列順: 到着/出発タブは便名→FROM/TO→REG→SPOT→STA/STD→ATA/ETA・ETD→DIFF→PREV GAP→GDT→NEXT GAP→CONNECTION→REMARKS→詳細。
+  // 列順: 到着/出発タブは便名→FROM/TO→REG→SPOT→STA/STD→ATA/ETA・ETD→DIFF→PREV→GDT→NEXT→CONNECTION→REMARKS→詳細。
   // 到着/出発タブ（両方）は現行どおり到着系列の後にREG/SPOTを繰り返さず出発系列を続ける。TSV・印刷も同じ列順（印刷はこの表をそのまま印刷）。
   const colOrder=boardMode==="arr"?["arr","from","reg","spot","sta","ata","diffA","prev","gdt","next","conn","note","ops"]
     :boardMode==="dep"?["dep","to","reg","spot","std","dla","diffD","prev","gdt","next","conn","note","ops"]
@@ -6284,8 +6301,8 @@ function renderBoard(){
   const headCells={arr:`<th class="c-arrcol">ARR</th>`,reg:`<th>REG</th>`,spot:`<th>SPOT</th>`,
     sta:`<th class="c-arrcol">STA</th>`,ata:`<th class="c-arrcol c-atacol">ATA/ETA</th>`,diffA:`<th class="c-arrcol c-diffcol">DIFF</th>`,from:`<th class="c-arrcol">FROM</th>`,
     dep:`<th class="c-depcol">DEP</th>`,std:`<th class="c-depcol">STD</th>`,dla:`<th class="c-depcol c-etdcol">ETD</th>`,diffD:`<th class="c-depcol c-diffcol">DIFF</th>`,to:`<th class="c-depcol">TO</th>`,
-    prev:`<th>PREV GAP</th>`,gdt:`<th>GDT</th>`,next:`<th>NEXT GAP</th>`,conn:`<th>CONNECTION</th>`,note:`<th>REMARKS</th>`,ops:`<th class="board-opscol"></th>`};
-  const tsvHead=["ARR","REG","SPOT","STA","ATA/ETA","DIFF","FROM","DEP","STD","ETD","DIFF","TO","PREV GAP","GDT","NEXT GAP",
+    prev:`<th>PREV</th>`,gdt:`<th>GDT</th>`,next:`<th>NEXT</th>`,conn:`<th>CONNECTION</th>`,note:`<th>REMARKS</th>`,ops:`<th class="board-opscol"></th>`};
+  const tsvHead=["ARR","REG","SPOT","STA","ATA/ETA","DIFF","FROM","DEP","STD","ETD","DIFF","TO","PREV","GDT","NEXT",
     "CONNECTION PREV","CONNECTION NEXT","REMARKS","メモ"];
   if(boardSim)tsvHead.push("波及ETA","波及GDT","波及ETD","波及遅れ");
   const tsvRows=[];
@@ -6383,12 +6400,12 @@ function renderBoard(){
     <tbody>${rows||`<tr><td colspan="${colOrder.length}">該当なし</td></tr>`}</tbody>`;
   /* TSVは到着/出発モードの表示列に合わせる */
   if(boardMode==="arr"){
-    const keep=[0,6,1,2,3,4,5,12,13,14,15,16,17,18,...(boardSim?[19,20,21,22]:[])]; // ARR/FROM/REG/SPOT/STA/ATA・ETA/DIFF→PREV GAP…（出発系列を除く）
+    const keep=[0,6,1,2,3,4,5,12,13,14,15,16,17,18,...(boardSim?[19,20,21,22]:[])]; // ARR/FROM/REG/SPOT/STA/ATA・ETA/DIFF→PREV…（出発系列を除く）
     boardTsvCache={head:keep.map(i=>tsvHead[i]),rows:tsvRows.map(r=>keep.map(i=>r[i]))};
   }else if(boardMode==="dep"){
-    const keep=[7,11,1,2,8,9,10,12,13,14,15,16,17,18,...(boardSim?[19,20,21,22]:[])]; // DEP/TO/REG/SPOT/STD/ETD/DIFF→PREV GAP…（到着系列を除く）
+    const keep=[7,11,1,2,8,9,10,12,13,14,15,16,17,18,...(boardSim?[19,20,21,22]:[])]; // DEP/TO/REG/SPOT/STD/ETD/DIFF→PREV…（到着系列を除く）
     boardTsvCache={head:keep.map(i=>tsvHead[i]),rows:tsvRows.map(r=>keep.map(i=>r[i]))};
-  }else{const keep=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,...(boardSim?[19,20,21,22]:[])]; // 両方: ARR/REG/SPOT/STA…FROM/DEP/STD…TO→PREV GAP…（DIFF列あり）
+  }else{const keep=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,...(boardSim?[19,20,21,22]:[])]; // 両方: ARR/REG/SPOT/STA…FROM/DEP/STD…TO→PREV…（DIFF列あり）
     boardTsvCache={head:keep.map(i=>tsvHead[i]),rows:tsvRows.map(r=>keep.map(i=>r[i]))};}
   const p3=$("boardPast3");if(p3)p3.checked=boardPast3;
   const pn=$("boardPastNote");if(pn)pn.textContent=boardPast3?(boardPastHidden?`過去${boardPastHidden}便省略`:"過去は直近5便（最低10便）"):"全便表示";
@@ -7716,7 +7733,7 @@ btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった
   btnMonitorCopy:["モニターURLコピー", "閲覧専用URL（?view=monitor）をコピー。モニター側は編集不可・自動更新（同一ブラウザの編集は即反映）。"],
   btnAddRestriction:["制限を追加", "スポットが使えない時間帯（赤斜線の制限帯）を追加します。"],
   legend:["凡例", "バーはスポット占有ベースです（実体=そのスポットを占有している区間）。黄緑=これから出発、水色半分=飛行中、灰=出発済（ATA〜ATD実績占有）、黄緑=夜間駐機確定前、紫=確定後の夜間駐機（左半分）、赤点線（細く薄く控えめ）=遅れ、薄青斜線=早着/早発、青点線=トーイング、赤斜線=制限／重なり。", "到着遅れSTA→ATAは未占有なので赤点線のみ、出発遅れSTD→ATD/DLAは占有継続・見込みで赤点線、早発ATD→STDは占有終了後の薄青斜線ゴースト、早着分は薄青斜線。灰＋黄緑半分=到着済み・折り返し未出発。今夜の夜間駐機バーは確定まで黄緑一色（STAYも黄緑でREG STAY表示、REGは翌01:00に1個だけ）、確定後は左紫・右=出発側色で翌朝便名・時刻がバー右側に出ます。前日夜〜翌朝は左紫・右=出発側色、REGは01:00に1個だけです。薄い色=他社バー（編集不可・REGなし）。破線・斜線の薄いバー=前日/翌日表示（表示のみ・編集不可・REGなし）。"],
-  list:["一覧表", "到着〜出発を1行で確認。便名タップでチャートへ、REGタップで同REGハイライト、接続便タップでジャンプ。", "列は到着タブ=ARR／FROM／REG／SPOT／STA／ATA・ETA／DIFF／PREV GAP／GDT／NEXT GAP／CONNECTION／REMARKS／詳細、出発タブ=DEP／TO／REG／SPOT／STD／ETD／DIFF／PREV GAP／GDT／NEXT GAP／CONNECTION／REMARKS／詳細、到着/出発タブ=ARR／REG／SPOT／STA／ATA・ETA／DIFF／FROM／DEP／STD／ETD／DIFF／TO／PREV GAP／GDT／NEXT GAP／CONNECTION／REMARKS／詳細の順で到着と出発を統一（テキストでコピー・印刷も同じ列順。STA列はSTA時刻だけ、ATA/ETA列はSTAとDIFF列の間で、赤く目立たせず背景色で区別（ATA=灰・飛行中ETA=水色・出発前ETA=黄緑、ADS-B推定は破線枠）、DIFF列は+25/-9等の数字だけ、情報なし・到着便なし・前日到着行は「—」。ETD列はSTDとDIFF列の間で、赤く目立たせず背景色で区別（ATD=灰・未出発の遅延見込みは羽田公式・手動DLA SETとも「DLA」表記に統一し黄緑、手動分は破線枠）、差分は隣のDIFF列に数字だけ、遅延なし・情報なし・夜間行は「—」。ATA/ETAチップはチャート到着側、DLAチップは出発側へジャンプし、編集はできません。出発タブでは到着系列（ARR／STA／ATA・ETA／DIFF／FROM）を、到着タブでは出発系列（DEP／STD／ETD／DIFF／TO）を出さず、REG／SPOTは便名の次に1回だけ出ます。到着タブも出発順（STD順）に合わせて表示します（STA順は並び順選択時のみ）。前後間隔・GDTは数字のみ・タイトほど赤のヒートマップ、60分超だけ時:分（135→2:15、60は60、-75→-1:15、テキストコピー・印刷も同じ）、接続チップは最新ローテーション便列の前2便・対象便・後2便（5枠固定・単便表示・羽田無関係区間含む、状態色は出発済=灰・飛行中=水色・これから=黄緑。翌日便（夜間駐機の翌朝出発含む）は決まっていないため空きスロットで矢印も出さず、TSV CONNECTION PREV/NEXTも空欄）、夜間最終便はGDTなし。到着便なし便はSTA「—」・トーイングイン時刻はREMARKS）、到着/出発切替、一覧はモニター専用（変更はチャートから）、テキストでコピー、印刷、当日分のみ（早朝001 STDから今夜最遅STAまで。接続チップの前2後2便も当日運航分だけ（当日外は空きスロットで対象便の位置は固定）。翌日便は接続チップにも出さず空きスロットにし、夜間行のDEP/STD列は「—」のまま。出発済み行は薄い灰色）。下部タブは競合チェック／到着／出発／到着/出発／機材ローテーション（REG×時間ガント05:30〜23:30、飛行区間だけ着色（出発済=灰・飛行中=水色・これから=うぐいす色）・地上空港コードは始発（始発便バーの左側）・最終到着（最終便バーの右側）・便間（中央）とも小さく薄く同スタイル、全機材実績（2026-12-13〜19）で多い基本パターンを日付によらず模して表示し（機材グリ・曜日運休でずれる仮置き。7Tは整備で空行）、バーは時刻表STD〜STAのみでATA/ATD等の実績は取り込まず、前夜に各空港へ到着した機材位置から今日のパターンを予想して（2026-12-20は基本パターンではなく12/19実績の最終到着が種。7T・7Xは種なし）、ADS-Bは便名→REG照合だけで証拠が出たらそのREG行へ割り当てを修正します（今夜位置は明日の予想材料として保存され、予測が伝播します。実績の記録ではありません）。上部空港タブで離発着ハイライト（地上空港コードの強調も同程度）、表示専用）／夜間駐機・トーイング／夜間駐機案の作成／引き継ぎ／変更履歴（一番右）。遅延集計は独立タブではなく、出発タブの一覧表の下に区切り見出し付きで表示します（出発SKY001〜729をSTD順に全便、便名／目的地／STD／DLA・ATD／遅延分／REG／SPOTと対象・遅延便数・合計・平均・最大の集計、遅延分はSTD基準。印刷ボタンで集計だけをA4印刷でき、一覧印刷には混ざりません。到着／到着・出発タブには出ません）。CSV/Excel貼り付けはインプットデータから。"],
+  list:["一覧表", "到着〜出発を1行で確認。便名タップでチャートへ、REGタップで同REGハイライト、接続便タップでジャンプ。", "列は到着タブ=ARR／FROM／REG／SPOT／STA／ATA・ETA／DIFF／PREV／GDT／NEXT／CONNECTION／REMARKS／詳細、出発タブ=DEP／TO／REG／SPOT／STD／ETD／DIFF／PREV／GDT／NEXT／CONNECTION／REMARKS／詳細、到着/出発タブ=ARR／REG／SPOT／STA／ATA・ETA／DIFF／FROM／DEP／STD／ETD／DIFF／TO／PREV／GDT／NEXT／CONNECTION／REMARKS／詳細の順で到着と出発を統一（テキストでコピー・印刷も同じ列順。STA列はSTA時刻だけ、ATA/ETA列はSTAとDIFF列の間で、赤く目立たせず背景色で区別（ATA=灰・飛行中ETA=水色・出発前ETA=黄緑、ADS-B推定は破線枠）、DIFF列は+25/-9等の数字だけ、情報なし・到着便なし・前日到着行は「—」。ETD列はSTDとDIFF列の間で、赤く目立たせず背景色で区別（ATD=灰・未出発の遅延見込みは羽田公式・手動DLA SETとも「DLA」表記に統一し黄緑、手動分は破線枠）、差分は隣のDIFF列に数字だけ、遅延なし・情報なし・夜間行は「—」。ATA/ETAチップはチャート到着側、DLAチップは出発側へジャンプし、編集はできません。出発タブでは到着系列（ARR／STA／ATA・ETA／DIFF／FROM）を、到着タブでは出発系列（DEP／STD／ETD／DIFF／TO）を出さず、REG／SPOTは便名の次に1回だけ出ます。到着タブも出発順（STD順）に合わせて表示します（STA順は並び順選択時のみ）。前後間隔・GDTは数字のみ・タイトほど赤のヒートマップ、60分超だけ時:分（135→2:15、60は60、-75→-1:15、テキストコピー・印刷も同じ）、接続チップは最新ローテーション便列の前2便・対象便・後2便（5枠固定・単便表示・羽田無関係区間含む、状態色は出発済=灰・飛行中=水色・これから=黄緑。翌日便（夜間駐機の翌朝出発含む）は決まっていないため空きスロットで矢印も出さず、TSV CONNECTION PREV/NEXTも空欄）、夜間最終便はGDTなし。到着便なし便はSTA「—」・トーイングイン時刻はREMARKS）、到着/出発切替、一覧はモニター専用（変更はチャートから）、テキストでコピー、印刷、当日分のみ（早朝001 STDから今夜最遅STAまで。接続チップの前2後2便も当日運航分だけ（当日外は空きスロットで対象便の位置は固定）。翌日便は接続チップにも出さず空きスロットにし、夜間行のDEP/STD列は「—」のまま。出発済み行は薄い灰色）。下部タブは競合チェック／到着／出発／到着/出発／機材ローテーション（REG×時間ガント05:30〜23:30、飛行区間だけ着色（出発済=灰・飛行中=水色・これから=うぐいす色）・地上空港コードは始発（始発便バーの左側）・最終到着（最終便バーの右側）・便間（中央）とも小さく薄く同スタイル、全機材実績（2026-12-13〜19）で多い基本パターンを日付によらず模して表示し（機材グリ・曜日運休でずれる仮置き。7Tは整備で空行）、バーは時刻表STD〜STAのみでATA/ATD等の実績は取り込まず、前夜に各空港へ到着した機材位置から今日のパターンを予想して（2026-12-20は基本パターンではなく12/19実績の最終到着が種。7T・7Xは種なし）、ADS-Bは便名→REG照合だけで証拠が出たらそのREG行へ割り当てを修正します（今夜位置は明日の予想材料として保存され、予測が伝播します。実績の記録ではありません）。上部空港タブで離発着ハイライト（地上空港コードの強調も同程度）、表示専用）／夜間駐機・トーイング／夜間駐機案の作成／引き継ぎ／変更履歴（一番右）。遅延集計は独立タブではなく、出発タブの一覧表の下に区切り見出し付きで表示します（出発SKY001〜729をSTD順に全便、便名／目的地／STD／DLA・ATD／遅延分／REG／SPOTと対象・遅延便数・合計・平均・最大の集計、遅延分はSTD基準。印刷ボタンで集計だけをA4印刷でき、一覧印刷には混ざりません。到着／到着・出発タブには出ません）。CSV/Excel貼り付けはインプットデータから。"],
   warnings:["競合・注意チェック", "重なり・制限抵触・短いグランドタイム等をチェック。項目クリックで該当バーへ。左端が対応時間、一言分類（SPOT競合・SPOT変更・機材変更・遅延設定・トーイング等）付き。上部の凡例と行の背景は優先度で、要対応／注意（ほっとくとまずい）／改善（対応すると運用が良くなる）の3つです。未許容は優先度→対応時間順、対応済み一覧は許容した最新順で、初期表示は最新5件だけです（見出しに全体件数）。6件以上ある時は「過去履歴（残りN件）」ボタンで残りも展開でき、「過去履歴を閉じる」で最新5件に戻ります（5件以下ではボタンなし）。黄色は「許容する」で消せます（エラーは不可）。翌朝出発の夜間駐機便（513・303等）との10分以内の重なりは、夜間駐機で変更する可能性が高いためコーションを出しません。競合チェックは運航日当日分だけ表示します（過去分・翌日分はコーションもエラーも出しません。進行中の競合・制限抵触と今夜の到着・トーイング・夜間駐機に関するものは残し、翌朝出発に起因するものは出しません。遅延・GDT不足はSTDを過ぎてもATD未確定なら未出発として提案時刻・公式ETD・DLA SETの遅い方+60分まで残し、ATD確定後は出しません。深夜0〜3時は24:00〜27:00の未来分が当日分です。対応済み一覧・タブ件数・新規検出ポップアップ・怪しい配置候補も同じ絞り込みです）。", "PBB #19-22・#25・#29優先。夜間PBB駐機可は#19・#20・#21・#22・#25（#29は夜間他社駐機で不可）。#41・#501・#401Rは借用で夜間は最終手段、#206-208はバス可だが非推奨、#1BAY・#2BAY・#1Cは駐機のみ。翌朝使わない機材がPBBを占有したら外へ出し、空いたPBBへ翌朝出発機を直接入れる候補を提案。夜間到着PBBの自動配置は518到着が#29優先（#29が使えない場合のみ空きPBB優先・出発優先へフォールバック）、他便は空きPBB優先・出発優先で、出発便が迫るPBBは到着側が譲ります。到着=出発スポットが原則。日中PBB2時間超は中抜き目安（必須ではない）。中抜き出しは到着+30分、戻し完了は出発35分前が目安。トーイングは1回15分（同時数の上限なし）。PBB前後は15分希望・10分許容・10分超はエラー。制限帯への抵触は10分以内は注意（ポップアップなし）、10分超はエラー。ただし#21の自動制限帯（JAL共用）だけは分数にかかわらず注意のみで、エラー・新規検出ポップアップは出しません（#25・#29の自動制限帯と手動制限は従来どおり）。APUは地上35分未満／オープン駐機でON（中抜き区間は表示なし）。遅延20分以上は接続変更検討（ETA由来は【推測】）。PBB被りは到着便を他PBBへ、出発便は動かさない。公式ゲートは当日出発便のみを対象に10分ごとに自動取得し（翌日ゲートは見ません）、公式表示との食い違いは競合・注意が生じても基本は公式を正として自動反映します（採用分は競合チェック上部に「公式採用履歴 HH:MM SKY015 #20→#25」の形で最新1件だけ横1行表示されます（履歴データは当日分・最大20件保持、長い場合は省略＋titleで全文）。競合は警告として残ります。差分が8便以上でも公式を正として全便自動反映し（大量変更時はポップアップだけ抑制）、取得失敗・検証不合格時は前回保持。中抜き便の公式ゲート変更は、戻し区間が被らなければ接続不変で寄せ、被る場合は到着ゲートが公式に無いため到着spotが公式出発ゲートと一致する到着便からの接続を仮説として自動組替します（例: 018→523 #22据え置き／510→027 中抜き#501→19:00 #19。候補が無ければ未適用＋警告。組替は公式採用履歴・トーストで事後報告し、変更テキストにも出ます）。共用#21・#25・#29で他社帯に抵触すると「公式ゲート要再確認」候補を先頭表示。REGはADS-B実測＞ローテーション／履歴仮説＞空きREG仮割当の優先順位で、二重アサインは低優先側へ空きREGを仮割当して解消します（ADS-B同士の衝突だけ警告に残ります）。新規の競合・遅延等だけポップアップ（既存は繰り返しません）。GDT35分未満の便には提案時刻（社内公式→羽田公式ETA/ATA→ADS-B実測→公式補助のETA/ATAがあればETA/ATA+35、無ければSTA+35、5分単位切上げ）と採用／見送るが出ます（自動適用なし。採用でDLA SET。STDを過ぎてもATD未確定なら提案を出し続け、ATD確定後は出しません。公式ETD・DLA SETで実効グランド35分以上なら確保済みとして提案は出さず、警告文に確保時刻を出します。定刻GDT35分以上でETA遅れも無い便には提案を出さず、便編集ポップアップでも確保済みなら提案文自体を出しません（手動DLA SET入力欄は残ります）。DLA SETは運航日切替（03:00）で全便クリアし、前日の設定を今日の同じ便名へ持ち越しません。見送りは同じ提案時刻の間は再表示しません（ETAが数分動いても提案時刻が同じなら再表示せず、提案時刻が変われば再提案）。到着機が出発地地上でETAが取れない場合は提案時刻を推測で作らず、STA+20分を過ぎても出発前表示なら接続変更疑いとして出します）。羽田公式の到着/出発時刻も同じ10分周期で取得し、到着済みはATA（バー左端・左下時刻が実時刻、STA→ATAの遅れは未占有区間として赤点線のみ）、未到着の確定遅延は羽田公式ETAとして反映します（優先順位: 社内公式→羽田公式ETA/ATA→ADS-B実測→スカイマーク公式ETA補助）。出発側は未出発で遅い時、バー実体をmax(DLA SET, 公式ETD)まで伸ばして遅れ分に赤点線を重ね、出発済みはATA〜ATDの実績スポット占有区間を灰にしATDをチャート右下時刻・右端（遅延は占有継続の灰の上にSTD→ATD赤点線、早発は占有終了でバー実体をATDで終えATD→STDは薄青斜線ゴースト）・title・一覧・便詳細に出します（ATD確定後は実績優先、保存DLAは消しません）。実績（ATA/ATD）で競合が生じても確認・採用待ちなしで表示へ反映し、競合は警告表示に残します（ゲート差分が8便以上でもスポットとあわせて時刻実績を反映）。表示のみで便データ・保存データは書き換えず、手動DLA SETも上書きしません。到着取得だけ失敗してもゲート適用は止まらず、失敗分は前回保持です。"],
   towlist:["夜間駐機・トーイング", "夜間駐機とトーイング・中抜きを時刻順に1行1件で統合表示（夜間駐機機のトーイングは重複表示しません）。行タップでチャートへ。優先はSTD順（同時刻は出発が早い順）。", "種別は英語ラベルで行き先／出発元を表示: ハンガー（#1C・#1BAY・#2BAY）へは「HGR IN」、ハンガーからは「HGR OUT」を優先し、それ以外はPBB（#19・#20・#21・#22・#25・#29）へ「PBB IN」／PBBから「PBB OUT」。オープン（#41・#501・#401R）・ハンガー前（#206-208）同士の移動は行き先で「OPEN IN／HGR FRT IN」等。中抜きは「中抜きOUT／中抜きIN」。翌朝の優先は整備計画次第でSTD順は目安です。"],
   nukilist:["中抜き", "中抜き（出す・戻す）の動きを、時刻順に並べた一覧です。"],
@@ -7736,7 +7753,7 @@ btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった
   mirrorbar:["前日夜・翌朝の前日/翌日バー", "前日20:00〜翌09:00は今日パターンを模した表示（破線・斜線、表示のみ・編集不可）。前日バーには前運航日の実績REGを小さく表示します。", "運航日切替（03:00）の時に前日のREGを静かに保存します（ADS-Bで修正済みのREG含む、仮割当は除く。社内公式API接続時はAPIのREGが実態で最優先）。保存が無い便・翌日バーはREGなし。警告・一覧・変更テキスト・自動制限には混ざりません。今日の配置を直すと追随します。軸端に掛かる便は表示が切れます（ツールチップに実時刻）。"],
   warn:["競合・注意の項目", "左端の時刻が対応時間、隣が一言分類、背景色が優先度（要対応／注意／改善）です。クリックすると該当する便バーへスクロールして光ります。コーション（黄色）の「許容する」を押すと同条件では表示されなくなります。条件が変わると再判定され、下の「対応済み一覧」（許容した最新順、初期表示は最新5件だけ。6件以上は「過去履歴（残りN件）」で展開、「過去履歴を閉じる」で戻ります）から戻すこともできます。"],
   restriction:["制限帯", "このスポットが使えない時間帯です。便バーが重なると競合チェックに出ます（10分以内は注意、10分超はエラー）。"],
-  board:["一覧表", "便名タップでチャートへ、REGタップで同REGハイライト、接続便タップで一覧行＋チャートへジャンプします。ATA/ETA列は赤く目立たせず背景色で区別（ATA=灰・飛行中ETA=水色・出発前ETA=黄緑・ADS-B推定は破線枠）、差分は隣のDIFF列に数字だけ表示し、押すとチャート到着側へジャンプします（情報なしは「—」）。ETD列は赤く目立たせず背景色で区別（ATD=灰・未出発の遅延見込みは「DLA」表記に統一し黄緑、手動DLA SETは破線枠）、差分は隣のDIFF列に数字だけ表示し、押すとチャート出発側へジャンプします（編集不可）。列順は到着=ARR／FROM／REG／SPOT／STA／ATA・ETA／DIFF、出発=DEP／TO／REG／SPOT／STD／ETD／DIFF、両方=到着系列の後に出発系列（REG／SPOTは1回だけ）、その後 PREV GAP／GDT／NEXT GAP／CONNECTION／REMARKS／詳細で統一し、テキストでコピー・印刷も同じ列順です。接続チップは最新ローテーション便列の前2便・対象便・後2便（5枠固定）で当日運航分だけ（翌日便＝夜間駐機の翌朝出発含むは空きスロットで矢印も出さず、TSV CONNECTION PREV/NEXTも空欄）。詳細ボタンで便詳細ポップアップが開きます。"],
+  board:["一覧表", "便名タップでチャートへ、REGタップで同REGハイライト、接続便タップで一覧行＋チャートへジャンプします。ATA/ETA列は赤く目立たせず背景色で区別（ATA=灰・飛行中ETA=水色・出発前ETA=黄緑・ADS-B推定は破線枠）、差分は隣のDIFF列に数字だけ表示し、押すとチャート到着側へジャンプします（情報なしは「—」）。ETD列は赤く目立たせず背景色で区別（ATD=灰・未出発の遅延見込みは「DLA」表記に統一し黄緑、手動DLA SETは破線枠）、差分は隣のDIFF列に数字だけ表示し、押すとチャート出発側へジャンプします（編集不可）。列順は到着=ARR／FROM／REG／SPOT／STA／ATA・ETA／DIFF、出発=DEP／TO／REG／SPOT／STD／ETD／DIFF、両方=到着系列の後に出発系列（REG／SPOTは1回だけ）、その後 PREV／GDT／NEXT／CONNECTION／REMARKS／詳細で統一し、テキストでコピー・印刷も同じ列順です。接続チップは最新ローテーション便列の前2便・対象便・後2便（5枠固定）で当日運航分だけ（翌日便＝夜間駐機の翌朝出発含むは空きスロットで矢印も出さず、TSV CONNECTION PREV/NEXTも空欄）。詳細ボタンで便詳細ポップアップが開きます。"],
 };
 function helpFor(target){
   if(!target||!target.closest)return null;
