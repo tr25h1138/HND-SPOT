@@ -140,6 +140,11 @@ body.dark .axis .dateseg{background:#2a2f36} body.dark .axis .dateseg.sat{backgr
 .gridlines{position:absolute;top:0;bottom:0;left:64px;right:0;pointer-events:none}
 .bar{position:absolute;z-index:2;top:14px;height:18px;border-radius:6px;border:1px solid rgba(0,0,0,.25);cursor:pointer;min-width:34px;touch-action:pan-x;user-select:none} /* バー上から横スクロール可・縦ドラッグはスポット変更 */
 .bar:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* hover: クリック可能と分かる軽い影・輪郭のみ（位置・形状不変。タッチ端末・モニター・他社バー・選択中は対象外） */
+@media(hover:hover) and (pointer:fine){
+ .bar:not(.other):not(.spot-swap-sel):not(.reg-match):not(.highlight){transition:box-shadow .12s ease,filter .12s ease}
+ body:not(.monitor) .bar:not(.other):not(.spot-swap-sel):not(.reg-match):not(.highlight):hover{box-shadow:0 1px 4px rgba(0,0,0,.28),inset 0 0 0 1px rgba(0,0,0,.35);filter:brightness(1.04)}
+}
 .bar .apu{color:#d96c00;font-weight:800}
 .bar.green{background:var(--green)} .bar.fly{background:var(--fly)} .bar.gray{background:var(--gray)}
 /* 到着便が飛行中: 斜め半分区切りは薄く（左=水色寄り / 右=出発側の色、境目はうっすら） */
@@ -588,6 +593,8 @@ body.dark #swapbar{background:#3a1d24;color:#ffd7d9}
 /* ラベル衝突回避（全幅）: 低優先ラベルは縮小→省略。省略分はタップ詳細で確認可 */
 .lbl-small{font-size:9px!important}
 .lbl-hidden{display:none!important}
+/* ずらしたラベルは半透明の下地で斜線・グリッド上でも読めるようにする（バー位置・形状は不変） */
+.bar .arr.lbl-shifted,.bar .dep.lbl-shifted,.bar .tm.lbl-shifted{background:color-mix(in srgb,var(--panel) 84%,transparent);padding:0 2px;border-radius:3px}
 .bar .arr,.bar .dep{z-index:5}
 .bar.narrow .tm{font-size:10px}
 .bar.narrow .reg{font-size:12px}
@@ -5890,8 +5897,9 @@ function enableNowDrag(handle,line){
   });
 }
 /* ---- ラベル衝突回避（全幅。モニター/PCでも効かせる） ----
-   優先度: 便名(1) ＞ 到着/出発時刻・時間軸(2) ＞ ETA差分/ADS-Bタグ(3) ＞ トーイング先等(4)。
-   便名は横ずらし→上下段ずらしで省略せず重ねない。時刻は横ずらし→縮小→省略。
+   優先度: 便名(1) ＞ REG(障害物)・到着/出発時刻・時間軸(2) ＞ ETA差分/ADS-Bタグ(3) ＞ トーイング先等(4)。
+   便名は横ずらし→上下段ずらし→縮小で省略せず重ねない。時刻は横ずらし→上下段ずらし→縮小→省略。
+   時刻帯（行下部）と次行の便名帯は同じ高さのため、時刻は上段（バー下部）へ逃がす段も候補に入れる。
    トーイング元/先ラベルは浮かせず、重なれば省略（青点線＋一覧で分かる）。
    REG・夜間ラベルはバー内固定（ずらすと逆に崩れるため対象外）。現在時刻の赤線・ピルは障害物として先に置く。 */
 function positionMorningRegs(printRange){ // 早朝出発REG（.reg.morning）をバーの可視区間中央へ。printRange時は印刷範囲05:00〜翌01:00を可視区間とする
@@ -5908,12 +5916,12 @@ function positionMorningRegs(printRange){ // 早朝出発REG（.reg.morning）�
     el.style.left=(center-barL)+"px";
   });
 }
-function deconflictLabels(){
+function deconflictLabels(printRange){
   const chart=$("chart");if(!chart)return;
-  positionMorningRegs(); // REGを可視区間中央へ置いてから障害物として測る（他ラベル衝突回避は従来どおり）
+  positionMorningRegs(printRange); // REGを可視区間中央へ置いてから障害物として測る（他ラベル衝突回避は従来どおり）
   // 再判定時は前回のずらし/縮小/省略をリセットしてから測る
-  chart.querySelectorAll(LABEL_SEL+",.lbl-small,.lbl-hidden").forEach(el=>{
-    el.classList.remove("lbl-small","lbl-hidden");el.style.translate=""}); // リセットを1回の走査に集約
+  chart.querySelectorAll(LABEL_SEL+",.lbl-small,.lbl-hidden,.lbl-shifted").forEach(el=>{
+    el.classList.remove("lbl-small","lbl-hidden","lbl-shifted");el.style.translate=""}); // リセットを1回の走査に集約
   const cr=chart.getBoundingClientRect();
   const items=[];
   const add=(sel,prio,dir,mode)=>chart.querySelectorAll(sel).forEach(el=>{
@@ -5925,7 +5933,7 @@ function deconflictLabels(){
   const placed=[];
   // 左端SPOT列（sticky・64px）も障害物にする。横スクロールで左端に来た便名・時刻ラベルが
   // SPOTラベルの下に潜って読めなくならないよう、衝突回避で右／上下へ逃がす
-  {const wrap=$("chartWrap");if(wrap)placed.push({x:wrap.scrollLeft,y:0,w:64,h:cr.height});}
+  {const wrap=$("chartWrap");if(wrap)placed.push({x:printRange?x(300):wrap.scrollLeft,y:0,w:64,h:cr.height});}
   const nh=chart.querySelector(".nowline");
   if(nh){const r=nh.getBoundingClientRect();
     placed.push({x:r.left-cr.left-1,y:r.top-cr.top,w:4,h:20});} // 赤線自体を障害物に（三角なし）
@@ -5958,12 +5966,18 @@ function deconflictLabels(){
   const cands=it=>{
     const d=it.dir||1,list=[[0,0]];
     if(it.mode==="fixed"||it.mode==="hide")return list; // 動かさない／重なれば省略
-    [8,16,26,38].forEach(v=>{list.push([d*v,0],[-d*v,0])});
-    if(it.mode==="h")return list; // 時刻・タグは横ずらしのみ
-    [-12,12,-22,22].forEach(dy=>{list.push([0,dy],[d*14,dy],[-d*14,dy],[d*28,dy],[-d*28,dy])});
-    if(it.prio===1){ // 便名はさらに広く探す
-      [52,70,92].forEach(v=>{list.push([d*v,0],[-d*v,0],[d*v,-12],[-d*v,-12],[d*v,12],[-d*v,12])});
-      list.push([0,-34],[0,34]);
+    // 近い横ずらし→上下段（±11px）→遠い横ずらしの順。便名帯と時刻帯が同高さでも段で分離できる
+    [8,16].forEach(v=>{list.push([d*v,0],[-d*v,0])});
+    [-11,11].forEach(dy=>{list.push([0,dy],[d*14,dy],[-d*14,dy])});
+    [26,38].forEach(v=>{list.push([d*v,0],[-d*v,0])});
+    if(it.mode==="h"){ // 時刻・タグは上段優先（下段は次行便名帯と再び同高さになるため最後）
+      [-22].forEach(dy=>{list.push([0,dy],[d*14,dy],[-d*14,dy])});
+      return list;
+    }
+    [-22,22].forEach(dy=>{list.push([0,dy],[d*14,dy],[-d*14,dy],[d*28,dy],[-d*28,dy])});
+    if(it.prio===1){ // 便名はさらに広く探す（3便重なりでも各便名を読める位置へ）
+      [52,70,92].forEach(v=>{list.push([d*v,0],[-d*v,0],[d*v,-11],[-d*v,-11],[d*v,11],[-d*v,11])});
+      list.push([0,-33],[0,33],[d*28,-33],[-d*28,-33],[d*28,33],[-d*28,33]);
     }
     return list;
   };
@@ -5972,17 +5986,17 @@ function deconflictLabels(){
     let done=false;
     for(const[dx,dy]of cands(it)){
       if(!hit(it.x+dx,it.y+dy,it.w,it.h)){
-        if(dx||dy)it.el.style.translate=dx+"px "+dy+"px";
+        if(dx||dy){it.el.style.translate=dx+"px "+dy+"px";it.el.classList.add("lbl-shifted")}
         placed.push({x:it.x+dx,y:it.y+dy,w:it.w,h:it.h});done=true;break;
       }
     }
     if(done)return;
-    if(it.prio>=2){ // 縮小して再挑戦（幅は概算で0.78倍）
+    { // 縮小して再挑戦（便名も省略せず縮小まで。幅は概算で0.78倍）
       it.el.classList.add("lbl-small");
       const w2=it.w*0.78,h2=Math.max(9,it.h*0.85);
       for(const[dx,dy]of cands(it)){
         if(!hit(it.x+dx,it.y+dy,w2,h2)){
-          if(dx||dy)it.el.style.translate=dx+"px "+dy+"px";
+          if(dx||dy){it.el.style.translate=dx+"px "+dy+"px";it.el.classList.add("lbl-shifted")}
           placed.push({x:it.x+dx,y:it.y+dy,w:w2,h:h2});done=true;break;
         }
       }
@@ -9381,7 +9395,7 @@ window.addEventListener("beforeprint",()=>{ // 当日05:00〜翌01:00だけをA3
   const visibleW=64+(1500-300)*pxPerMin;
   const page=printPaper==="A4"?{w:1042,h:716}:{w:1500,h:1042}; // 余白8mm＋安全マージンを除いた概算px（1枚に収める）
   const zoom=Math.min(page.w/visibleW,page.h/H)*0.99;
-  positionMorningRegs(true); // 印刷範囲（05:00〜翌01:00）の可視区間中央へ早朝REGを置く
+  deconflictLabels(true); // 印刷範囲（05:00〜翌01:00）基準でREG中央＋ラベル衝突回避を再判定
   document.body.classList.add("chart-print","chart-print-"+printPaper.toLowerCase());
   chart.style.setProperty("--print-shift",shift+"px");
   chart.style.setProperty("--print-zoom",String(zoom));
