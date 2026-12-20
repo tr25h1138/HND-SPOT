@@ -2249,12 +2249,31 @@ let gdtSuggestDismissed=new Set(); // GDT提案見送り（同じ提案時刻の
 let regFocus=null; // 同REGハイライト対象REG（表示のみ・保存データには入れない）
 let acceptedHistoryOpen=false, acceptedHistoryDay=null; // 対応済み一覧の過去履歴展開（表示のみ・保存しない。再描画/許容/戻すでは閉じず、運航日切替で閉じる）
 let saveWarned=false;
-function save(){if(MONITOR||renderingSwapPreview)return false; /* プレビュー描画では保存しない */ resolveRegConflicts();const a=JSON.stringify(state),b=JSON.stringify(baseline);
+let lastSavedState=null,lastSavedBase=null; // 最後に正常保存したJSON文字列（dirty判定用。保存形式・キー名・中身は従来どおり）
+function save(){if(MONITOR||renderingSwapPreview)return false; /* プレビュー描画では保存しない */
+  // 直接mutationが多いためdirtyフラグ単独では取りこぼす。stringify比較自体は残し、
+  // 無変更（キャッシュ一致＋localStorage実値一致）の時だけREG解決・書込み・読み戻し・parseを省略する。
+  // 前回保存形は解決済みでresolveRegConflictsは冪等（時刻非依存・flightsのみ依存）なため省略しても形は変わらない。
+  let a=JSON.stringify(state),b=JSON.stringify(baseline);
+  if(lastSavedState!==null&&a===lastSavedState&&b===lastSavedBase
+    &&lsGet("hnd-spot-v1")===a&&lsGet("hnd-spot-base")===b)return true;
+  resolveRegConflicts();a=JSON.stringify(state);b=JSON.stringify(baseline);
   const pa=lsGet("hnd-spot-v1"),pb=lsGet("hnd-spot-base");
-  let ok=lsSet("hnd-spot-v1",a)&&lsSet("hnd-spot-base",b);
-  if(ok){try{ok=lsGet("hnd-spot-v1")===a&&lsGet("hnd-spot-base")===b;JSON.parse(a);JSON.parse(b)}catch(e){ok=false}}
-  if(!ok){try{if(pa!=null)localStorage.setItem("hnd-spot-v1",pa);else localStorage.removeItem("hnd-spot-v1");if(pb!=null)localStorage.setItem("hnd-spot-base",pb);else localStorage.removeItem("hnd-spot-base")}catch(e){}
+  const first=lastSavedState===null; // 初回は移行保存を壊さないよう従来どおり両方書く
+  const writeA=first||pa!==a,writeB=first||pb!==b; // 外部タブ等で実値が書き換わっていたら現在形を書き直す
+  let ok=true;const wrote=[];
+  if(writeA){if(lsSet("hnd-spot-v1",a))wrote.push("hnd-spot-v1");else ok=false}
+  if(ok&&writeB){if(lsSet("hnd-spot-base",b))wrote.push("hnd-spot-base");else ok=false}
+  if(ok){try{ // 読み戻し検証・parseは書いたキーだけ
+    if(wrote.includes("hnd-spot-v1")){ok=lsGet("hnd-spot-v1")===a;JSON.parse(a)}
+    if(ok&&wrote.includes("hnd-spot-base")){ok=lsGet("hnd-spot-base")===b;JSON.parse(b)}
+  }catch(e){ok=false}}
+  if(!ok){try{ // 書いたキーだけ前回値へ復旧。キャッシュは更新せず次回再試行する
+      if(wrote.includes("hnd-spot-v1")){if(pa!=null)localStorage.setItem("hnd-spot-v1",pa);else localStorage.removeItem("hnd-spot-v1")}
+      if(wrote.includes("hnd-spot-base")){if(pb!=null)localStorage.setItem("hnd-spot-base",pb);else localStorage.removeItem("hnd-spot-base")}
+    }catch(e){}
     if(!saveWarned){saveWarned=true;setTimeout(()=>toast("⚠ 保存できませんでした（前回保存へ復旧を試行済み）"),100)}}
+  else{lastSavedState=a;lastSavedBase=b}
   return ok}
 function pushUndo(){if(MONITOR)return;undoStack.push(JSON.stringify({state,baseline}));if(undoStack.length>50)undoStack.shift();redoStack=[]}
 /* baseline同期の入口（公式自動適用・社内公式・REG静か修正など、変更テキストに出さない反映だけが使う）。
@@ -4476,10 +4495,10 @@ function render(){
     if(f.towFrom){
       const rawGs=f.start<720?(PREV_TOW_START[f.dep]??T0):T0;
       const gs=Math.max(T0,rawGs); // 前夜駐機開始（003の19:00開始等は軸左端20:00でぶち切って表示）
-      const g=document.createElement("div");g.className="bar "+barClsFor(f,barClass(f))+" dashed";g.dataset.id=f.id;g.dataset.ghost="1";
+      const g=document.createElement("div");g.className="bar "+barClsFor(f,barClass(f))+" dashed";g.dataset.id=f.id;g.dataset.ghost="1";g.dataset.spot=f.towFrom;g.dataset.dispStart=gs;
       g.style.left=x(gs)+"px";g.style.width=(f.start-gs)*pxPerMin+"px";g.style.top=(rowY(f.towFrom)+14)+"px";
       g.innerHTML=`<span class="dep">${esc(f.dep)}</span>${rawGs>=T0?`<span class="tm l">${fmt(gs)}</span>`:""}`+nightLabels(f,{start:gs,end:f.start},`<span style="color:var(--tow);font-size:11px">⇢#${f.spot}</span>`,chartDepEnd(f));
-      g.onclick=()=>openFlight(f.id);chart.appendChild(g);
+      chart.appendChild(g); // clickは#chart委譲（ゴースト→openFlight）
     }
   });
   // 他社バー（編集・ドラッグ不可、クリックで編集を開かない、REGなし。モニター表示でも見える）
@@ -4521,7 +4540,7 @@ function render(){
       const b=document.createElement("div");
       // 接続バー（最初の区間）は斜め半分区切り: 飛行中は左=水色、到着済み・折り返し未出発は左=灰 / 右=出発側色（黄緑 or 灰）
       b.className="bar "+statusCls(f,si,!!s.nuki)+(s.tomorrowTowIn?" tomorrow":"")+((f.standby||isNightLike(f))?" dashed":"")+(spotSwapMode&&spotSwapFirst===f.id?" spot-swap-sel":"");
-      b.dataset.id=f.id;b.dataset.seg=si;if(s.nuki)b.dataset.nuki="1";if(s.nightArr)b.dataset.nightArr="1";if(s.tomorrowTowIn)b.dataset.tomorrowTowIn="1";
+      b.dataset.id=f.id;b.dataset.seg=si;b.dataset.spot=s.spot;if(s.nuki)b.dataset.nuki="1";if(s.nightArr)b.dataset.nightArr="1";if(s.tomorrowTowIn)b.dataset.tomorrowTowIn="1";
       // 実測ADS-B ETA（主）／公式ETA（補助）が定刻と3分以上ずれたら、左端だけ実体（ETA）寄りに動かして描く。
       // 定刻は薄いゴーストで残し、遅延区間は赤。f.start等のデータ自体は書き換えない。
       const etaInfo=si===0?bestEta(f):null;
@@ -4607,17 +4626,9 @@ function render(){
       b.title=`${f.arr?f.arr+"→":""}${f.dep} ${f.reg} #${s.spot} ${fmt(s.start)}〜${fmt(s.end)}`+(f.arr?` / STA ${fmt(f.start)}${f.start<0?"（前日）":""}`:"")+(f.dep?` / STD ${fmt(f.end)}${f.end>=1440?"（翌日）":""}`:"")+(f.dla&&f.dla>f.end&&last&&!atdDisp?` / STD ${fmt(f.end)}→DLA SET ${fmt(f.dla)}（+${f.dla-f.end}分）`:"")+(ntTitle?` / 到着#${ntTitle.spot} ${fmt(f.start)}〜${fmt(ntTitle.at)}→駐機#${f.spot}`:"")+(renderSegs.some(rs=>rs.tomorrowTowIn)?` / 翌朝${fmt(renderSegs[renderSegs.length-1].start)} #${f.spot}⇢#${renderSegs[renderSegs.length-1].spot} トーイングインして出発（今日朝の形・翌日・表示のみ）`:"")+(si===0&&adsbInfoFor(f)?` / ADS-B ${ADSB_LABEL[adsbInfoFor(f).phase]}（推定・${new Date(adsbAt).toTimeString().slice(0,5)}取得）`:"") +(etaInfo?(etaInfo.actual?` / ATA ${fmt(etaInfo.eta)}（STA${etaInfo.delay>=0?"+":""}${etaInfo.delay}分・羽田公式）`:` / ${etaInfo.source}ETA ${fmt(etaInfo.eta)}（STA${etaInfo.delay>=0?"+":""}${etaInfo.delay}分・表示のみ、データ未変更）`):"")
       +(last&&depDisp&&depDisp.hd?(depDisp.actual?` / ATD ${fmt(depDisp.t)}（STD${depDisp.delay>=0?"+":""}${depDisp.delay}分・羽田公式）`:` / DLA ${fmt(depDisp.hd.t)}（STD+${depDisp.hd.delay}分・羽田公式）`):"")+(si===0&&officialInfoFor(f)&&officialInfoFor(f).remark?` / 公式備考: ${officialInfoFor(f).remark}`:"")+(si===0&&internalCfg.on&&internalStatusById[f.id]?` / 社内公式: ${internalStatusById[f.id]}${internalUpdatedAt?"（公式更新 "+internalUpdatedAt+"）":""}`:"")+" / 右クリック・長押しで同REGハイライト";
       b.dataset.dispStart=dispStart;
-      if(f.start>=0){b.tabIndex=0;b.setAttribute("role","button");
-        b.setAttribute("aria-label",`${f.arr?f.arr+"→":""}${f.dep}便 #${s.spot} Enterで編集、上下キーでスポット変更`);
-        b.addEventListener("keydown",ev=>{
-          if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();onBarClick(f.id)}
-          else if(ev.key==="ArrowUp"||ev.key==="ArrowDown"){ev.preventDefault();
-            const idx=SPOTS.indexOf(s.spot)+(ev.key==="ArrowDown"?1:-1);
-            if(idx>=0&&idx<SPOTS.length)tryMoveSpot(f,s,SPOTS[idx])}
-        })}
-      b.addEventListener("click",ev=>{if(b.dataset.dragged)return;const r=b.getBoundingClientRect();onBarClick(f.id,dispStart+(ev.clientX-r.left)/pxPerMin)}); // 接続入れ替え中はクリック位置（前半/後半）で側を推定
-      enableDrag(b,f,s,si);
-      if(si===0)enableLeftDrag(b.querySelector(".lefthandle"),b,f);
+      if(f.start>=0){b.tabIndex=0;b.setAttribute("role","button"); // 前日バーはtabIndexなし・キー操作不可（従来どおり）
+        b.setAttribute("aria-label",`${f.arr?f.arr+"→":""}${f.dep}便 #${s.spot} Enterで編集、上下キーでスポット変更`)}
+      // click/keydown/pointerdownはバー単位で付けず#chart委譲で受ける（dataset id/seg/spot/dispStartで復元）
       chart.appendChild(b);
     });
   });
@@ -4640,8 +4651,7 @@ function render(){
         d.style.top=(rowY(h.spot)+11)+"px";
         d.textContent=wPx>=36?h.label:""; // 収まる時だけラベル。通常は透明、ホバー/選択時だけ文字が見える
         d.title=h.side==="arr"?`${f.arr} 到着側（バー前半）を入れ替え`:`${f.dep} 出発側（バー後半）を入れ替え`;
-        d.onclick=ev=>{ev.stopPropagation();onSwapPick(f.id,h.side)};
-        chart.appendChild(d);
+        chart.appendChild(d); // clickは#chart委譲（swap-half→onSwapPickのみ・stopPropagation相当）
       });
     });
   }
@@ -6475,8 +6485,45 @@ function applyConnect(f,cand){
   toast(`SKY${depF.arr}→SKY${depF.dep} 同一機材接続 #${cand.spot}（トーイングなし）`+(max>0?`（${max}分重なり・待たせ許容）`:""));
   return true;
 }
-function enableDrag(el,f,seg,si){
-  el.addEventListener("pointerdown",ev=>{
+/* chart-delegation:start */
+/* バー単位リスナーのイベント委譲: 再描画でバーが作り直されても#chart側の3リスナーだけで受ける。
+   document側capture（モニター遮断・長押し後click抑制・同REG・ヘルプ）は従来どおり先に効き、
+   ここはbubbleで受けるため順序・競合は変わらない。nowlineドラッグ（enableNowDrag）は対象外。
+   区間はdisplaySegments(f)[seg]で再計算し、表示時とspotが食い違う時（入替プレビュー等）は
+   dataset（spot/nuki/nightArr/tomorrowTowIn）から復元する。tryMoveSpot/connectCandidateが使う
+   フィールド（spot/nuki/nightArr/tomorrowTowIn）はどちらでも満たす。 */
+const chartBarOf=ev=>{const t=ev.target;return t&&t.closest?t.closest(".bar[data-id]:not([data-ghost])"):null};
+const chartFlightOf=bar=>state.flights.find(f=>f.id===+bar.dataset.id);
+const chartSegOf=(f,bar)=>{const seg=displaySegments(f)[+bar.dataset.seg||0];
+  return seg&&seg.spot===bar.dataset.spot?seg
+    :{spot:bar.dataset.spot,nuki:!!bar.dataset.nuki,nightArr:!!bar.dataset.nightArr,tomorrowTowIn:!!bar.dataset.tomorrowTowIn}};
+$("chart").addEventListener("click",ev=>{
+  const t=ev.target;if(!t||!t.closest)return;
+  const half=t.closest(".swap-half");
+  if(half){ev.stopPropagation();onSwapPick(+half.dataset.id,half.dataset.side);return} // 従来のswap-half onclickと同一
+  const ghost=t.closest(".bar[data-id][data-ghost]");
+  if(ghost){openFlight(+ghost.dataset.id);return} // 前夜駐機ゴースト→編集（従来のg.onclickと同一）
+  const bar=chartBarOf(ev);if(!bar||bar.dataset.dragged)return; // ドラッグ直後click抑制
+  const r=bar.getBoundingClientRect(); // 接続入れ替え中はクリック位置（前半/後半）で側を推定
+  onBarClick(+bar.dataset.id,(+bar.dataset.dispStart||0)+(ev.clientX-r.left)/pxPerMin);
+});
+$("chart").addEventListener("keydown",ev=>{
+  const bar=chartBarOf(ev);if(!bar)return;
+  const f=chartFlightOf(bar);if(!f||f.start<0)return; // 前日バーはキー操作不可
+  if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();onBarClick(f.id)}
+  else if(ev.key==="ArrowUp"||ev.key==="ArrowDown"){ev.preventDefault();
+    const seg=chartSegOf(f,bar),idx=SPOTS.indexOf(seg.spot)+(ev.key==="ArrowDown"?1:-1);
+    if(idx>=0&&idx<SPOTS.length)tryMoveSpot(f,seg,SPOTS[idx])}
+});
+$("chart").addEventListener("pointerdown",ev=>{
+  const bar=chartBarOf(ev);if(!bar)return; // 他社/前日・翌日バー（data-idなし）・ゴースト・swap-halfはドラッグ開始しない
+  const f=chartFlightOf(bar);if(!f)return;
+  const handle=ev.target.closest?ev.target.closest(".lefthandle"):null;
+  if(handle&&bar.contains(handle)){enableLeftDrag(handle,bar,f,ev);return} // 左端ハンドル優先
+  enableDrag(bar,f,chartSegOf(f,bar),+bar.dataset.seg||0,ev);
+});
+/* chart-delegation:end */
+function enableDrag(el,f,seg,si,ev){ // 委譲側から要素+便+区間+イベントを受けてドラッグ開始（move/up/cancelは従来どおりdocument側）
     if(ev.button!==undefined&&ev.button!==0)return; // 右クリックは同REGハイライト用（ドラッグ開始しない）
     if(MONITOR||swapMode||spotSwapMode||f.start<0||seg.tomorrowTowIn)return; // 前日夜間駐機バー・翌朝トーイングイン表示（仮）はドラッグ不可／モニターは閲覧専用
     if(ev.target.closest&&ev.target.closest(".lefthandle"))return; // 左端ドラッグ（ETA）優先
@@ -6574,12 +6621,10 @@ else if(c)applyConnect(f,c); // ドロップで同一機材接続成立（トー
     document.addEventListener("pointermove",move);
     document.addEventListener("pointerup",up);
     document.addEventListener("pointercancel",cancel);
-  });
 }
 /* ---- drag left edge: ETA only (STA unchanged) ---- */
-function enableLeftDrag(handle,el,f){
+function enableLeftDrag(handle,el,f,ev){ // 委譲側からハンドル+要素+便+イベントを受けて左端ドラッグ開始
   if(!handle)return;
-  handle.addEventListener("pointerdown",ev=>{
     if(ev.button!==undefined&&ev.button!==0)return; // 右クリックは同REGハイライト用
 if(MONITOR||swapMode||spotSwapMode||f.start<0)return;
  ev.stopPropagation();ev.preventDefault();
@@ -6623,7 +6668,6 @@ if(MONITOR||swapMode||spotSwapMode||f.start<0)return;
       }
     };
     document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);
-  });
 }
 function overlapOnSpot(f,spot){
   let max=0;
