@@ -1831,6 +1831,7 @@ function diagRecord(type,msg,src){
     if(src)rec.src=mask(src).slice(0,80);list.push(rec)}
   lsSet(DIAG_ERR_KEY,JSON.stringify(list.slice(-20)));
 }
+const diagCatch=(type,e)=>{try{diagRecord(type,(e&&e.message)||String(e))}catch(_){}}; // 例外を握り潰す箇所でも診断バンドルへ残す（表示・業務仕様は不変、モニターでは保存しない）
 addEventListener("error",e=>{try{diagRecord("error",(e&&e.message)||"error",
   e&&e.filename?String(e.filename).split(/[?#]/)[0].split("/").pop()+":"+(e.lineno||0)+":"+(e.colno||0):"")}catch(_){}});
 addEventListener("unhandledrejection",e=>{try{diagRecord("unhandledrejection",String((e&&e.reason&&e.reason.message)||(e&&e.reason)||"rejection"))}catch(_){}});
@@ -1921,16 +1922,16 @@ function otherActual(o){ // JAL ATA/ATD（羽田公式change_time・表示レイ
   return{ata,atd,etd};
 }
 const otherOcc=o=>{const a=otherActual(o);return{start:a.ata!=null?a.ata:o.start,end:a.atd!=null?a.atd:(a.etd!=null?a.etd:o.end),...a}}; // 実績占有区間
-function defaultOtherFlights(){ // 2026-12-20 羽田公式出発（#25他社なし）。前便判明便は前便到着から、他は出発35分前開始の仮バー
-  // JL433は前便JL606 STA09:00、JL693は前便JL164 STA13:15、JL295は前便JL214 STA14:40、JL229は前便JL440 STA19:55から表示。JL377前便JL396は臨時便で時刻未確認のため出発35分前の仮バー。
-  return[{flight:"JL551",spot:"21",end:"07:35"},
-    {flight:"JL213",spot:"29",end:"07:45"},
-    {flight:"JL433",arrFlight:"JL606",spot:"21",end:"09:50",start:"09:00",estStart:true,status:"前便JL606 STA09:00"},
+function defaultOtherFlights(){ // 2026-12-21 羽田公式出発（#25他社なし）。前便判明便は前便到着から、他は出発35分前開始の仮バー
+  // JL573は他SPOTからトーイングインし511出発後の07:10開始、JL693は前便JL164 STA13:15、JL295は前便JL214 STA14:40から表示。JL377前便JL396は臨時便で時刻未確認のため出発35分前の仮バー。
+  return[{flight:"JL573",spot:"21",end:"07:45",start:"07:10",towIn:true,status:"他SPOTからトーイングイン（511出発後）"},
+    {flight:"JL153",spot:"29",end:"07:50"},
+    {flight:"JL143",spot:"21",end:"09:15"},
     {flight:"JL693",arrFlight:"JL164",spot:"21",end:"14:30",start:"13:15",estStart:true,status:"前便JL164 STA13:15"},
     {flight:"JL295",arrFlight:"JL214",spot:"21",end:"16:35",start:"14:40",estStart:true,status:"前便JL214 STA14:40"},
     {flight:"JL159",spot:"21",end:"17:40"},
     {flight:"JL377",arrFlight:"JL396",spot:"21",end:"18:35",status:"前便JL396（時刻未確認）"},
-    {flight:"JL229",arrFlight:"JL440",spot:"21",end:"20:55",start:"19:55",estStart:true,status:"前便JL440 STA19:55"}]
+    {flight:"JL209",spot:"21",end:"20:20"}]
     .map(o=>makeOther(o));
 }
 function sanitizeOtherFlights(v){ // 保存データに無い（旧データ）＝デフォルト8便。空配列は「他社なし」として保持する
@@ -2330,14 +2331,14 @@ function migrateVersionedState(st){
     [21,migrateNightV21],[22,migrateNightV22],[23,migrateTimetableV23],[24,migrateDefaultSwapV24],
     [25,migrateRotFlowV25],[26,migrateNightV26],[27,migrateRestrictionsV27],[28,migrate304NukiV28],
     [29,migrate304SpotV29]];
-  steps.forEach(([ver,fn])=>{if(v<ver){try{fn(st)}catch(e){}}});
+  steps.forEach(([ver,fn])=>{if(v<ver){try{fn(st)}catch(e){diagCatch("migration:v"+ver,e)}}});
   st.version=STATE_VERSION;
   return st;
 }
 /* ---- 初期データ ---- */
 function defaultData(){
   uid=1;
-  // 初期データ: 2026冬ダイヤ（羽田発着38便）の時刻＋出発スポット配置（2026-12-18基準に2026-12-20羽田公式形が混ざった初期配置で、単一日付の公式ゲート一覧ではない。接続・到着スポットは推定）。
+  // 初期データ: 2026冬ダイヤ（羽田発着38便）の時刻＋出発スポット配置（2026-12-18基準に2026-12-21羽田公式形が混ざった初期配置で、単一日付の公式ゲート一覧ではない。接続・到着スポットは推定）。
   // 夜間駐機9機（夜間PBB駐機可#19・#20・#21・#22・#25の5機＋外駐機4機）→日中接続→今夜の夜間駐機9機で循環する。
   // 夜間駐機はPBBが空いていればPBB優先でなるべく外に出さない。#29は夜間他社駐機で使用不可
   // （到着降客・出発は可、会社名は出さない）。#35Bは北サテライト完成で終了のため使わない。
@@ -2348,9 +2349,9 @@ function defaultData(){
   //   外駐機4機=710→001 #25→#1C（12:20–12:50）/ 116→003 #22→#1BAY（20:15–21:30）/ 022→513 #19→#2BAY（20:20–20:50）/
   //   308→705 #21→#207（21:25–22:10）。730は#19が空くため到着から直接#19夜間駐機。
   //   バッファ: 518→027 #19 19:00–20:00→022着20:20 #19は20分、
-  //   117出発20:05→116着20:15 #22は10分、116トーイング21:30→024着21:40 #22は10分、JL229出発20:55（自動制限21:10まで）→308着21:25 #21は制限終了後15分、
+  //   117出発20:05→116着20:15 #22は10分、116トーイング21:30→024着21:40 #22は10分、JL209出発20:20（自動制限20:35まで）→308着21:25 #21は制限終了後50分、
   //   308トーイング22:10→730着22:40 #21は30分。018→523は#22据え置き17:55–18:50（518着19:00は#19で027へ据え置き）。
-  //   重なりは0件。517（#21 12:20–13:05）はJL693前便JL164 STA13:15の自動制限帯（13:00開始）に5分抵触するが、制限帯10分以内は注意（エラーなし）。
+  //   重なりは0件。105（#21 12:20–13:00）はJL693前便JL164 STA13:15の自動制限帯（13:00開始）に接するが抵触なし。517は#19出発。
   //   翌日分は未確定のため今夜9機はnightProv=trueで全部薄紫一色（夜間駐機案を「確定」するまで。グラデーション・斜線なし。トーイング先は競合しない仮デフォルト）。
   //   今日朝のトーイングイン（003 #25→#19・301 #208→#20・513 #1BAY→#19・303 #2BAY→#20・705 #1C→#22）は公式ゲート形のまま（前夜の形）。
   //   今夜の外駐機（116・022・308等）は右端（翌朝）も今日朝の形を模して表示だけトーイングイン→PBB出発にする（displaySegments。翌日情報は仮のため実データは変えず）。
@@ -2370,27 +2371,27 @@ function defaultData(){
     F("024","101","NK","22","-21:40","07:20","FUK","UKB"),
     F("","003","NF","19","06:35","07:30","","FUK",{towFrom:"25"}),
     F("","705","NN","22","07:50","08:15","","CTS",{towFrom:"1C"}),
-    F("","513","NR","25","07:55","08:25","","OKA",{towFrom:"1BAY"}),
+    F("","513","NR","19","07:55","08:25","","OKA",{towFrom:"1BAY"}),
     F("","303","NP","20","08:00","08:40","","KOJ",{towFrom:"2BAY"}),
     F("100","103","NX","22","08:30","09:10","UKB","UKB"),
     F("002","007","NG","19","08:35","09:15","FUK","FUK"),
-    F("300","517","7R","21","08:55","13:05","KOJ","OKA",{nuki:["206","09:25","12:30"],extra:{arrSpot:"29"}}), // 基本パターン300→517（到着#29→中抜き#206→12:30に#21戻し）
-    F("102","009","7U","21","10:25","11:15","UKB","FUK"),
+    F("300","517","7R","19","08:55","13:05","KOJ","OKA",{nuki:["206","09:25","12:30"],extra:{arrSpot:"29"}}), // 基本パターン300→517（到着#29→中抜き#206→12:30に#19戻し）
+    F("102","009","7U","19","10:25","11:15","UKB","FUK"),
     F("510","015","NY","20","09:50","13:40","OKA","FUK",{nuki:["501","10:20","13:05"],extra:{arrSpot:"22"}}), // 基本パターン510→015（到着#22→中抜き#501→13:05に#20戻し）
-    F("706","613","7X","19","09:55","11:05","CTS","SHI"),
+    F("706","613","7X","22","09:55","11:05","CTS","SHI"),
     F("302","711","ND","20","10:10","11:00","KOJ","CTS"),
-    F("004","011","NC","25","10:25","11:50","FUK","FUK"),
+    F("004","011","NC","21","10:25","11:50","FUK","FUK"),
     F("710","001","NR","1C","12:20","+06:20","CTS","FUK",{night:true,nightProv:true,arrSpot:"25",towAt:"12:50"}), // 昼着の予備機: #25で降客・清掃→12:50に#1Cへ、翌朝001（夜間駐機案の確定で変更可）
     F("512","713","NG","20","11:25","12:20","OKA","CTS"),
-    F("006","013","NJ","22","11:55","12:35","FUK","FUK"),
-    F("106","105","NX","19","12:20","13:00","UKB","UKB"),
-    F("304","519","NP","20","13:00","15:35","KOJ","OKA",{nuki:["41","13:30","15:00"],extra:{arrSpot:"19"}}), // 基本パターン304→519（到着PBB#19→#41中抜き→15:00に#20戻し。2026-12-20公式スナップショット#20）
+    F("006","013","NJ","29","11:55","12:35","FUK","FUK"),
+    F("106","105","NX","21","12:20","13:00","UKB","UKB"),
+    F("304","519","NP","22","13:00","15:35","KOJ","OKA",{nuki:["41","13:30","15:00"],extra:{arrSpot:"19"}}), // 基本パターン304→519（到着PBB#19→#41中抜き→15:00に#22戻し。2026-12-21公式ゲート#22）
     F("514","307","7Q","22","13:10","14:00","OKA","KOJ"),
     F("712","717","NM","25","13:20","14:05","CTS","CTS"),
     F("008","017","ND","19","13:30","14:20","FUK","FUK"),
-    F("010","019","NG","29","14:20","15:00","FUK","FUK"),
-    F("714","109","AB","22","14:55","15:30","CTS","UKB"), // 2026-12-20 14:56公式ゲート#22（012→021到着15:25と5分被り注意のみ）
-    F("012","021","NN","22","15:25","16:05","FUK","FUK"), // 2026-12-20 14:56公式ゲート#22
+    F("010","019","NG","20","14:20","15:00","FUK","FUK"),
+    F("714","109","AB","19","14:55","15:30","CTS","UKB"), // 2026-12-21公式ゲート#19
+    F("012","021","NN","20","15:25","16:05","FUK","FUK"), // 2026-12-21公式ゲート#20
     F("110","723","AC","19","15:50","16:55","UKB","CTS"),
     F("716","113","NT","22","16:25","17:40","CTS","UKB"),
     F("516","521","NQ","29","16:25","17:05","OKA","OKA"),
@@ -2417,7 +2418,7 @@ function defaultData(){
     gateLearnApplyToFlights(flights,gateLearnDefaults(todayStr()),
       otherFlights.map(o=>({spot:o.spot,...otherOcc(o)})));
   }catch(e){} // 学習データが読めなくても初期配置のまま
-  return {version:STATE_VERSION,flights,restrictions,acceptedWarnings:[],otherFlights}; // 他社バー=2026-12-20羽田公式出発（#21 JL551/433/693/295/159/377/229・#29 JL213、前便推定仮開始含む）
+  return {version:STATE_VERSION,flights,restrictions,acceptedWarnings:[],otherFlights}; // 他社バー=2026-12-21羽田公式出発（#21 JL573/143/693/295/159/377/209・#29 JL153、前便推定仮開始含む）
 }
 let sanitizeDropped=[]; // 読み込み時に除外した便（便名(理由)）。起動時に通知＋元データ退避する
 /* ---- 保存データのsanitize ---- */
@@ -2552,23 +2553,23 @@ else if(!(typeof state.version==="number"&&state.version>=STATE_VERSION)){ // �
   } // ここまでversion16未満向け移行（version16保存済みの手動配置には再適用しない）
   // v17移行: 518到着#29・308到着#19を1回だけ通す。
   // arrSpot空＋駐機先spot形・PBB直接駐機形も含め、駐機先・トーイング時刻・接続・REGは原則不変。
-  if(!(typeof state.version==="number"&&state.version>=17))try{migrate518308V17(state);}catch(e){} /* 移行例外で起動を止めない */
-  try{migrate116V18(state);}catch(e){} /* 移行例外で起動を止めない */ // 旧デフォルト形116だけ21:00 #206へ（308と競合なし。手動配置は不変）
+  if(!(typeof state.version==="number"&&state.version>=17))try{migrate518308V17(state);}catch(e){diagCatch("migration:v17",e)} /* 移行例外で起動を止めない */
+  try{migrate116V18(state);}catch(e){diagCatch("migration:v18",e)} /* 移行例外で起動を止めない */ // 旧デフォルト形116だけ21:00 #206へ（308と競合なし。手動配置は不変）
   }
-  if(!(typeof state.version==="number"&&state.version>=19))try{migrateNightV19(state);}catch(e){} /* 移行例外で起動を止めない */ // 旧デフォルト形だけ移行（手動配置は不変）
-  try{migrateNightV20(state);}catch(e){} /* 移行例外で起動を止めない */ // v20: 夜間仮デフォルト（旧デフォルト形だけ・手動配置は不変）
+  if(!(typeof state.version==="number"&&state.version>=19))try{migrateNightV19(state);}catch(e){diagCatch("migration:v19",e)} /* 移行例外で起動を止めない */ // 旧デフォルト形だけ移行（手動配置は不変）
+  try{migrateNightV20(state);}catch(e){diagCatch("migration:v20",e)} /* 移行例外で起動を止めない */ // v20: 夜間仮デフォルト（旧デフォルト形だけ・手動配置は不変）
   }
-  try{migrateNightV21(state);}catch(e){} /* 移行例外で起動を止めない */ // v21: 116 #22→21:00 #1BAY／518 #29→21:00 #19（旧デフォルト形だけ・手動配置は不変）
+  try{migrateNightV21(state);}catch(e){diagCatch("migration:v21",e)} /* 移行例外で起動を止めない */ // v21: 116 #22→21:00 #1BAY／518 #29→21:00 #19（旧デフォルト形だけ・手動配置は不変）
   }
-  try{migrateNightV22(state);}catch(e){} /* 移行例外で起動を止めない */ // v22: 116 #22→21:30 #1BAY（旧デフォルト形だけ・手動配置/確定済みは不変）
+  try{migrateNightV22(state);}catch(e){diagCatch("migration:v22",e)} /* 移行例外で起動を止めない */ // v22: 116 #22→21:30 #1BAY（旧デフォルト形だけ・手動配置/確定済みは不変）
   }
-  if(!(typeof state.version==="number"&&state.version>=23))try{migrateTimetableV23(state);}catch(e){} /* 移行例外で起動を止めない */ // v23: 羽田STA/STDを2026冬ダイヤ正値へ（706 STA 10:20→09:55等）
-  if(!(typeof state.version==="number"&&state.version>=24))try{migrateDefaultSwapV24(state);}catch(e){} /* 移行例外で起動を止めない */ // v24: 旧デフォルト形そのままの場合だけ018→523／510→027組替形へ
-  if(!(typeof state.version==="number"&&state.version>=25))try{migrateRotFlowV25(state);}catch(e){} /* 移行例外で起動を止めない */ // v25: 旧デフォルト形5レコード完全一致の場合だけ基本パターン接続へ
-  if(!(typeof state.version==="number"&&state.version>=26))try{migrateNightV26(state);}catch(e){} /* 移行例外で起動を止めない */ // v26: 730旧デフォルト形だけ#19直接夜間駐機へ
-  if(!(typeof state.version==="number"&&state.version>=27))try{migrateRestrictionsV27(state);}catch(e){} /* 移行例外で起動を止めない */ // v27: 旧デフォルト#41制限2件だけ除去
-  if(!(typeof state.version==="number"&&state.version>=28))try{migrate304NukiV28(state);}catch(e){} /* 移行例外で起動を止めない */ // v28: 304旧デフォルト形だけ中抜き#41へ
-  if(!(typeof state.version==="number"&&state.version>=STATE_VERSION))try{migrate304SpotV29(state);}catch(e){} /* 移行例外で起動を止めない */ // v29: 304旧デフォルト形だけ出発#20へ（手動配置不変）
+  if(!(typeof state.version==="number"&&state.version>=23))try{migrateTimetableV23(state);}catch(e){diagCatch("migration:v23",e)} /* 移行例外で起動を止めない */ // v23: 羽田STA/STDを2026冬ダイヤ正値へ（706 STA 10:20→09:55等）
+  if(!(typeof state.version==="number"&&state.version>=24))try{migrateDefaultSwapV24(state);}catch(e){diagCatch("migration:v24",e)} /* 移行例外で起動を止めない */ // v24: 旧デフォルト形そのままの場合だけ018→523／510→027組替形へ
+  if(!(typeof state.version==="number"&&state.version>=25))try{migrateRotFlowV25(state);}catch(e){diagCatch("migration:v25",e)} /* 移行例外で起動を止めない */ // v25: 旧デフォルト形5レコード完全一致の場合だけ基本パターン接続へ
+  if(!(typeof state.version==="number"&&state.version>=26))try{migrateNightV26(state);}catch(e){diagCatch("migration:v26",e)} /* 移行例外で起動を止めない */ // v26: 730旧デフォルト形だけ#19直接夜間駐機へ
+  if(!(typeof state.version==="number"&&state.version>=27))try{migrateRestrictionsV27(state);}catch(e){diagCatch("migration:v27",e)} /* 移行例外で起動を止めない */ // v27: 旧デフォルト#41制限2件だけ除去
+  if(!(typeof state.version==="number"&&state.version>=28))try{migrate304NukiV28(state);}catch(e){diagCatch("migration:v28",e)} /* 移行例外で起動を止めない */ // v28: 304旧デフォルト形だけ中抜き#41へ
+  if(!(typeof state.version==="number"&&state.version>=STATE_VERSION))try{migrate304SpotV29(state);}catch(e){diagCatch("migration:v29",e)} /* 移行例外で起動を止めない */ // v29: 304旧デフォルト形だけ出発#20へ（手動配置不変）
   state.version=STATE_VERSION;migrated=true} // version違いでも便データは引き継ぐ（全置換しない）
 if(migrated&&!MONITOR)setTimeout(()=>save(),0); // 移行を保存し二重適用を防ぐ（monitorは保存しない）
 const rawBase=lsGet("hnd-spot-base");const droppedBeforeBase=sanitizeDropped.length;
