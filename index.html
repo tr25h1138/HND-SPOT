@@ -35,10 +35,20 @@ header .fold-menu{position:fixed;left:4px;top:40px;z-index:60;display:none;flex-
 #changeWrap:has(.fold-menu button.active)>#btnChangeMenu{background:var(--yellow);color:#222;border-color:#d9b400;font-weight:700} /* 一時編集モード中は「変更」ボタン自体を強調（入れ替えボタンは表出しで自身が強調） */
 header .fold-menu.open{display:flex}
 header .fold-menu button{text-align:left;padding:7px 9px;font-size:12.5px}
-#changeMenu{min-width:min(340px,calc(100vw - 8px))} /* 変更メニュー詳細説明長め（2026-12-20） */
-#changeMenu button{display:flex;flex-direction:column;gap:2px;padding:9px 11px;border-radius:8px}
-#changeMenu .mi-t{font-size:13.5px;font-weight:800}
-#changeMenu .mi-d{font-size:11.5px;line-height:1.55;color:var(--muted);font-weight:400;white-space:normal}
+#changeMenu{width:min(400px,calc(100vw - 8px))} /* 変更メニュー箇条書き説明（2026-12-20） */
+#changeMenu button{display:flex;flex-direction:column;gap:2px;padding:7px 11px;border-radius:8px;min-width:0;white-space:normal}
+#changeMenu .mi-t{font-size:13.5px;font-weight:800;line-height:1.3;white-space:normal}
+#changeMenu .mi-d,#foldMenu .mi-d{font-size:11px;line-height:1.5;color:var(--muted);font-weight:400;white-space:normal}
+#changeMenu .mi-b,#foldMenu .mi-b{display:block;padding-left:1em;text-indent:-1em} /* 箇条書き1項目=1行・折り返しはぶら下げ */
+#foldMenu{width:min(680px,calc(100vw - 8px))} /* ⋯メニュー詳細説明: 2列グリッド（左7項目／右7項目）で内側縦スクロールなしに全項目到達（2026-12-20） */
+#foldMenu.open{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:4px}
+#foldMenu input[hidden]{display:none} /* 蓄積インポート用file入力はグリッド項目にしない */
+#foldMenu button{display:flex;flex-direction:column;gap:2px;padding:7px 10px;border-radius:8px;min-width:0;white-space:normal}
+#foldMenu .mi-t{font-size:13px;font-weight:800;line-height:1.3;white-space:normal}
+#foldMenu button.primary .mi-d{color:rgba(255,255,255,.92)} /* primary（インプット/マニュアル）の説明も読めるよう白系 */
+#foldMenu button.active .mi-d{color:#5a4a00}
+@media(max-width:560px){#foldMenu button{padding:6px 8px}#foldMenu .mi-t{font-size:12.5px}#foldMenu .mi-d{font-size:10.5px;line-height:1.42}} /* スマホ幅: 2列でも全項目が画面高に収まるよう少し圧縮（読みやすさ維持） */
+@media(max-height:760px){#changeMenu button,#foldMenu button{padding:5px 9px}#changeMenu .mi-t{font-size:13px}#foldMenu .mi-t{font-size:12.5px}#changeMenu .mi-d,#foldMenu .mi-d{font-size:10.5px;line-height:1.42}} /* 低い画面でも全項目がはみ出さないよう圧縮 */
 #restrictions{display:grid;gap:2px;font-variant-numeric:tabular-nums}
 #restrictions .rrow{display:grid;grid-template-columns:56px 112px minmax(0,1fr) 72px;column-gap:10px;align-items:center;padding:3px 4px;border-bottom:1px dashed var(--grid);font-size:12.5px;line-height:1.35}
 #restrictions .rrow .mini{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -257,6 +267,8 @@ section.panel[data-help="warnings"]{overflow:visible}
 .warn-detail-card .wd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .warn-detail-card .wd-flight{font-weight:900}
 .warn-detail-card .wd-msg{line-height:1.55;overflow-wrap:anywhere}
+.warn-detail-card .wd-note{margin-top:8px;font-size:12px;line-height:1.55;color:var(--muted)} /* 「注意を許容する」と「対応済みにする」の区別説明 */
+.warn-detail-card .wd-note .mi-b{display:block;padding-left:1em;text-indent:-1em}
 .warn-detail-card .wd-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
 .warn-detail-card .wd-btns button.wd-done{background:var(--sky);border-color:var(--sky);color:#fff;font-weight:900}
 .warn-detail-card .wd-btns button{padding:5px 14px;border-radius:999px;border:1px solid var(--border);background:var(--panel);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
@@ -733,6 +745,9 @@ body.dark .ops-card h3{color:#9fd0ff}
 .bar.diff-flash{animation:diffFlash 1.6s ease-out 2}
 #printHandover{display:none}
 .delay-section{margin-top:14px;padding-top:12px;border-top:2px solid var(--border);min-width:0} /* 出発タブ内・出発一覧の下（区切り線＋見出し） */
+.delay-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.delay-head h3{margin:0;font-size:14px;flex:1 1 auto;min-width:0}
+.delay-print-btn{flex:none;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap}
 .delay-scroll{overflow-x:auto;overflow-y:hidden;max-width:100%} /* スマホ幅では表だけ横スクロールしページ横はみ出しにしない */
 .delay-sum{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;font-weight:700;margin:0 0 8px;font-variant-numeric:tabular-nums}
 .delay-sum b{font-size:16px}
@@ -1261,8 +1276,10 @@ body.monitor #tabPaneHistory button{display:none!important}
 .np-spot{display:inline-flex;flex-direction:column;align-items:center;gap:1px;border:2px solid var(--sky,#1565c0);border-radius:10px;padding:3px 10px 4px;background:color-mix(in srgb,var(--sky) 8%,var(--panel));min-width:58px;box-sizing:border-box}
 .np-spot small{font-size:9.5px;font-weight:800;color:var(--muted);letter-spacing:.08em}
 .np-spot b{font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
-.np-spot.park{border-color:#7b5ea7;background:color-mix(in srgb,#7b5ea7 10%,var(--panel))}
-.np-spot.dep{border-color:#5b8c3e;background:color-mix(in srgb,#5b8c3e 10%,var(--panel))}
+.np-spot.arr{border-color:#1565c0;background:color-mix(in srgb,#1565c0 10%,var(--panel))} /* 到着=青（印刷フローarrと同色） */
+.np-spot.park{border-color:#7b5ea7;background:color-mix(in srgb,#7b5ea7 10%,var(--panel))} /* 駐機=紫 */
+.np-spot.nuki{border-color:#b26a00;background:color-mix(in srgb,#b26a00 12%,var(--panel))} /* 中抜き=橙（印刷フローnukiと同色） */
+.np-spot.dep{border-color:#5b8c3e;background:color-mix(in srgb,#5b8c3e 10%,var(--panel))} /* 出発=緑 */
 .np-arrow2{font-size:20px;font-weight:900;color:var(--sky)}
 .np-notow{font-size:11px;font-weight:800;color:var(--muted)}
 .np-flow-dep{text-align:right;border-left:1px solid var(--border);padding-left:10px}
@@ -1322,8 +1339,8 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
 .np-calc-title{font-size:18px;font-weight:900}
 .np-calc-sub{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:5px;line-height:1.55}
 @media (prefers-reduced-motion: reduce){.np-calc-spinner{animation-duration:2.4s}}
-@page npLand{size:A4 landscape;margin:6mm}
-@page npPort{size:A4 portrait;margin:6mm}
+@page npLand{size:A4 landscape;margin:5mm} /* 夜間印刷フロー図: 余白を整える（2026-12-20） */
+@page npPort{size:A4 portrait;margin:5mm} /* 夜間提案表: 余白を詰める（2026-12-20） */
 @media print{
  body.nightplan-print>*:not(#printNightPlan){display:none!important} /* 白紙ページ防止: 夜間案以外は印刷しない */
  body.nightplan-print{margin:0!important;padding:0!important;background:#fff!important}
@@ -1331,17 +1348,17 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
    -webkit-print-color-adjust:exact;print-color-adjust:exact}
  .np-print-onepage{page:npLand;width:100%;height:196mm;overflow:hidden;display:flex;flex-direction:column}
  /* 夜間印刷2枚・ビジネス寄り（2026-12-20）: 1枚目=A4横フロー図、2枚目=A4縦・正式表 */
- .np-print-page1{page:npLand;width:100%;height:196mm;overflow:hidden;display:flex;flex-direction:column}
- .np-print-page2{page:npPort;width:100%;height:284mm;overflow:hidden;display:flex;flex-direction:column;break-before:page}
- .np-print-page1 .np-flow-svg{max-height:150mm;flex:1}
- .np-print-summary{display:flex;gap:18px;margin-top:8px;padding:8px 14px;border:1.5px solid #c3d4e4;border-radius:10px;background:#f4f8fc;font-size:14px;font-weight:700;color:#17233b}
+ .np-print-page1{page:npLand;width:100%;height:198mm;overflow:hidden;display:flex;flex-direction:column}
+ .np-print-page2{page:npPort;width:100%;height:286mm;overflow:hidden;display:flex;flex-direction:column;break-before:page}
+ .np-print-page1 .np-flow-svg{max-height:75mm;flex:none;margin:2mm 0 4mm} /* フロー図は縦半分（従来150mm→75mm） */
+ .np-print-summary{display:flex;gap:18px;margin-top:2mm;padding:8px 14px;border:1.5px solid #c3d4e4;border-radius:10px;background:#f4f8fc;font-size:14px;font-weight:700;color:#17233b}
  .np-print-foot{margin-top:auto;padding-top:6px;border-top:1px solid #c3d4e4;display:flex;justify-content:space-between;font-size:11px;color:#5a6b7d}
- table.np-print-table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
- table.np-print-table th{background:#0b4f8a;color:#fff;font-size:13px;letter-spacing:.06em;padding:9px 8px;text-align:left;border:1px solid #0b4f8a}
- table.np-print-table td{padding:9px 8px;border:1px solid #c3d4e4;color:#17233b}
+ table.np-print-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+ table.np-print-table th{background:#0b4f8a;color:#fff;font-size:13px;letter-spacing:.06em;padding:6px 8px;text-align:left;border:1px solid #0b4f8a}
+ table.np-print-table td{padding:5px 8px;border:1px solid #c3d4e4;color:#17233b}
  table.np-print-table tr:nth-child(even) td{background:#f4f8fc}
- table.np-print-table td.reg{font-weight:900;font-size:18px}
- table.np-print-table td.spot{font-weight:900;font-size:17px}
+ table.np-print-table td.reg{font-weight:900;font-size:17px}
+ table.np-print-table td.spot{font-weight:900;font-size:16px;white-space:nowrap}
  .np-print-onepage .np-print-head{margin-bottom:5px;padding:7px 12px 6px;border-bottom:none;border-radius:10px;
    background:linear-gradient(90deg,#0b4f8a,#1565c0 55%,#2e86c9);color:#fff}
  .np-print-onepage .np-print-head .np-ph-brand{color:#bcd9f5}
@@ -1386,11 +1403,11 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
   <span class="fold-wrap" id="changeWrap">
     <button id="btnChangeMenu" aria-haspopup="true" aria-expanded="false" title="変更系の操作（一時編集／現在の形を保存／保存した形に戻す／状態に戻す／変更を取り消す／取り消しをやり直す）">変更 ▾</button>
     <span class="fold-menu" id="changeMenu" role="menu">
-      <button id="btnTempEdit" title="一時編集（仮置き）: バー前半／後半タップで接続入れ替え、ドラッグでSPOT移動。10分超重なっても仮置き可。確定するまで保存・変更テキストに反映されません"><span class="mi-t">一時編集（仮置き）</span><small class="mi-d">配置を試しに置くモード。バー前半（到着側）／後半（出発側）タップで接続入れ替え、ドラッグでSPOT移動。10分超重なっても仮置きでき、確定するまで保存・変更テキスト・履歴には反映されません。「確定」でUndo 1件として通常反映、「破棄」で入る前の形へ完全に戻ります。公式ゲート・ADS-Bの自動反映も仮置き中は止まります。</small></button>
-      <button id="btnSaveToday" title="現在の接続・スポット・中抜き・制限などを、今日（運航日）の形として保存します"><span class="mi-t">現在の形を保存</span><small class="mi-d">今の接続・スポット・中抜き・夜間駐機・制限などを、今日（運航日、03:00切替）の形としてこのブラウザに保存します。今日すでに保存済みの場合は上書き確認が出ます。保存した形は「保存した形に戻す」「状態に戻す」の戻り先になります。</small></button>
-      <button id="btnRestoreSaved" title="今日（運航日）に保存した形そのものへ戻します（公式ゲートの即時反映なし。保存が無い場合は何も変えません）"><span class="mi-t">保存した形に戻す</span><small class="mi-d">今日保存した形そのものへ戻します。公式ゲートの即時反映はしません（保存時点の形を再現）。今日の保存が無い場合は何も変えずに知らせます。戻した後もUndoで取り消せます。</small></button>
-      <button id="btnReset" title="今日保存した形（未保存なら今日の初期配置）へ戻し、公式ゲート表示を反映します"><span class="mi-t">状態に戻す（最新の状態に戻す）</span><small class="mi-d">今日保存した形（未保存なら今日の初期配置）へ戻し、最新の公式ゲート表示を反映します。手で変えた接続・スポットは戻り先の形に置き換わります。実行前に確認が出て、Undoで取り消せます。</small></button>
-      <button id="btnUndo" title="直前の変更を1つ取り消します（キー: z）"><span class="mi-t">↩ 変更を取り消す</span><small class="mi-d">直前の変更を1つ取り消して1つ前の状態へ戻します（キー: z／Ctrl+Z／Cmd+Z。入力欄では無効）。取り消し過ぎたら「取り消しをやり直す」で戻せます。</small></button>
+      <button id="btnTempEdit" title="一時編集（仮置き）: バー前半／後半タップで接続入れ替え、ドラッグでSPOT移動。10分超重なっても仮置き可。確定するまで保存・変更テキストに反映されません"><span class="mi-t">一時編集（仮置き）</span><small class="mi-d"><span class="mi-b">・配置を試しに置く仮置きモード</span><span class="mi-b">・前半／後半タップで接続入替、ドラッグでSPOT移動</span><span class="mi-b">・10分超重なっても可。確定まで保存・変更テキストに未反映</span><span class="mi-b">・「確定」でUndo 1件、「破棄」で元の形へ。公式自動反映は停止</span></small></button>
+      <button id="btnSaveToday" title="現在の接続・スポット・中抜き・制限などを、今日（運航日）の形として保存します"><span class="mi-t">現在の形を保存</span><small class="mi-d"><span class="mi-b">・今の接続・SPOT・中抜き・夜間駐機・制限を保存</span><span class="mi-b">・今日（運航日、03:00切替）の形としてこのブラウザに保存</span><span class="mi-b">・今日保存済みなら上書き確認が出ます</span><span class="mi-b">・「保存した形に戻す」「状態に戻す」の戻り先になります</span></small></button>
+      <button id="btnRestoreSaved" title="今日（運航日）に保存した形そのものへ戻します（公式ゲートの即時反映なし。保存が無い場合は何も変えません）"><span class="mi-t">保存した形に戻す</span><small class="mi-d"><span class="mi-b">・今日保存した形そのものへ戻します</span><span class="mi-b">・公式ゲートの即時反映はしません（保存時点を再現）</span><span class="mi-b">・今日の保存が無い場合は何も変えずに知らせます</span><span class="mi-b">・戻した後もUndoで取り消せます</span></small></button>
+      <button id="btnReset" title="今日保存した形（未保存なら今日の初期配置）へ戻し、公式ゲート表示を反映します"><span class="mi-t">状態に戻す（最新の状態に戻す）</span><small class="mi-d"><span class="mi-b">・今日保存した形（未保存なら今日の初期配置）へ戻します</span><span class="mi-b">・あわせて最新の公式ゲート表示を反映します</span><span class="mi-b">・手で変えた接続・SPOTは戻り先の形に置き換わります</span><span class="mi-b">・実行前に確認が出て、Undoで取り消せます</span></small></button>
+      <button id="btnUndo" title="直前の変更を1つ取り消します（キー: z）"><span class="mi-t">↩ 変更を取り消す</span><small class="mi-d"><span class="mi-b">・直前の変更を1つ取り消して前の状態へ戻します</span><span class="mi-b">・キー: z／Ctrl+Z／Cmd+Z（入力欄では無効）</span><span class="mi-b">・取り消し過ぎたら「取り消しをやり直す」で戻せます</span></small></button>
     </span>
   </span>
   <span id="tempBar" hidden role="region" aria-label="一時編集（仮置き）中"><b>一時編集（仮置き）中</b><button type="button" class="primary" id="btnTempConfirm" title="仮置き形を通常編集として反映します（Undo 1件・保存・変更テキスト通常どおり）">確定</button><button type="button" id="btnTempDiscard" title="仮置きを破棄して入る前の形へ戻します">破棄</button></span>
@@ -1400,19 +1417,19 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
   <span class="fold-wrap" id="foldWrap">
     <button id="btnFold" aria-haspopup="true" aria-expanded="false" title="その他の操作">⋯</button>
     <span class="fold-menu" id="foldMenu" role="menu">
-      <button id="btnRange">5:00〜翌1:00</button>
-      <button id="btnZoomOut" aria-label="時間軸を縮小">− 時間軸縮小</button>
-      <button id="btnZoomIn" aria-label="時間軸を拡大">＋ 時間軸拡大</button>
-      <button id="btnAdd">＋便追加</button>
-      <button id="btnMonitorCopy" title="モニター用閲覧専用URL（?view=monitor）をコピーします">📺 モニターURLコピー</button>
-      <button class="primary" id="btnInput">インプットデータ</button>
-      <button class="primary" id="btnManual">マニュアル入力</button>
-      <button id="btnGateLearnExport" title="デフォルトゲート学習の蓄積（公式ゲート観測＋算出済み学習デフォルト）をJSONファイルでダウンロードします">蓄積エクスポート</button>
-      <button id="btnBulkExport" title="全蓄積データ（ゲート学習・ローテーション証拠・METAR/TAF/滑走路履歴・公式キャッシュ等）と現在の便・制限・他社バー・変更テキスト基準をJSONファイルで一括ダウンロードします。運用データを含みます。取り扱いに注意してください（社内公式データ設定などの認証情報は含みません）">活用データ一括エクスポート</button>
-      <button id="btnGateLearnImport" title="蓄積エクスポート／活用データ一括エクスポートのJSONから、ゲート学習観測だけを差分確認（DryRun）してマージします。不正なJSONでは何も変えません">蓄積インポート</button>
-      <button id="btnDiagBundle" title="直近の画面エラー（最大20件）と取得状態をJSONでダウンロードします（認証情報は含みません）">診断バンドル</button>
+      <button id="btnRange" title="表示範囲: チャートの表示窓を5:00（日中帯の先頭）へ戻します。チャート圧縮ではなく横スクロール位置の移動で、現在時刻追随は止まります"><span class="mi-t">5:00〜翌1:00</span><small class="mi-d"><span class="mi-b">・表示窓を5:00（日中帯の先頭）へ戻します</span><span class="mi-b">・圧縮ではなく横スクロール移動。現在時刻追随は停止</span></small></button>
+      <button id="btnZoomOut" aria-label="時間軸を縮小" title="時間軸縮小: 時間軸の倍率を1段下げて広い時間帯を見渡します。チャート圧縮ではなく軸倍率の変更で、便・時刻データは不変です（キー: -）"><span class="mi-t">− 時間軸縮小</span><small class="mi-d"><span class="mi-b">・時間軸倍率を1段下げ、広い時間帯を見渡します</span><span class="mi-b">・圧縮ではなく軸倍率の変更。データ不変（キー: -）</span></small></button>
+      <button id="btnZoomIn" aria-label="時間軸を拡大" title="時間軸拡大: 時間軸の倍率を1段上げて便名・時刻を読みやすくします。軸倍率だけの変更で、便・時刻データは不変です（キー: +）"><span class="mi-t">＋ 時間軸拡大</span><small class="mi-d"><span class="mi-b">・時間軸倍率を1段上げ、便名・時刻を読みやすくします</span><span class="mi-b">・軸倍率だけの変更で便・時刻データは不変（キー: +）</span></small></button>
+      <button id="btnAdd" title="便追加: 新規便の編集画面を開きます。保存するまで便は追加されません。マニュアル入力と同じ画面で、既存便の編集はバーをタップします"><span class="mi-t">＋便追加</span><small class="mi-d"><span class="mi-b">・新規便の編集画面を開きます（保存まで追加されません）</span><span class="mi-b">・マニュアル入力と同じ画面。既存便はバーをタップ</span></small></button>
+      <button id="btnMonitorCopy" title="モニター用閲覧専用URL（?view=monitor）をコピーします"><span class="mi-t">📺 モニターURLコピー</span><small class="mi-d"><span class="mi-b">・閲覧専用URL（?view=monitor）をコピーします</span><span class="mi-b">・編集不可、反映は同一ブラウザ内のみ。別PCと同期しません</span></small></button>
+      <button class="primary" id="btnInput" title="インプットデータ: 1行=1便のテキスト／CSV・Excel貼り付けを取り込みます。プレビュー確認後に反映し、他社便行がある時だけ他社バーを全置換します。一時編集（仮置き）中は取り込めません"><span class="mi-t">インプットデータ</span><small class="mi-d"><span class="mi-b">・1行=1便のテキスト／CSV・Excel貼り付けを取り込み（仮置き中は不可）</span><span class="mi-b">・プレビュー確認後に反映。他社便行がある時だけ他社バー全置換</span></small></button>
+      <button class="primary" id="btnManual" title="マニュアル入力: 新規便を手入力で追加します。保存するまで追加されず、既存便はバーをタップして編集します。前日バーは編集不可です"><span class="mi-t">マニュアル入力</span><small class="mi-d"><span class="mi-b">・新規便を手入力で追加（保存まで追加されません）</span><span class="mi-b">・既存便はバーをタップして編集。前日バーは編集不可</span></small></button>
+      <button id="btnGateLearnExport" title="デフォルトゲート学習の蓄積（公式ゲート観測＋算出済み学習デフォルト）をJSONファイルでダウンロードします"><span class="mi-t">蓄積エクスポート</span><small class="mi-d"><span class="mi-b">・ゲート学習の蓄積だけをJSON保存します</span><span class="mi-b">・hnd-gate-learn-YYYYMMDD.json。空なら保存しません</span></small></button>
+      <button id="btnBulkExport" title="全蓄積データ（ゲート学習・ローテーション証拠・METAR/TAF/滑走路履歴・公式キャッシュ等）と現在の便・制限・他社バー・変更テキスト基準をJSONファイルで一括ダウンロードします。運用データを含みます。取り扱いに注意してください（社内公式データ設定などの認証情報は含みません）"><span class="mi-t">活用データ一括エクスポート</span><small class="mi-d"><span class="mi-b">・全蓄積＋現在の便・制限・他社バー・基準を保存</span><span class="mi-b">・hnd-spot-data-YYYYMMDD.json。運用データ含む・認証情報なし</span></small></button>
+      <button id="btnGateLearnImport" title="蓄積エクスポート／活用データ一括エクスポートのJSONから、ゲート学習観測だけを差分確認（DryRun）してマージします。不正なJSONでは何も変えません"><span class="mi-t">蓄積インポート</span><small class="mi-d"><span class="mi-b">・JSONからゲート学習観測だけを取り込みます</span><span class="mi-b">・差分（DryRun）確認後にマージ。不正JSONでは無変更</span></small></button>
+      <button id="btnDiagBundle" title="直近の画面エラー（最大20件）と取得状態をJSONでダウンロードします（認証情報は含みません）"><span class="mi-t">診断バンドル</span><small class="mi-d"><span class="mi-b">・直近の画面エラー（最大20件）と公式取得状態を保存</span><span class="mi-b">・hnd-diag-YYYYMMDD.json。認証情報は含みません</span></small></button>
       <input type="file" id="gateLearnImportFile" accept=".json,application/json" hidden>
-      <button id="btnInternal" aria-pressed="false" title="社内公式データ（JSON URL・読み取り専用GET）の設定">社内公式データ設定</button>
+      <button id="btnInternal" aria-pressed="false" title="社内公式データ（JSON URL・読み取り専用GET）の設定"><span class="mi-t">社内公式データ設定</span><small class="mi-d"><span class="mi-b">・社内JSON URLを設定し読み取り専用GETで公式値を反映</span><span class="mi-b">・既定OFF、1〜5分間隔。失敗時は前回表示を維持</span></small></button>
     </span>
   </span>
   <span id="hdrClock" data-help="hdrClock" title="現在時刻（JST／UTC）"></span>
@@ -2092,7 +2109,7 @@ function migrateDefaultSwapV24(st){
 // 旧デフォルト形5レコード（300→519／510→027／304→015／710→517／518→001夜間）が
 // 全て完全一致する場合だけ1回、基本パターン接続形へ寄せる:
 // 300→517（#21・到着#29・中抜き#206 09:25–12:30）／510→015（#20・到着#22・
-// 中抜き#501 10:20–13:05）／304→519（#22・到着#19・中抜き#41 13:30–15:00）／
+// 中抜き#501 10:20–13:05）／304→519（#20・到着#19・中抜き#41 13:30–15:00）／
 // 518→027（#19据え置き19:00–20:00）／710→001夜間（到着#25→12:50に#1C・REG NR）。
 // REGは到着機材に付くため300/510/304/518は旧REG維持、710だけNR（acも追随）。
 // 片方でも不一致・付随設定（DLA・欠航・整備・runup・手動ETA・towFrom/towTo/towIn等）
@@ -2216,7 +2233,7 @@ function defaultData(){
   // 接続は機材ローテーション基本パターン（ROT_PATTERN）の羽田接続29件（ROT_FLOW_CONN）へ逆算した形がデフォルト
   // （2026-12-20 JUNさん指示「公式ゲートに合わせて、逆算してローテーション組んでいいよ、そしてADS-Bと照合させれば」）。
   // 例: 300→517（#21・到着#29・中抜き#206 09:25–12:30）、510→015（#20・到着#22・中抜き#501 10:20–13:05）、
-  // 304→519（#22・到着#19・中抜き#41 13:30–15:00）、518→027（#19据え置き）、018→523（#22据え置き）。
+  // 304→519（#20・到着#19・中抜き#41 13:30–15:00）、518→027（#19据え置き）、018→523（#22据え置き）。
   // 710は基本パターンで羽田着チェーン終了のため昼着の予備機として夜間710→001（#25→12:50に#1C・REG NR）にする。
   // 中抜き出しは到着+30分、戻し完了は出発35分前が目安。GDT目安35分。REGは到着機材に付く（300=7R・510=NY・304=NP・518=NF・710=NR）。
   const flights=[
@@ -2241,13 +2258,13 @@ function defaultData(){
     F("512","713","NG","20","11:25","12:20","OKA","CTS"),
     F("006","013","NJ","22","11:55","12:35","FUK","FUK"),
     F("106","105","NX","19","12:20","13:00","UKB","UKB"),
-    F("304","519","NP","22","13:00","15:35","KOJ","OKA",{nuki:["41","13:30","15:00"],extra:{arrSpot:"19"}}), // 基本パターン304→519（到着PBB#19→#41中抜き→15:00に#22戻し。#206中抜きは不要・2026-12-20）
+    F("304","519","NP","20","13:00","15:35","KOJ","OKA",{nuki:["41","13:30","15:00"],extra:{arrSpot:"19"}}), // 基本パターン304→519（到着PBB#19→#41中抜き→15:00に#20戻し。2026-12-20 14:56公式ゲート#20。#206中抜きは不要）
     F("514","307","7Q","22","13:10","14:00","OKA","KOJ"),
     F("712","717","NM","25","13:20","14:05","CTS","CTS"),
     F("008","017","ND","19","13:30","14:20","FUK","FUK"),
     F("010","019","NG","29","14:20","15:00","FUK","FUK"),
-    F("714","109","AB","25","14:55","15:30","CTS","UKB"),
-    F("012","021","NN","20","15:25","16:05","FUK","FUK"),
+    F("714","109","AB","22","14:55","15:30","CTS","UKB"), // 2026-12-20 14:56公式ゲート#22（012→021到着15:25と5分被り注意のみ）
+    F("012","021","NN","22","15:25","16:05","FUK","FUK"), // 2026-12-20 14:56公式ゲート#22
     F("110","723","AC","19","15:50","16:55","UKB","CTS"),
     F("716","113","NT","22","16:25","17:40","CTS","UKB"),
     F("516","521","NQ","29","16:25","17:05","OKA","OKA"),
@@ -2530,8 +2547,10 @@ function applyStatusColors(){
   const byId={};state.flights.forEach(f=>byId[f.id]=f);
   document.querySelectorAll(".bar[data-id]").forEach(b=>{
     const f=byId[b.dataset.id];if(!f)return;
-    const cls=b.dataset.ghost?barClsFor(f,barClass(f)):statusCls(f,+b.dataset.seg||0,!!b.dataset.nuki);
-    const keep=(b.classList.contains("actual")?" actual":"")+(b.classList.contains("highlight")?" highlight":"")+(b.classList.contains("preview")?" preview":"")+(b.classList.contains("adsb-live")?" adsb-live":"")+(b.classList.contains("reg-match")?" reg-match":"")+(b.classList.contains("sim-hit")?" sim-hit":"")+(b.classList.contains("jump-flash")?" jump-flash":"")+(b.dataset.tomorrowTowIn?" tomorrow":"");
+    let cls=b.dataset.ghost?barClsFor(f,barClass(f)):statusCls(f,+b.dataset.seg||0,!!b.dataset.nuki);
+    const atd=typeof chartDepEnd==="function"?chartDepEnd(f):null;
+    if(atd&&atd.actual&&isNightLike(f))cls=cls.replace("nightsplit-green","nightsplit-gray").replace("nightarr-green","nightarr-gray").replace("nightarr-fly","nightarr-gray"); // ATD確定後は夜間右半分も灰（通常描画と同ルール）
+    const keep=(b.classList.contains("actual")?" actual":"")+(b.classList.contains("highlight")?" highlight":"")+(b.classList.contains("preview")?" preview":"")+(b.classList.contains("adsb-live")?" adsb-live":"")+(b.classList.contains("reg-match")?" reg-match":"")+(b.classList.contains("sim-hit")?" sim-hit":"")+(b.classList.contains("jump-flash")?" jump-flash":"")+(b.classList.contains("narrow")?" narrow":"")+(b.classList.contains("spot-swap-sel")?" spot-swap-sel":"")+(b.dataset.tomorrowTowIn?" tomorrow":"");
     b.className="bar "+cls+((b.dataset.ghost||f.standby||isNightLike(f))?" dashed":"")+keep;
   });
 }
@@ -2720,7 +2739,7 @@ if(end-base>=35)return null; // STDまでで35分確保済み
 const proposal=dlaProposal(base); // ETA+35を5分単位に切り上げ（表示と採用値を一致させる）
 if(proposal<=end)return null;
 if(dla&&dla-base>=35)return null; // 公式ETD／DLA SETで実効グランド35分確保済みなら提案しない
-return{base,proposal,source:source||"STA",ground:end-base};
+return{base,proposal,source:source||"STA",ground:Math.max(end,dla||end)-base};
 }
 function gdtSuggestFor(f){
 if(!f||!f.arr||!f.dep||f.night||f.standby||f.cancelled||f.start<0)return null;
@@ -3012,7 +3031,7 @@ function internalStatusText(){ // URL・エラー詳細は出さない（静か�
 }
 function renderInternalButton(){
   const btn=typeof document!=="undefined"?$("btnInternal"):null;if(!btn)return;
-  btn.textContent="社内公式データ設定"+(internalCfg.on?"（ON"+(internalErr&&internalAt?"・"+internalAgeText():"")+"）":"");
+  {const t=btn.querySelector(".mi-t");const label="社内公式データ設定"+(internalCfg.on?"（ON"+(internalErr&&internalAt?"・"+internalAgeText():"")+"）":"");if(t)t.textContent=label;else btn.textContent=label;} // ⋯メニュー箇条書き説明（mi-d）を消さず見出しだけ更新
   btn.classList.toggle("active",internalCfg.on);
   btn.setAttribute("aria-pressed",internalCfg.on?"true":"false");
   const st=$("internalStatus");if(st)st.textContent=internalStatusText()||"OFF（取得しません）";
@@ -3040,7 +3059,7 @@ async function fetchInternal(manual){ // 読み取り専用GETのみ。失敗は
   }catch(e){
     internalErr=(e&&e.name==="AbortError")?"タイムアウト":String(e&&e.message||e);
     if(manual)toast("社内公式の取得に失敗しました（前回表示を維持）");
-  }finally{internalBusy=false;renderInternalButton();render()}
+  }finally{internalBusy=false;renderInternalButton();scheduleRender()}
 }
 function setInternalCfg(cfg,manual){
   if(MONITOR)return false; // モニターは設定変更不可
@@ -4731,6 +4750,15 @@ function nukiOf(f){return f&&f.nuki&&f.nuki.spot&&f.nuki.spot!==f.spot?f.nuki:nu
 // オープン駐機（PBB以外）は1時間以上ならAPU OFFデフォルト（2026-12-20 JUNさん。
 // 1時間未満のオープン駐機はON）。夜間駐機はOFF。
 // ただし中抜き区間はエアコンを使わないためAPU ONにしない（手動ON・地上時間判定より優先して表示しない）
+/* GDTの出発側終端: DLA SET済みはSTDではなくDLA SET時刻で計算する。
+   未出発で羽田公式ETDがさらに遅ければ遅い方（effDepEnd）、ATD確定後は実績ATD。
+   例: 714 ETA15:11・STD15:30・DLA15:50 => GDT39分。012 ETA15:33・DLA16:10 => 37分。 */
+function gdtDepEnd(f){
+  const hd=typeof hanedaDepInfo==="function"?hanedaDepInfo(f):null;
+  if(hd&&hd.actual)return hd.t;
+  return typeof effDepEnd==="function"?effDepEnd(f):Math.max(f.end,f.dla||f.end);
+}
+function gdtMinutes(f,arrBase){return gdtDepEnd(f)-(arrBase==null?f.start:arrBase)}
 function apuOn(f,seg){if(seg&&seg.nuki)return false;if(f.apu)return true;if(f.night)return false;
   const sp=seg?seg.spot:f.spot;
   const dur=seg?seg.end-seg.start:f.end-f.start;
@@ -4905,7 +4933,7 @@ function segKey(seg){const f=seg.f;return [f.arr,f.dep,f.reg,seg.spot,seg.start,
 // 前夜駐機ゴースト開始＝前夜の夜間トーイング時刻の目安（003は前夜#25夜間駐機の到着19:00、303は前夜#2BAY駐機。今夜の726 #25直接駐機・518とは別で、今日朝の公式形を保つ）。
 // 301だけ警告側は従来どおり朝から（既存保存データで#41駐機の場合、#41朝制限06:00-09:00とゴーストが抵触扱いになり新規エラーになるため。表示側は21:00開始に合わせる）
 const PREV_TOW_START_W={"003":-300,"301":-105,"513":-175,"303":-140,"705":-110,"101":-105};
-function checkWarnings(st=state){
+function checkWarningsRaw(st=state){
   const w=[];const segs=[];
   st.flights.forEach(f=>segments(f).forEach(s=>segs.push({f,...s})));
   // トーイングイン前のゴーストバー（前夜駐機）も重なり・制限チェック対象（旅客スポット判定は対象外）
@@ -4990,10 +5018,10 @@ function checkWarnings(st=state){
   });
   st.flights.forEach(f=>{
     const gdtSg=(st===state)?gdtSuggestFor(f):null; // GDT提案は実データのみ（シミュレーション判定には混ぜない）
-    // 公式ETD/DLA SETで実効グランド35分確保済みなら提案ボタンは出ない。その理由を警告文に明示する
+    // GDTはDLA SET済みならDLA時刻で計算。35分以上ならGDT不足警告自体を出さない
     const etaBase0=bestEta(f),arrBase0=etaBase0?etaBase0.eta:f.start;
-    const gdtCover=(!gdtSg&&effDepEnd(f)>f.end&&effDepEnd(f)-arrBase0>=35)?`（ETD/DLA ${fmt(effDepEnd(f))}で35分確保）`:"";
-if(f.arr&&f.dep&&f.end-f.start<35&&f.end-f.start>0)w.push({level:"caution",id:f.id,gdtSuggest:gdtSg,key:`gdt|${f.arr}/${f.dep}/${f.reg}/${f.spot}/${f.start}/${f.end}`,msg:`${f.arr}→${f.dep} GDT${f.end-f.start}分（35分未満） #${f.spot}${gdtCover}`});
+    const effGround=gdtMinutes(f,arrBase0); // DLA SET済みはDLA時刻、公式ETDが遅ければETD、ATD確定後はATDで計算
+if(f.arr&&f.dep&&f.end-f.start<35&&f.end-f.start>0&&effGround<35)w.push({level:"caution",id:f.id,gdtSuggest:gdtSg,key:`gdt|${f.arr}/${f.dep}/${f.reg}/${f.spot}/${f.start}/${f.end}|${arrBase0}|${gdtDepEnd(f)}`,msg:`${f.arr}→${f.dep} GDT${effGround}分（35分未満） #${f.spot}`});
     const nt30=nightTowOf(f);if(nt30&&nt30.at-f.start<30)w.push({level:"caution",id:f.id,key:`nighttow30|${f.arr}/${f.dep}/${f.reg}/${nt30.spot}/${f.start}/${nt30.at}`,msg:`${f.arr}→${f.dep} 夜間トーイングが到着後${nt30.at-f.start}分（降客・清掃のため30分滞在が目安） #${nt30.spot}⇢#${f.spot}`});
     const nk30=nukiOf(f);if(f.arr&&nk30&&nk30.out-f.start<30)w.push({level:"caution",id:f.id,key:`nuki30|${f.arr}/${f.dep}/${f.reg}/${f.arrSpot||f.spot}/${f.start}/${nk30.out}`,msg:`${f.arr}→${f.dep} 中抜き出しが到着後${nk30.out-f.start}分（降機・清掃のため30分駐機が目安） #${f.arrSpot||f.spot}⇢#${nk30.spot}`});
     if(f.dla&&f.dla>f.end)w.push({level:"caution",id:f.id,key:`dla|${f.arr}/${f.dep}/${f.reg}/${f.spot}/${f.end}/${f.dla}`,msg:`${f.dep}便 DLA SET ${fmt(f.dla)}（+${f.dla-f.end}分） #${f.spot}${f.dla-f.end>=20?" 遅延20分以上・接続変更検討":""}`});
@@ -5006,11 +5034,11 @@ if(f.arr&&f.dep&&f.end-f.start<35&&f.end-f.start>0)w.push({level:"caution",id:f.
     if(st===state&&f.arr&&f.dep&&!f.night&&!f.standby&&!f.cancelled&&!f.towFrom&&f.start>=0&&!(hanedaDepInfo(f)&&hanedaDepInfo(f).actual)){ // ATD確定後は接続変更検討を出さない
       const eta=bestEta(f);
       if(eta&&eta.delay>=20){
-        const ground=f.end-eta.eta, bucket=Math.floor(eta.delay/10)*10;
-        const cover=(!gdtSg&&ground<35&&effDepEnd(f)-eta.eta>=35)?`（ETD/DLA ${fmt(effDepEnd(f))}で35分確保）`:"";
+        const ground=gdtMinutes(f,eta.eta), bucket=Math.floor(eta.delay/10)*10; // DLA SET済みはDLA時刻でグランド計算
+        const cover="";
         // ポップアップは提案が残る（実効グランド35分未確保）時だけ。ETD/DLAで確保済みなら行だけ残して鳴らさない
         w.push({level:"caution",popup:refMin==null&&!!gdtSg,id:f.id,
-          key:`delay20|${f.arr}/${f.dep}/${f.reg}/${f.spot}/${f.start}/${f.end}|${eta.source}|${bucket}`,
+          key:`delay20|${f.arr}/${f.dep}/${f.reg}/${f.spot}/${f.start}/${f.end}|${eta.source}|${bucket}|${ground}|${gdtDepEnd(f)}`,
           gdtSuggest:(ground<35?gdtSg:null),
 msg:(eta.actual?`${f.arr}→${f.dep} ATA ${fmt(eta.eta)}（羽田公式・STA+${eta.delay}分・遅延20分以上）接続変更検討 #${f.spot}（ATA基準グランド${ground}分${ground<35?"・35分未満":""}）`
 :`【推測】${f.arr}→${f.dep} ${eta.source}ETA ${fmt(eta.eta)}（定刻+${eta.delay}分・遅延20分以上）接続変更検討 #${f.spot}（ETA基準グランド${ground}分${ground<35?"・35分未満":""}）`)+cover});
@@ -5025,7 +5053,7 @@ msg:(eta.actual?`${f.arr}→${f.dep} ATA ${fmt(eta.eta)}（羽田公式・STA+${
     }
     // ETA基準でGDT35分未満（定刻GDTは足りていて遅延20分未満でも。714→109の定刻35分ちょうど含む）提案付きで注意表示。ポップアップはしない
 if(gdtSg&&gdtSg.source!=="STA"&&f.end-f.start>=35&&!(bestEta(f)&&bestEta(f).delay>=20)) // 遅延20分以上はdelay20行に提案を付ける（STD経過後も同じ）
-w.push({level:"caution",id:f.id,gdtSuggest:gdtSg,key:`gdteta|${f.arr}/${f.dep}/${f.reg}/${f.spot}/${f.start}/${f.end}|${gdtSg.base}`,msg:`${f.arr}→${f.dep} ${gdtSg.source==="ATA"?"ATA":gdtSg.source.replace(/ETA$/,"")+"ETA"} ${fmt(gdtSg.base)}・GDT${gdtSg.ground}分（35分未満） #${f.spot}`});
+w.push({level:"caution",id:f.id,gdtSuggest:gdtSg,key:`gdteta|${f.arr}/${f.dep}/${f.reg}/${f.spot}/${f.start}/${f.end}|${gdtSg.base}|${gdtSg.ground}|${gdtSg.proposal}`,msg:`${f.arr}→${f.dep} ${gdtSg.source==="ATA"?"ATA":gdtSg.source.replace(/ETA$/,"")+"ETA"} ${fmt(gdtSg.base)}・GDT${gdtSg.ground}分（35分未満） #${f.spot}`});
 // 夜間駐機ルール: PBB優先（夜間駐機可は#19・#20・#21・#22・#25）。#29は夜間他社駐機で不可（会社名は出さない）。
     // #41・#501・#401Rは借用のため原則使わない最終手段。#35Bは廃止（上の区間チェックでエラー）。
     if((f.night||f.standby)&&f.start>=0&&f.end>=1440&&!f.cancelled){
@@ -5086,6 +5114,39 @@ w.push({level:"caution",id:f.id,gdtSuggest:gdtSg,key:`gdteta|${f.arr}/${f.dep}/$
   });
   if(st===state)w.push(...gateWarnings()); // 羽田公式ゲートとの食い違い（要確認・許容可）
   return w;
+}
+/* P0: 競合チェック結果キャッシュ。入力（便・制限・他社バー・公式/ADS-B/社内公式の
+   表示レイヤー・ゲート照合）と時刻（分単位キー: nowMin/refMin/運航日）が不変なら
+   前回結果をそのまま再利用する。警告の生成条件・内容・件数は不変（checkWarningsRawが正）。
+   返り値は読み取り専用（呼び出し側はfilter等で複製して使う）。キー生成に失敗したら
+   キャッシュせず素通しする（誤った再利用をしない）。 */
+let warnCacheKey=null,warnCacheVal=null;
+function warnCacheKeyOf(st){
+  try{
+    const g=(v)=>typeof v==="undefined"?null:v;
+    return JSON.stringify([st===state?1:0,
+      st&&st.flights,st&&st.restrictions,st&&st.otherFlights,
+      nowMin(),refMin,typeof todayStr==="function"?todayStr():null,
+      g(typeof hanedaArrByNo==="undefined"?undefined:hanedaArrByNo),
+      g(typeof hanedaDepByNo==="undefined"?undefined:hanedaDepByNo),
+      g(typeof gateByDep==="undefined"?undefined:gateByDep),
+      typeof gateAt==="undefined"?null:gateAt,
+      typeof gatePopupSigs==="undefined"?null:[...gatePopupSigs].sort(),
+      g(typeof adsbByArr==="undefined"?undefined:adsbByArr),
+      typeof adsbAt==="undefined"?null:adsbAt,
+      g(typeof officialByArr==="undefined"?undefined:officialByArr),
+      typeof officialAt==="undefined"?null:officialAt,
+      typeof officialOn==="undefined"?null:officialOn,
+      g(typeof internalEtaById==="undefined"?undefined:internalEtaById),
+      typeof internalAt==="undefined"?null:internalAt]);
+  }catch(e){return null}
+}
+function checkWarnings(st=state){
+  const k=warnCacheKeyOf(st);
+  if(k!=null&&k===warnCacheKey)return warnCacheVal;
+  const v=checkWarningsRaw(st);
+  if(k!=null){warnCacheKey=k;warnCacheVal=v}
+  return v;
 }
 /* warn-visible:start */
 /* 競合チェックは運航日当日分だけ表示（2026-12-19 JUNさん指示「過去コーション削除」「翌日コーション削除」）:
@@ -5230,23 +5291,96 @@ function timeBandBg(withLines,off=0){ // off: 時間軸はSPOT列64px分ずら�
   }
   return layers.join(",");
 }
+let timeBandEls=null; // P0: gridlines/axis/hour要素キャッシュ（チャート再構築で無効化。表示不変）
 function paintTimeBands(){
-  document.querySelectorAll(".gridlines").forEach(gl=>gl.style.background=timeBandBg(true));
-  const ax=document.querySelector(".axis");
+  if(!timeBandEls||(timeBandEls.axis&&!timeBandEls.axis.isConnected)
+    ||(timeBandEls.grid[0]&&!timeBandEls.grid[0].isConnected)){
+    const ax=document.querySelector(".axis");
+    timeBandEls={grid:[...document.querySelectorAll(".gridlines")],axis:ax,
+      hours:ax?[...ax.querySelectorAll(".hour")]:[]};
+  }
+  const bg=timeBandBg(true);
+  timeBandEls.grid.forEach(gl=>gl.style.background=bg);
+  const ax=timeBandEls.axis;
   if(ax){
     ax.style.background=timeBandBg(false,64)+",linear-gradient(var(--panel),var(--panel))";
     const ref=refNow();
-    ax.querySelectorAll(".hour").forEach(h=>h.classList.toggle("now",(+h.dataset.m-ref>=-30&&+h.dataset.m-ref<=40)));
+    timeBandEls.hours.forEach(h=>h.classList.toggle("now",(+h.dataset.m-ref>=-30&&+h.dataset.m-ref<=40)));
   }
 }
-let renderRaf=0;
-function scheduleRender(){ // 同一フレーム内の連続再描画を1回に集約（表示内容は不変）。非表示タブでrAFが止まっても100ms後に1回だけ描く
-  if(renderRaf)return;
-  const run=()=>{if(!renderRaf)return;renderRaf=0;render()};
-  renderRaf=requestAnimationFrame(run)||1;
-  setTimeout(run,100);
+/* P0: 描画集約。非同期取得（公式/ADS-B/社内公式）・タイマー・storageイベント等の
+   再描画要求は同一フレームで1回に集約する（最終状態で1回描くので表示内容は不変）。
+   同期前提の箇所（編集確定直後のDOM参照・フォーカス・スクロール・ハイライト等）は
+   従来どおりrender()を直接呼び、保留中の集約要求はrender冒頭で取り消される
+   （二重描画・古い描画で上書きしない）。timeOnly要求と通常要求が重なったら通常が勝つ。
+   非表示タブでrAFが止まっても100ms後に1回だけ描く（従来のフォールバック維持）。 */
+let renderRaf=0,renderTimer=0,renderPendingFull=false,renderPendingCbs=[];
+function cancelScheduledRender(){
+  if(renderRaf&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(renderRaf);
+  if(renderTimer)clearTimeout(renderTimer);
+  renderRaf=0;renderTimer=0;renderPendingFull=false;renderPendingCbs=[];
 }
-function render(){
+function scheduleRender(opts){
+  const full=!(opts&&opts.timeOnly);
+  if(full)renderPendingFull=true;
+  if(opts&&typeof opts.onDone==="function")renderPendingCbs.push(opts.onDone);
+  if(renderRaf||renderTimer)return;
+  const run=()=>{if(!renderRaf&&!renderTimer)return;
+    const wasFull=renderPendingFull,cbs=renderPendingCbs;
+    renderRaf=0;renderTimer=0;renderPendingFull=false;renderPendingCbs=[];
+    render(wasFull?undefined:{timeOnly:true});
+    cbs.forEach(cb=>{try{cb()}catch(e){}})};
+  renderRaf=requestAnimationFrame(run)||0;
+  renderTimer=setTimeout(run,100);
+}
+function flushRender(){const cbs=renderPendingCbs;cancelScheduledRender();render();cbs.forEach(cb=>{try{cb()}catch(e){}})} // 同期で最終描画を確定（描画後コールバックも実行）
+/* P0: 非表示パネルの描画抑制。選択中タブ以外はinnerHTML生成を表示時まで遅延する。
+   件数バッジ・履歴記録・チャート側ハイライト等の副作用は従来どおり毎回行う。
+   タブ切替（setListTab）でdirtyなパネルだけ描き直すので表示内容は不変。 */
+const panelDirty={warn:true,board:true,tow:true,restr:true,rotation:true,history:true};
+function currentListTab(){try{return listTab}catch(e){return "warn"}}
+function updateWarnTabCount(){ // 競合タブ非表示時も件数バッジだけは最新に保つ（キャッシュ利用で軽量）
+  const wtc=$("warnTabCount");if(!wtc)return;
+  const accKeys=new Set((state.acceptedWarnings||[]).filter(a=>a.day===todayStr()).map(a=>a.key));
+  const w=checkWarnings().filter(x=>warnVisible(x)&&!accKeys.has(x.key));
+  wtc.textContent=w.length?((w.some(x=>x.level==="error")?"⚠":"!")+w.length):"";
+  wtc.classList.toggle("on",w.length>0);
+}
+/* P0: ラベル衝突回避はチャート再描画時のみ。時刻だけの再描画（timeOnly）では
+   再構築前にラベル調整（translate/縮小/省略）を控え、再構築後にそのまま戻す
+   （位置不変・測定なし）。便・スポット・ズーム等が変わる通常描画では従来どおり判定する。 */
+const LABEL_SEL=".bar .arr,.bar .dep,.bar .tm,.bar .adsbtag,.bar .reg,.bar .towlabel,.bar .nightlabel,.axis .hour,.schedghost .schedtm";
+function labelKeyOf(el){
+  const bar=el.closest?el.closest(".bar"):null;
+  const host=bar?("bar|"+(bar.dataset.id||"")+"|"+(bar.dataset.seg||"")+"|"+(bar.dataset.spot||"")
+      +"|"+(bar.dataset.mirror||"")+"|"+(bar.dataset.ghost||""))
+    :("axis|"+(el.dataset.m||""));
+  const cls=String(el.className||"").split(/\s+/).filter(c=>c&&c!=="lbl-small"&&c!=="lbl-hidden"&&c!=="now").sort().join("."); // nowは時刻で変わるためキーから除外
+  return host+"|"+cls+"|"+(el.textContent||"");
+}
+function snapshotLabels(chart){
+  const map=new Map(),seen=new Map();
+  chart.querySelectorAll(LABEL_SEL).forEach(el=>{
+    const k=labelKeyOf(el),n=seen.get(k)||0;seen.set(k,n+1); // 出現順は調整有無にかかわらず数える（restoreと一致）
+    const tr=el.style.translate||"",small=el.classList.contains("lbl-small"),hidden=el.classList.contains("lbl-hidden");
+    if(!tr&&!small&&!hidden)return;
+    map.set(k+"#"+n,{translate:tr,small,hidden});
+  });
+  return map;
+}
+function restoreLabels(chart,map){
+  if(!map||!map.size)return;
+  const seen=new Map();
+  chart.querySelectorAll(LABEL_SEL).forEach(el=>{
+    const k=labelKeyOf(el),n=seen.get(k)||0;seen.set(k,n+1);
+    const v=map.get(k+"#"+n);if(!v)return;
+    if(v.translate)el.style.translate=v.translate;
+    if(v.small)el.classList.add("lbl-small");
+    if(v.hidden)el.classList.add("lbl-hidden");
+  });
+}
+function render(opts){
+  cancelScheduledRender(); // 直接描画が保留中の集約要求を吸収する（二重描画防止）
   if(swapPreview&&!renderingSwapPreview){ // プレビュー中は複製状態で描く。実state・localStorage・baselineは不変
     const ev=evaluateSwapPreview();
     if(ev){
@@ -5259,6 +5393,8 @@ function render(){
   save();
   $("legend").innerHTML=`<span><i class="sw green"></i>出発前</span><span><i class="sw fly"></i>飛行中</span><span><i class="sw arrived"></i>到着済</span><span title="ATA〜ATDの実績スポット占有区間は灰"><i class="sw gray"></i>出発済</span><span title="遅れ区間は赤点線（到着遅れSTA→ATAは未占有で点線のみ、出発遅れSTD→ATD/DLAは占有継続）"><i class="sw delay"></i>遅延</span><span title="早着・早発の定刻との差は薄い青斜線（早着は占有開始が早い分、早発ATD→STDは占有終了後の定刻ゴースト）"><i class="sw early"></i>早着/早発</span><span><i class="sw night"></i>夜間駐機</span><span><i class="sw tow"></i>トーイング</span><span><i class="sw hatch"></i>制限/重なり</span><span title="他社使用便（薄い色・編集不可・REGなし）"><i class="sw other"></i>他社</span><span title="前日20時以降は今日パターンを模した表示（破線・斜線、表示のみ・編集不可・実データなし）"><i class="sw mirror"></i>前日</span><span title="翌09時までは今日パターンを模した表示（薄緑・破線・斜線、表示のみ・編集不可・実データなし。本日夜間駐機は薄紫）"><i class="sw mirror-next"></i>翌日</span><span>PBB #19–22・#25・#29</span>`;
   const chart=$("chart");const W=x(T1)+30,H=53+SPOTS.length*46;
+  const labelSnap=(opts&&opts.timeOnly)?snapshotLabels(chart):null; // 時刻のみ再描画はラベル位置をそのまま戻す
+  timeBandEls=null; // チャート再構築で要素キャッシュ無効化
   chart.style.width=W+"px";chart.style.height=H+"px";chart.innerHTML="";chart.classList.toggle("multi-preview",!!(swapPreview&&swapPreview.kind==="multi")); // 3便プレビュー中だけ非対象バーを薄く（確定/取消の再描画で解除）
   const axis=document.createElement("div");axis.className="axis";axis.style.width=W+"px";
   axis.style.background=timeBandBg(false,64)+",linear-gradient(var(--panel),var(--panel))";
@@ -5544,8 +5680,18 @@ function render(){
   bn.textContent="現在時刻に戻す";
   bn.classList.toggle("active",refMin!=null);
   applyRegFocus(); // 同REGハイライトは再描画後も維持
-  deconflictLabels();
-  renderWarnings();renderBoard();renderTowList();renderRestrictions();updateChangeBadge();
+  if(labelSnap)restoreLabels(chart,labelSnap); // 時刻のみ: 衝突判定を省略し位置不変
+  else deconflictLabels();
+  { // P0: 非表示パネルは描画を遅延（バッジ・履歴・simハイライト等の副作用は維持）
+    const tab=currentListTab();
+    if(tab==="warn")renderWarnings();else{panelDirty.warn=true;updateWarnTabCount()}
+    if(["arr","dep","both"].includes(tab))renderBoard();
+    else{histDiff();panelDirty.board=true;panelDirty.rotation=true;panelDirty.history=true;
+      if(typeof boardSim!=="undefined"&&boardSim)applyBoardSimBars(computeBoardSim())}
+    if(tab==="spotctl"){renderTowList();renderRestrictions()}
+    else{panelDirty.tow=true;panelDirty.restr=true}
+  }
+  updateChangeBadge();
 }
 function enableNowDrag(handle,line){
   handle.addEventListener("pointerdown",ev=>{
@@ -5592,8 +5738,8 @@ function enableNowDrag(handle,line){
 function deconflictLabels(){
   const chart=$("chart");if(!chart)return;
   // 再判定時は前回のずらし/縮小/省略をリセットしてから測る
-  chart.querySelectorAll(".lbl-small,.lbl-hidden").forEach(el=>el.classList.remove("lbl-small","lbl-hidden"));
-  chart.querySelectorAll(".bar .arr,.bar .dep,.bar .tm,.bar .adsbtag,.bar .reg,.bar .towlabel,.bar .nightlabel,.axis .hour,.schedghost .schedtm").forEach(el=>{el.style.translate=""});
+  chart.querySelectorAll(LABEL_SEL+",.lbl-small,.lbl-hidden").forEach(el=>{
+    el.classList.remove("lbl-small","lbl-hidden");el.style.translate=""}); // P0: リセットを1回の走査に集約
   const cr=chart.getBoundingClientRect();
   const items=[];
   const add=(sel,prio,dir,mode)=>chart.querySelectorAll(sel).forEach(el=>{
@@ -5747,16 +5893,29 @@ function showWarnDetail(x,meta,opts={}){ // 競合クリックで飛んだ後に
       state.acceptedWarnings=[...(state.acceptedWarnings||[]).filter(a=>a.key!==x.key),{key:x.key,msg:x.msg,day:todayStr(),acceptedAt:Date.now()}];
       closeWarnDetail();render();toast(label+"（下の「対応済み一覧」から戻せます）")};
     if(x.level==="caution"){
-      const b=document.createElement("button");b.type="button";b.textContent="許容する";
-      b.onclick=markDone("許容しました");btns.appendChild(b)}
-    const db=document.createElement("button");db.type="button";db.textContent="対応した";
-    db.className="wd-done";db.onclick=markDone("対応済みにしました");btns.appendChild(db)}
+      const b=document.createElement("button");b.type="button";b.textContent="注意を許容する";
+      b.title="注意（caution）級だけを対応済み一覧へ下げます。赤エラーは許容できません。条件が変われば再判定され、「対応済み一覧」から戻せます";
+      b.onclick=markDone("注意を許容しました");btns.appendChild(b)}
+    const db=document.createElement("button");db.type="button";db.textContent="対応済みにする";
+    db.title="エラー含む全レベルを、この詳細カードから対応済み一覧へ下げます。赤エラーに使えるのはこちらだけです。「対応済み一覧」から戻せます";
+    db.className="wd-done";db.onclick=markDone("対応済みにしました");btns.appendChild(db);
+    const note=document.createElement("div");note.className="wd-note"; // 許容／対応の区別を常に見える形で明記（固定文のみ）
+    const noteLines=x.level==="caution"
+      ?["・「注意を許容する」は注意（caution）級だけ。赤エラーは許容できません",
+        "・「対応済みにする」はエラー含む全レベルを対応済み一覧へ下げます（詳細カードからだけ）",
+        "・どちらも「対応済み一覧」の「戻す／全て戻す」で戻せます。条件が変われば再判定されます"]
+      :["・赤エラーは「注意を許容する」では下げられません。使えるのは「対応済みにする」だけです",
+        "・「対応済みにする」はエラー含む全レベルを対応済み一覧へ下げます（詳細カードからだけ）",
+        "・「対応済み一覧」の「戻す／全て戻す」で戻せます。条件が変われば再判定されます"];
+    noteLines.forEach(t=>{const sp=document.createElement("span");sp.className="mi-b";sp.textContent=t;note.appendChild(sp)});
+    card.appendChild(note)}
   const cb=document.createElement("button");cb.type="button";cb.textContent="閉じる";
   cb.onclick=closeWarnDetail;btns.appendChild(cb);
   card.appendChild(btns);
   document.body.appendChild(card);
 }
 function renderWarnings(){
+  panelDirty.warn=false;
   const all=checkWarnings().filter(warnVisible);const el=$("warnings");el.innerHTML=""; // 当日分のみ（過去・翌日はエラー含め出さない。対応済み一覧・タブ件数も同じ）
   const gs=document.createElement("div");gs.className="gate-status";gs.textContent=gateStatusText();el.appendChild(gs);
   const grLine=gateReportLine();
@@ -5802,12 +5961,15 @@ const noB=document.createElement("button");noB.type="button";noB.textContent="�
 noB.onclick=ev=>{ev.stopPropagation();dismissGdtSuggest(x.gdtSuggest.key)};
 sg.appendChild(okB);sg.appendChild(noB);d.appendChild(sg);
 }
-    if(x.level==="caution"){ // コーションだけ許容可（エラーは消せない）
-      const b=document.createElement("button");b.className="warn-accept";b.textContent="許容する";
+    if(x.level==="caution"){ // 注意（caution）級だけ許容可（赤エラーは許容不可・詳細カードの「対応済みにする」だけ）
+      const b=document.createElement("button");b.className="warn-accept";b.textContent="注意を許容する";
+      b.title="注意（caution）級だけを対応済み一覧へ下げます。赤エラーは許容できません（詳細カードの「対応済みにする」だけ）。条件が変われば再判定され、「対応済み一覧」から戻せます";
       b.onclick=ev=>{ev.stopPropagation();pushUndo();
         state.acceptedWarnings=[...(state.acceptedWarnings||[]).filter(a=>a.key!==x.key),{key:x.key,msg:x.msg,day:todayStr(),acceptedAt:Date.now()}];
-        render();toast("許容しました（下の「対応済み一覧」から戻せます）")};
+        render();toast("注意を許容しました（下の「対応済み一覧」から戻せます）")};
       d.appendChild(b);
+    }else{ // エラー行はボタンなし。区別をtitleで明記（クリックで詳細カード）
+      d.title="赤エラーは「注意を許容する」では下げられません。クリックして詳細カードの「対応済みにする」で対応済み一覧へ下げられます（戻す可）";
     }
     d.onclick=()=>showWarnDetail(x,meta);el.appendChild(d);
   });
@@ -5825,9 +5987,10 @@ sg.appendChild(okB);sg.appendChild(noB);d.appendChild(sg);
     }
     if(acceptedNow.length>1){
       const allBtn=document.createElement("button");allBtn.textContent="全て戻す";
+      allBtn.title="「注意を許容する」「対応済みにする」のどちらで下げた分も全て戻します";
       allBtn.onclick=()=>{pushUndo();const keys=new Set(acceptedNow.map(x=>x.key));
         state.acceptedWarnings=(state.acceptedWarnings||[]).filter(a=>!keys.has(a.key));
-        render();toast("許容を全て戻しました")};
+        render();toast("対応済みを全て戻しました")};
       head.appendChild(allBtn);
     }
     box.appendChild(head);
@@ -5840,9 +6003,10 @@ sg.appendChild(okB);sg.appendChild(noB);d.appendChild(sg);
       warnHead(x).els.forEach(e=>row.appendChild(e));
       const m=document.createElement("span");m.className="aw-msg";m.textContent=x.msg;row.appendChild(m);
       const b=document.createElement("button");b.textContent="戻す";
+      b.title="この項目を対応済み一覧から戻します（「注意を許容する」「対応済みにする」のどちらでも戻せます）";
       b.onclick=ev=>{ev.stopPropagation();pushUndo();
         state.acceptedWarnings=(state.acceptedWarnings||[]).filter(a=>a.key!==x.key);
-        render();toast("許容を戻しました")};
+        render();toast("対応済みから戻しました")};
       row.appendChild(b);row.style.cursor="pointer";row.onclick=()=>showWarnDetail(x,meta,{noAccept:true});box.appendChild(row);
     });
     el.appendChild(box);
@@ -6107,7 +6271,7 @@ function renderBoardSim(map){
     const f=x.f;
     if(x.cancelled)return `${flightLabel(f)} #${f.spot} 欠航のため波及停止`;
     const etaTxt=x.eta!=null?`ETA ${fmt(x.eta)}（STA${x.arrDelay>=0?"+":""}${x.arrDelay}分）`:`出発遅れ+${x.arrDelay}分仮定`;
-    const gdtTxt=x.gdt!=null?` GDT ${f.end-f.start}→${x.gdt}分`:"";
+    const gdtTxt=x.gdt!=null?` GDT ${gdtMinutes(f)}→${x.gdt}分`:"";
     const etdTxt=f.dep?` ETD ${fmt(x.etd)}${x.etdDelay>0?`（STD+${x.etdDelay}分）`:"（STD維持・吸収）"}`:" 翌朝出発なし";
     return `${flightLabel(f)} #${f.spot} ${etaTxt}${gdtTxt}${etdTxt}`;
   });
@@ -6147,6 +6311,7 @@ function histDiff(){
   histSnap=cur;
 }
 function renderBoardHistory(){
+  panelDirty.history=false;
   const box=$("boardHistory");if(!box)return;
   box.innerHTML=boardHistory.length?boardHistory.slice(0,60).map(h=>{
     const d=new Date(h.at);
@@ -6368,6 +6533,7 @@ function rotPatternAssign(chains,evidence,fleet,night,seed){
   return assigned;
 }
 function renderRotation(){
+  panelDirty.rotation=false;
   const box=$("boardRotation");if(!box)return;
   const T0R=330,T1R=1410; // 05:30〜23:30（始発側5:30・夜23時以降で両端を揃える）
   const pct=m=>((m-T0R)/(T1R-T0R)*100).toFixed(3);
@@ -6620,14 +6786,14 @@ function openConnCandidates(id){
       &&(Math.abs(g.start-f.start)<=360||Math.abs(g.end-f.end)<=360))
     .map(g=>{
       const etaG=bestEta(g),delayG=etaG?Math.max(0,etaG.delay):0;
-      const gdtF=f.end-(g.start+delayG),gdtG=g.end-(f.start+delayF);
+      const gdtF=gdtDepEnd(f)-(g.start+delayG),gdtG=gdtDepEnd(g)-(f.start+delayF); // DLA SET済みはDLA時刻で新GDT計算
       const etdF=Math.max(0,dlaProposal(g.start+delayG)-f.end);
       const etdG=Math.max(0,dlaProposal(f.start+delayF)-g.end);
       return{g,gdtF,gdtG,etdF,etdG,minGdt:Math.min(gdtF,gdtG),
         prox:Math.abs(g.start-f.start)+Math.abs(g.end-f.end)};
     }).filter(c=>c.gdtF>0&&c.gdtG>0)
     .sort((a,b)=>b.minGdt-a.minGdt||a.prox-b.prox).slice(0,6);
-  showCandPanel(`<div class="rowline"><b>接続変更候補: ${esc(flightLabel(f))} ${esc(f.reg)} #${esc(f.spot)} GDT${f.end-f.start}分${delayF?`（ETA+${delayF}分）`:""}</b>
+  showCandPanel(`<div class="rowline"><b>接続変更候補: ${esc(flightLabel(f))} ${esc(f.reg)} #${esc(f.spot)} GDT${gdtMinutes(f,f.start+delayF)}分${delayF?`（ETA+${delayF}分）`:""}</b>
     <button type="button" onclick="closeCandPanel()">閉じる</button></div>
     <p class="note" style="margin:2px 0">到着側交換です: 到着便・STA・REG（機材）・到着SPOTを相手と入れ替え、出発便・STDは不変。着陸前に接続を変更し、トーイングイン予定は余裕があれば出発スポットへ直接ブロックイン、STDまで35分未満なら到着SPOTに留まって出発します。新GDTはETA遅れ考慮。</p>`+
     (cands.length?cands.map(c=>`<div class="cand-row">
@@ -6796,7 +6962,7 @@ async function copyFlightInfo(id){
   const f=state.flights.find(x=>x.id===id);if(!f)return;
   const m=metaOf(f);
   const text=[f.arr||"",fmt(f.start),f.from||"",f.spot,f.reg,f.dep||"",fmt(f.end),f.to||"",
-    f.arr&&f.dep?(f.end-f.start)+"分":"",m.memo||"",(m.tags||[]).join(",")].join("\t");
+    f.arr&&f.dep?gdtMinutes(f)+"分":"",m.memo||"",(m.tags||[]).join(",")].join("\t");
   toast(await copyTextWithFallback(text)?"便情報をコピーしました":"コピーできませんでした");
 }
 function openFlightMenu(id,x,y,fromList){ // 一覧行からはモニター専用（変更系なし）
@@ -6869,7 +7035,7 @@ function openFlightDetail(id,fromList){
     ["到着便 / 出発便",`${f.arr||"—"} → ${f.dep||"—"}${f.cancelled?"（欠航）":""}`],
     ["STA / STD",`${f.arr?fmtRef(f.start):"—"} / ${fmtRef(f.end)}`],
     ["ATA・ETA / ATD・DLA",`${eta?fmt(eta.eta)+`（${eta.actual?"ATA・羽田公式":eta.source+"ETA"}・STA${eta.delay>=0?"+":""}${eta.delay}分）`:"—"} / ${hd&&hd.actual?fmt(hd.t)+`（ATD・羽田公式・STD${hd.delay>=0?"+":""}${hd.delay}分）`:effDepEnd(f)>f.end?fmt(effDepEnd(f))+`（DLA・${hd&&hd.t>=effDepEnd(f)?"羽田公式":"手動DLA SET"} +${effDepEnd(f)-f.end}分）`:"—"}`],
-    ["前間隔 / GDT / 後間隔",`${buf.prev?buf.prev.gap:"—"} / ${f.arr&&f.dep&&!f.night&&!f.standby&&f.start>=0&&f.end<1440?`${f.end-f.start}分${eta?`（${eta.actual?"ATA":"ETA"}基準 ${f.end-eta.eta}分）`:""}`:"—"} / ${buf.next?buf.next.gap:"—"}（#${buf.spot}・同スポット）`],
+    ["前間隔 / GDT / 後間隔",`${buf.prev?buf.prev.gap:"—"} / ${f.arr&&f.dep&&!f.night&&!f.standby&&f.start>=0&&f.end<1440?`${gdtMinutes(f,eta?eta.eta:f.start)}分${gdtDepEnd(f)!==f.end||eta?`（${eta?(eta.actual?"ATA":"ETA")+"基準・":""}${hd&&hd.actual?"ATD":f.dla&&f.dla>=gdtDepEnd(f)?"DLA SET":gdtDepEnd(f)>f.end?"ETD":"STD"} ${fmt(gdtDepEnd(f))}基準・定刻GDT ${f.end-f.start}分）`:""}`:"—"} / ${buf.next?buf.next.gap:"—"}（#${buf.spot}・同スポット）`],
     ["SPOT / REG",`${nt?"#"+nt.spot+"⇢":""}#${f.spot} / ${f.reg}`],
     ["出発地 / 目的地",`${f.from||"—"} → ${f.to||"—"}`],
     ["前後の便",`前 ${buf.prev?buf.prev.label:"—"} / 後 ${buf.next?buf.next.label:"—"}`],
@@ -7084,6 +7250,7 @@ const BOARD_COL_W={arr:60,dep:60,reg:50,spot:100,sta:58,std:58,ata:96,dla:96,
   diffA:52,diffD:52,from:60,to:60,prev:72,gdt:58,next:72,conn:344,note:216,ops:64};
 /* board-col-widths:end */
 function renderBoard(){
+  panelDirty.board=false;
   histDiff();
   const now=refNow();
   const spotKey=sp=>{const i=SPOTS.indexOf(sp);return i<0?999:i};
@@ -7142,7 +7309,8 @@ function renderBoard(){
     const dla=showDep&&!(hdB&&hdB.actual)&&effEndB>f.end?effEndB-f.end:0; // DLA表記は遅延時（effEndB>STD）のみ。定刻/早発は「—」、ATD実績は従来どおりATD表示
     const remain=showDep&&!f.cancelled?effEndB-now:null;
     const gdtBase=f.arr&&f.dep&&!f.night&&!f.standby&&f.start>=0&&f.end<1440?f.end-f.start:null;
-    const gdt=gdtBase!=null&&etaB&&etaB.source==="羽田公式"?f.end-etaB.eta:gdtBase; // 羽田公式ETA/ATA基準GDT
+    const gdtDepB=gdtBase!=null?gdtDepEnd(f):null; // DLA SET済みはDLA時刻（公式ETDが遅ければETD、ATD確定後はATD）
+    const gdt=gdtBase!=null?gdtDepB-(etaB&&etaB.source==="羽田公式"?etaB.eta:f.start):null; // 到着側は従来どおり羽田公式ETA/ATA、無ければSTA
     const spotTxt=`${ntB?"#"+ntB.spot+"⇢":""}#${f.spot}`;
     const note=nukiOf(f)?"中抜き#"+nukiOf(f).spot:ntB?"夜間トーイング"+fmt(ntB.at)
       :f.towFrom?`トーイングイン ${fmt(f.start)} #${f.towFrom}⇢#${f.spot}`
@@ -7222,7 +7390,7 @@ function renderBoard(){
       dla:`<td class="c-depcol c-etdcol">${etdCell}</td>`,diffD:`<td class="c-depcol c-diffcol">${depDiffCell}</td>`,
       to:`<td class="c-depcol">${esc(showDep?f.to||"—":"—")}</td>`,
       prev:`<td title="#${esc(buf.spot)} 前便 ${esc(buf.prev?buf.prev.label:"なし")}${buf.prev?`（間隔${buf.prev.gap}分）`:""}（同スポット・他社含む）"><span class="buf" style="${bufStyle(buf.prev?.gap)}">${buf.prev?durTxt(buf.prev.gap):"—"}</span></td>`,
-      gdt:`<td${gdt==null?"":` title="GDT ${gdt}分${etaB&&etaB.source==="羽田公式"?`（${etaB.actual?"ATA":"ETA"}基準・定刻GDT ${gdtBase}分）`:""}"`}>${gdt==null?"—":`<span class="buf" style="${gdtStyle(gdt)}">${durTxt(gdt)}</span>`}</td>`,
+      gdt:`<td${gdt==null?"":` title="GDT ${gdt}分${etaB&&etaB.source==="羽田公式"||gdtDepB!==f.end?`（${etaB&&etaB.source==="羽田公式"?(etaB.actual?"ATA":"ETA")+"基準・":""}${hdB&&hdB.actual?"ATD":f.dla&&f.dla>=gdtDepB?"DLA SET":gdtDepB>f.end?"ETD":"STD"} ${fmt(gdtDepB)}基準・定刻GDT ${gdtBase}分）`:""}"`}>${gdt==null?"—":`<span class="buf" style="${gdtStyle(gdt)}">${durTxt(gdt)}</span>`}</td>`,
       next:`<td title="#${esc(buf.spot)} 後便 ${esc(showDep&&buf.next?buf.next.label:"なし")}${showDep&&buf.next?`（間隔${buf.next.gap}分）`:""}（同スポット・他社含む）"><span class="buf" style="${bufStyle(showDep?buf.next?.gap:null)}">${showDep&&buf.next?durTxt(buf.next.gap):"—"}</span></td>`,
       conn:`<td>${connFlow}</td>`,
       note:`<td class="c-notecol">${esc(note)}${m.memo?`<span class="memotxt">${esc(m.memo)}</span>`:""}${simTxt?`<span class="simchip">${esc(simTxt)}</span>`:""}</td>`,
@@ -7251,9 +7419,10 @@ function renderBoard(){
     `${regFocus?` / REG ${regFocus} ハイライト中`:""}`;
   renderBoardSim(simMap);
   applyBoardSimBars(simMap);
-  renderNightList();
-  renderRotation();
-  renderBoardHistory();
+  {const tab=currentListTab(); // P0: 非表示パネル（トーイング/ローテーション/履歴）は表示時まで遅延
+    if(tab==="spotctl")renderNightList();else panelDirty.tow=true;
+    if(tab==="rotation")renderRotation();else panelDirty.rotation=true;
+    if(tab==="history")renderBoardHistory();else panelDirty.history=true;}
 }
 function towKindLabel(from,to){ // 機材移動の種別（英語ラベル）: ハンガー端点を優先、次にPBB、オープン/ハンガー前同士は行き先
   const cat=sp=>{const t=SPOT_INFO[sp]&&SPOT_INFO[sp].type;
@@ -7268,6 +7437,7 @@ function towKindLabel(from,to){ // 機材移動の種別（英語ラベル）: �
   return"TOWING";
 }
 function renderTowList(){
+  panelDirty.tow=false;
   const tow=[],nuki=[];
   state.flights.forEach(f=>{
     if(f.towFrom)tow.push({id:f.id,t:f.start,depT:f.end,kind:towKindLabel(f.towFrom,f.spot),flt:`${f.dep}`,from:f.towFrom,to:f.spot,reg:f.reg,note:`STD ${fmt(f.end)}`});
@@ -7302,6 +7472,7 @@ tow.push({id:f.id,t:f.start,depT:f.end,night:true,kind:"NGT STAY",flt:`${f.arr||
 }
 function fitTowNuki(){/* 自然な高さで全件表示するため文字圧縮はしない */}
 function renderRestrictions(){
+  panelDirty.restr=false;
   const manual=state.restrictions.map(r=>
     `<div class="rrow"><span><b>#${esc(r.spot)}</b></span><span>${fmt(r.start)}〜${fmt(r.end)}</span><span class="mini">手動</span><button onclick="openRestriction(${r.id})">編集</button></div>`);
   const auto=autoRestrictions(state).map(r=>
@@ -7861,7 +8032,7 @@ function swapPreviewScore(sim,ids){ // 簡易スコア1行: 重なり最大／GD
   try{
     const ov=Math.max(0,multiSwapMaxOverlap(sim,ids));
     const targets=sim.flights.filter(f=>ids.includes(f.id));
-    const gdt=targets.length?Math.min(...targets.map(f=>f.end-f.start)):0;
+    const gdt=targets.length?Math.min(...targets.map(f=>Math.max(f.end,f.dla||f.end)-f.start)):0; // DLA SET済みはDLA時刻でGDT計算
     let restr=0;const bands=allRestrictions(sim);
     targets.forEach(f=>segments(f).forEach(sg=>{
       if(bands.some(r=>r.spot===sg.spot&&Math.min(r.end,sg.end)-Math.max(r.start,sg.start)>0))restr++;}));
@@ -8097,7 +8268,7 @@ function msEvaluate(){ // 現在の選択・方向でシミュレーションし
   const blocked=[];
   const cautions=[...assess.blocked.map(w=>w.msg),
     ...assess.cautions.filter(w=>!/^gdt(eta)?\|/.test(w.key)).map(w=>w.msg)]; // GDTは下で対象便分を明示
-  simFlights.forEach(f=>{const gdt=f.end-f.start;
+  simFlights.forEach(f=>{const gdt=Math.max(f.end,f.dla||f.end)-f.start; // DLA SET済みはDLA時刻でGDT計算
     if(gdt<=0)blocked.push(`SKY${f.dep} STD ${fmt(f.end)} がSTA ${fmt(f.start)} 以前です（${f.reg} #${f.spot}）`);
     else if(gdt<35)cautions.unshift(`SKY${f.dep} GDT${gdt}分（35分未満） ${f.reg} #${f.spot}`)});
   const ids=flights.map(f=>f.id);
@@ -8617,8 +8788,8 @@ const HELP={
   btnManual:["マニュアル入力", "新規便を手入力で追加（保存するまで追加されません）。既存便はバーをタップして編集。前日バーは編集不可。"],
   btnSpotSwap:["スポット入れ替え", "スポットだけを2便で入れ替えます。1便目→2便目のバーをタップ（Esc／再押下で取消）。接続・REG・STD/STA・DLAは変わりません。", "ボタンを押さなくても、バーを縦ドラッグして別のSKYバーの上へ落とすとスポット入れ替えになります（空き行へは従来のスポット移動）。右クリックメニューからも開始できます。到着スポットが旧出発スポットと同一の通常便は到着も追随し、夜間到着PBB等の特殊形は保持します。Undo可、変更テキストにスポット変更として出ます。"],
 btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった切って交換します（便まるごとではありません）。バー前半（到着側）か後半（出発側）をタップし（区間が分かれる中抜き・トーイングイン便は、到着区間全体が到着側、中抜き区間は前半が到着側・後半が出発側、戻し／出発区間全体が出発側。選択枠は最初区間の前半／最後区間の後半だけに実区間内で出ます）、相手の同じ側をタップすると画面上部（チャート直上）にプレビューが出て、フロー図（チャート）自体が入替後の形（対象バー赤破線）になります。確定／取消は上部プレビューからで、確定前は保存データ不変、取消で元の形に戻ります。", "出発側交換は便名・STD・行先を交換し、機材REG・到着側は到着機材そのままです。新STDまで35分未満のトーイングイン予定は取消して到着SPOTに留まって出発し、空いたSPOTは相手の中抜き戻し先へ回して戻し時刻も再計画します。相手が中抜き先（#501等）に置いたまま出発SPOT化している形（到着PBB・中抜き先＝出発SPOT／中抜き情報なし）でも中抜き継続として扱い、空いたPBBへSTD60分前目安（60〜35分前）でトーイングで戻す形に再計画します（中抜き出しは既存の中抜き／トーイング時刻、無ければ到着30分後の仮時刻。例: 一時編集で018→027の後半→510→523の後半をタップすると、018→523は#22据え置き、510→027は中抜き#501維持→19:00に#19戻しでプレビュー確定できます）。到着側交換は到着便・STA・REG（機材）・中抜き・到着SPOTを交換し、出発便名・STDは不変です。トーイングイン予定は余裕があれば出発SPOTへ直接ブロックイン、STDまで35分未満なら到着SPOT留置出発になり、中抜き戻しはSTD60〜35分前へ寄せます。再計画・解除・仮時刻調整はプレビューで明示します。競合が増える交換は上部プレビューで確定不可（理由表示）、注意は上部プレビューに表示します。確定後はUndo可。モード中の上部バーの「3便以上」ボタンで選択ポップアップを開き、当日出発便を順番に3便以上選んで出発側だけを巡回入れ替えできます（順回転＝各機材が次の便へ、逆回転＝前の便へ。REG・SPOT・到着側不変。選択順は①→②→③→①の巡回矢印表示で回転方向に追随し、「STD順に並べる」・並べ替え・取消・全解除・検索付き）。選択後「チャートでプレビュー」でポップアップを閉じ、上部プレビュー（番号付きチップ）＋チャートで確認してから確定します（プレビュー中は前半/後半オーバーレイを隠し、対象バーだけ赤破線＋選択順番号バッジ、非対象バーは薄く表示。確定／取消で通常表示に戻ります）。3便以上は新STDがSTA以前の物理的不可能だけ確定不可で、重なり・GDT不足・新規競合は注意（件数＋代表例）表示の上で確定できます（後で調整）。2便交換は従来どおり新規エラーで確定不可です。夜間駐機翌朝出発・欠航・他社便は対象外、モニターでは不可）。"],
-  btnChangeMenu:["変更メニュー", "変更系の操作を集約したメニューです。一時編集／現在の形を保存／保存した形に戻す／状態に戻す／変更を取り消す／取り消しをやり直す、が入っています。スポット入れ替え／接続入れ替え／変更テキストは上部バーに表出ししています（上部メニューは1段固定で、収まらない幅では横スクロール1行になります）。", "変更テキストの件数は表出しの「変更テキスト（○件）」ボタンに出ます。一時編集モード中はこのボタンが黄色く強調され、一時編集の確定／破棄はメニューの外（上部バー）にそのまま出ます。モニター表示では「変更」メニュー自体と表出しの3ボタンが出ません。"],
-  btnFold:["その他の操作（⋯）", "表示範囲／時間軸縮小・拡大／便追加／モニターURLコピー／インプットデータ／マニュアル入力／蓄積エクスポート／活用データ一括エクスポート／蓄積インポート／診断バンドル／社内公式データ設定／夜間駐機・トーイング／音声、が入っています。"],
+  btnChangeMenu:["変更メニュー", "変更系の操作を集約したメニューです。一時編集／現在の形を保存／保存した形に戻す／状態に戻す／変更を取り消す／取り消しをやり直す、が入っています。スポット入れ替え／接続入れ替え／変更テキストは上部バーに表出ししています（上部メニューは1段固定で、収まらない幅では横スクロール1行になります）。", "各項目には見出しの下に箇条書きの詳細説明（用途・操作・注意点、3〜4行）が常に見える形で付いています。変更テキストの件数は表出しの「変更テキスト（○件）」ボタンに出ます。一時編集モード中はこのボタンが黄色く強調され、一時編集の確定／破棄はメニューの外（上部バー）にそのまま出ます。モニター表示では「変更」メニュー自体と表出しの3ボタンが出ません。"],
+  btnFold:["その他の操作（⋯）", "表示範囲／時間軸縮小・拡大／便追加／モニターURLコピー／インプットデータ／マニュアル入力／蓄積エクスポート／活用データ一括エクスポート／蓄積インポート／診断バンドル／社内公式データ設定／夜間駐機・トーイング／音声、が入っています。各項目には見出しの下に箇条書きの詳細説明（用途・何が起きるか・注意点）が常に見える形で付いています。", "メニューは2列（左7項目／右7項目）で開き、内側縦スクロールなしで全項目に届きます。インプットデータ／マニュアル入力は青いprimary表示のままです。モニター表示では「⋯」自体が出ません。"],
   btnGateLearnImport:["蓄積インポート", "蓄積エクスポート／活用データ一括エクスポートのJSONから、ゲート学習観測だけを取り込みます。ファイル選択後に差分件数（新規／同一／同日競合／イレギュラー日）を確認してからマージし、同日競合はインポート側で上書きします。不正なJSONでは何も変えません。便データ・制限・他社バーは変更しません。モニターでは表示されません。"],
   btnDiagBundle:["診断バンドル", "直近の画面エラー（最大20件）と公式取得の最終成功・失敗回数をJSONでダウンロードします。認証情報は含みません。モニターでは表示されません。"],
   btnChange:["変更テキスト", "基準から変えた機材・スポット・中抜き・トーイングだけを全社チャット用テキストにします。コピーして貼るだけ（自動送信なし）。"],
@@ -8648,16 +8819,16 @@ btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった
   btnMonitorCopy:["モニターURLコピー", "閲覧専用URL（?view=monitor）をコピー。モニター側は編集不可・自動更新（同一ブラウザの編集は即反映）。"],
   btnAddRestriction:["制限を追加", "スポットが使えない時間帯（赤斜線の制限帯）を追加します。"],
   legend:["凡例", "バーはスポット占有ベースです（実体=そのスポットを占有している区間）。黄緑=これから出発、水色半分=飛行中、灰=出発済（ATA〜ATD実績占有）、薄紫=夜間駐機（確定前含む。確定後は左紫・右=出発側色）、赤点線（細く薄く控えめ）=遅れ、薄青斜線=早着/早発、青点線=トーイング、赤斜線=制限／重なり。", "到着遅れSTA→ATAは未占有なので赤点線のみ、出発遅れSTD→ATD/DLAは占有継続・見込みで赤点線、早発ATD→STDは占有終了後の薄青斜線ゴースト、早着分は薄青斜線。灰＋黄緑半分=到着済み・折り返し未出発。今夜の夜間駐機バーは確定前含め薄紫一色（STAYも薄紫でREG STAY表示、REGは翌01:00に1個だけ）、確定後は左紫・右=出発側色で翌朝便名・時刻がバー右側に出ます。前日夜〜翌朝は左紫・右=出発側色、REGは01:00に加え早朝の出発側にも表示します（朝トーイングイン出発バー含む）。薄い色=他社バー（編集不可・REGなし）。破線・斜線の薄いバー=前日/翌日表示（表示のみ・編集不可・REGなし）。"],
-  list:["一覧表", "到着〜出発を1行で確認。便名タップでチャートへ、REGタップで同REGハイライト、接続便タップでジャンプ。", "列は到着タブ=ARR／FROM／REG／SPOT／STA／ATA・ETA／DIFF／PREV／GDT／NEXT／CONNECTION／REMARKS／詳細、出発タブ=DEP／TO／REG／SPOT／STD／ETD／DIFF／PREV／GDT／NEXT／CONNECTION／REMARKS／詳細、到着/出発タブ=ARR／REG／SPOT／STA／ATA・ETA／DIFF／FROM／DEP／STD／ETD／DIFF／TO／PREV／GDT／NEXT／CONNECTION／REMARKS／詳細の順で到着と出発を統一（テキストでコピー・印刷も同じ列順。STA列はSTA時刻だけ、ATA/ETA列はSTAとDIFF列の間で、赤く目立たせず背景色で区別（ATA=灰・飛行中ETA=水色・出発前ETA=黄緑、ADS-B推定は破線枠）、DIFF列は+25/-9等の数字だけ、情報なし・到着便なし・前日到着行は「—」。ETD列はSTDとDIFF列の間で、赤く目立たせず背景色で区別（ATD=灰・未出発の遅延見込みは羽田公式・手動DLA SETとも「DLA」表記に統一し黄緑、手動分は破線枠）、差分は隣のDIFF列に数字だけ、遅延なし・情報なし・夜間行は「—」。ATA/ETAチップはチャート到着側、DLAチップは出発側へジャンプし、編集はできません。出発タブでは到着系列（ARR／STA／ATA・ETA／DIFF／FROM）を、到着タブでは出発系列（DEP／STD／ETD／DIFF／TO）を出さず、REG／SPOTは便名の次に1回だけ出ます。到着タブも出発順（STD順）に合わせて表示します（STA順は並び順選択時のみ）。前後間隔・GDTは数字のみ・タイトほど赤のヒートマップ、60分超だけ時:分（135→2:15、60は60、-75→-1:15、テキストコピー・印刷も同じ）、接続チップは最新ローテーション便列の前2便・対象便・後2便（5枠固定・単便表示・羽田無関係区間含む、状態色は出発済=灰・飛行中=水色・これから=黄緑。翌日便（夜間駐機の翌朝出発含む）は決まっていないため空きスロットで矢印も出さず、TSV CONNECTION PREV/NEXTも空欄）、夜間最終便はGDTなし。到着便なし便はSTA「—」・トーイングイン時刻はREMARKS）、到着/出発切替、一覧はモニター専用（変更はチャートから）、テキストでコピー、印刷、当日分のみ（早朝001 STDから今夜最遅STAまで。接続チップの前2後2便も当日運航分だけ（当日外は空きスロットで対象便の位置は固定）。翌日便は接続チップにも出さず空きスロットにし、夜間行のDEP/STD列は「—」のまま。出発済み行は薄い灰色）。下部タブは競合チェック／到着／出発／到着/出発／機材ローテーション（REG×時間ガント05:30〜23:30、飛行区間だけ着色（出発済=灰・飛行中=水色・これから=うぐいす色）・地上空港コードは始発（始発便バーの左側）・最終到着（最終便バーの右側）・便間（中央）とも小さく薄く同スタイル、全機材実績（2026-12-13〜19）で多い基本パターンを日付によらず模して表示し（機材グリ・曜日運休でずれる仮置き。7Tは整備で空行）、バーは時刻表STD〜STAのみでATA/ATD等の実績は取り込まず、前夜に各空港へ到着した機材位置から今日のパターンを予想して（2026-12-20は基本パターンではなく12/19実績の最終到着が種。7T・7Xは種なし）、ADS-Bは便名→REG照合だけで証拠が出たらそのREG行へ割り当てを修正します（今夜位置は明日の予想材料として保存され、予測が伝播します。実績の記録ではありません）。上部空港タブで離発着ハイライト（地上空港コードの強調も同程度）。タブ自体は表示専用ですが、基本パターンの羽田接続はフロー図の接続デフォルトと公式ゲート取得時の逆算組替にも使います）／夜間駐機・トーイング／夜間駐機案の作成／引き継ぎ／変更履歴（一番右）。遅延集計は独立タブではなく、出発タブの一覧表の下に区切り見出し付きで表示します（出発SKY001〜729をSTD順に全便、便名／目的地／STD／DLA・ATD／遅延分／REG／SPOTと対象・遅延便数・合計・平均・最大の集計、遅延分はSTD基準。印刷ボタンで集計だけをA4印刷でき、一覧印刷には混ざりません。到着／到着・出発タブには出ません）。CSV/Excel貼り付けはインプットデータから。"],
-  warnings:["競合・注意チェック", "重なり・制限抵触・短いグランドタイム等をチェック。項目クリックで該当バーへ。左端が対応時間、一言分類（SPOT競合・SPOT変更・機材変更・遅延設定・トーイング等）付き。上部の凡例と行の背景は優先度で、要対応／注意（ほっとくとまずい）／改善（対応すると運用が良くなる）の3つです。未許容は優先度→対応時間順、対応済み一覧は許容した最新順で、初期表示は最新5件だけです（見出しに全体件数）。6件以上ある時は「過去履歴（残りN件）」ボタンで残りも展開でき、「過去履歴を閉じる」で最新5件に戻ります（5件以下ではボタンなし）。黄色は「許容する」で消せます（エラーは不可）。翌朝出発の夜間駐機便（513・303等）との10分以内の重なりは、夜間駐機で変更する可能性が高いためコーションを出しません。競合チェックは運航日当日分だけ表示します（過去分・翌日分はコーションもエラーも出しません。進行中の競合・制限抵触と今夜の到着・トーイング・夜間駐機に関するものは残し、翌朝出発に起因するものは出しません。遅延・GDT不足はSTDを過ぎてもATD未確定なら未出発として提案時刻・公式ETD・DLA SETの遅い方+60分まで残し、ATD確定後は出しません。深夜0〜3時は24:00〜27:00の未来分が当日分です。対応済み一覧・タブ件数・新規検出ポップアップ・怪しい配置候補も同じ絞り込みです）。", "PBB #19-22・#25・#29優先。夜間PBB駐機可は#19・#20・#21・#22・#25（#29は夜間他社駐機で不可）。#41・#501・#401Rは借用で夜間は最終手段、#206-208はバス可だが非推奨、#1BAY・#2BAY・#1Cは駐機のみ。翌朝使わない機材がPBBを占有したら外へ出し、空いたPBBへ翌朝出発機を直接入れる候補を提案。夜間到着PBBの自動配置は518到着が#29優先（#29が使えない場合のみ空きPBB優先・出発優先へフォールバック）、他便は空きPBB優先で、出発便が迫るPBBは軽く回避します（注意レベルの好み）。到着=出発スポットが原則。日中PBB2時間超は中抜き目安（必須ではない）。中抜き出しは到着+30分、戻し完了は出発35分前が目安。トーイングは1回15分（同時数の上限なし）。PBB前後は15分希望・10分許容・10分超はエラー。制限帯への抵触は10分以内は注意（ポップアップなし）、10分超はエラー。ただし#21の自動制限帯（JAL共用）だけは分数にかかわらず注意のみで、エラー・新規検出ポップアップは出しません（#25・#29の自動制限帯と手動制限は従来どおり）。APUは地上35分未満でON、オープン駐機は1時間未満ON・1時間以上OFFデフォルト（中抜き区間は表示なし）。遅延20分以上は接続変更検討（ETA由来は【推測】）。PBB被りは到着便・出発便どちらを動かしてもよく、出発便を動かす場合は客がゲート待機のため注意表示のみ（原則撤廃）。公式ゲートは当日出発便のみを対象に10分ごとに自動取得し（翌日ゲートは見ません）、公式表示との食い違いは競合・注意が生じても基本は公式を正として自動反映します（採用分は競合チェック上部に「公式採用履歴 HH:MM SKY015 #20→#25」の形で最新1件だけ横1行表示されます（履歴データは当日分・最大20件保持、長い場合は省略＋titleで全文）。競合は警告として残ります。差分が8便以上でも公式を正として全便自動反映し（大量変更時はポップアップだけ抑制）、取得失敗・検証不合格時は前回保持。公式ゲートは便ごとに運航日単位で学習記録し（同日内の変更はその日の観測を最新に置換）、直近14運航日の最頻ゲート（同曜日観測2日以上なら同曜日優先・最低2日分）を学習デフォルトとして初期配置に反映し、運航日切替・当日初回起動で公式未取得の間は1回だけ仮適用します（10分超の重なりを作る便・夜間・中抜き形は対象外。公式取得後は公式が上書き。ステータス行に学習デフォルト便数を併記）。中抜き便の公式ゲート変更は、戻し区間が被らなければ接続不変で寄せ、被る場合は到着ゲートが公式に無いため到着spotが公式出発ゲートと一致する到着便からの接続を仮説として自動組替します（例: 018→523 #22据え置き／510→027 中抜き#501→19:00 #19。候補が無ければ未適用＋警告。組替は公式採用履歴・トーストで事後報告し、変更テキストにも出ます）。あわせて公式ゲート適用の後段で、フロー接続を機材ローテーション基本パターンの羽田接続へ逆算して寄せる接続組替も行います（出発SPOTは公式優先、地上120分超は中抜き再計画、夜間は駐機維持（競合する場合だけ空き駐機へ）で到着PBB・トーイング時刻再計画、組替後重なり0の場合だけ適用）。手動で接続・スポット等を変更した便と、ADS-B実証拠（便名→REG）で出発便と前便の機材が食い違う便は自動組替しません。同じ出発便の自動組替は1日1回だけで、人間が戻したら自動では戻しません。モニター・一時編集（仮置き）中は実行しません。事後報告は公式採用履歴・トーストに「接続組替（ローテーション逆算） 前便→出発便 #SPOT」の形で残り、baselineは追随させず変更テキストに出ます（Undo可）。共用#21・#25・#29で他社帯に抵触すると「公式ゲート要再確認」候補を先頭表示。REGはADS-B実測＞ローテーション／履歴仮説＞空きREG仮割当の優先順位で、二重アサインは低優先側へ空きREGを仮割当して解消します（ADS-B同士の衝突だけ警告に残ります）。新規の競合・遅延等だけポップアップ（既存は繰り返しません）。GDT35分未満の便には提案時刻（社内公式→羽田公式ETA/ATA→ADS-B実測→公式補助のETA/ATAがあればETA/ATA+35、無ければSTA+35、5分単位切上げ）と採用／見送るが出ます（自動適用なし。採用でDLA SET。STDを過ぎてもATD未確定なら提案を出し続け、ATD確定後は出しません。公式ETD・DLA SETで実効グランド35分以上なら確保済みとして提案は出さず、警告文に確保時刻を出します。定刻GDT35分以上でETA遅れも無い便には提案を出さず、便編集ポップアップでも確保済みなら提案文自体を出しません（手動DLA SET入力欄は残ります）。DLA SETは運航日切替（03:00）で全便クリアし、前日の設定を今日の同じ便名へ持ち越しません。見送りは同じ提案時刻の間は再表示しません（ETAが数分動いても提案時刻が同じなら再表示せず、提案時刻が変われば再提案）。到着機が出発地地上でETAが取れない場合は提案時刻を推測で作らず、STA+20分を過ぎても出発前表示なら接続変更疑いとして出します）。羽田公式の到着/出発時刻も同じ10分周期で取得し、到着済みはATA（バー左端・左下時刻が実時刻、STA→ATAの遅れは未占有区間として赤点線のみ）、未到着の確定遅延は羽田公式ETAとして反映します（優先順位: 社内公式→羽田公式ETA/ATA→ADS-B実測→スカイマーク公式ETA補助）。出発側は未出発で遅い時、バー実体をmax(DLA SET, 公式ETD)まで伸ばして遅れ分に赤点線を重ね、出発済みはATA〜ATDの実績スポット占有区間を灰にしATDをチャート右下時刻・右端（遅延は占有継続の灰の上にSTD→ATD赤点線、早発は占有終了でバー実体をATDで終えATD→STDは薄青斜線ゴースト）・title・一覧・便詳細に出します（ATD確定後は実績優先、保存DLAは消しません）。実績（ATA/ATD）で競合が生じても確認・採用待ちなしで表示へ反映し、競合は警告表示に残します（ゲート差分が8便以上でもスポットとあわせて時刻実績を反映）。表示のみで便データ・保存データは書き換えず、手動DLA SETも上書きしません。到着取得だけ失敗してもゲート適用は止まらず、失敗分は前回保持です。"],
+  list:["一覧表", "到着〜出発を1行で確認。便名タップでチャートへ、REGタップで同REGハイライト、接続便タップでジャンプ。", "列は到着タブ=ARR／FROM／REG／SPOT／STA／ATA・ETA／DIFF／PREV／GDT／NEXT／CONNECTION／REMARKS／詳細、出発タブ=DEP／TO／REG／SPOT／STD／ETD／DIFF／PREV／GDT／NEXT／CONNECTION／REMARKS／詳細、到着/出発タブ=ARR／REG／SPOT／STA／ATA・ETA／DIFF／FROM／DEP／STD／ETD／DIFF／TO／PREV／GDT／NEXT／CONNECTION／REMARKS／詳細の順で到着と出発を統一（テキストでコピー・印刷も同じ列順。STA列はSTA時刻だけ、ATA/ETA列はSTAとDIFF列の間で、赤く目立たせず背景色で区別（ATA=灰・飛行中ETA=水色・出発前ETA=黄緑、ADS-B推定は破線枠）、DIFF列は+25/-9等の数字だけ、情報なし・到着便なし・前日到着行は「—」。ETD列はSTDとDIFF列の間で、赤く目立たせず背景色で区別（ATD=灰・未出発の遅延見込みは羽田公式・手動DLA SETとも「DLA」表記に統一し黄緑、手動分は破線枠）、差分は隣のDIFF列に数字だけ、遅延なし・情報なし・夜間行は「—」。ATA/ETAチップはチャート到着側、DLAチップは出発側へジャンプし、編集はできません。出発タブでは到着系列（ARR／STA／ATA・ETA／DIFF／FROM）を、到着タブでは出発系列（DEP／STD／ETD／DIFF／TO）を出さず、REG／SPOTは便名の次に1回だけ出ます。到着タブも出発順（STD順）に合わせて表示します（STA順は並び順選択時のみ）。前後間隔・GDTは数字のみ・タイトほど赤のヒートマップ、60分超だけ時:分（135→2:15、60は60、-75→-1:15、テキストコピー・印刷も同じ）。GDTはDLA SET済みならSTDではなくDLA SET時刻で計算します（未出発で羽田公式ETDがさらに遅ければ遅い方、ATD確定後はATD。例: ETA15:11・DLA15:50ならGDT39分。セルtitleにETA/ATA・DLA SET/ETD/ATDの基準と定刻GDTを表示）、接続チップは最新ローテーション便列の前2便・対象便・後2便（5枠固定・単便表示・羽田無関係区間含む、状態色は出発済=灰・飛行中=水色・これから=黄緑。翌日便（夜間駐機の翌朝出発含む）は決まっていないため空きスロットで矢印も出さず、TSV CONNECTION PREV/NEXTも空欄）、夜間最終便はGDTなし。到着便なし便はSTA「—」・トーイングイン時刻はREMARKS）、到着/出発切替、一覧はモニター専用（変更はチャートから）、テキストでコピー、印刷、当日分のみ（早朝001 STDから今夜最遅STAまで。接続チップの前2後2便も当日運航分だけ（当日外は空きスロットで対象便の位置は固定）。翌日便は接続チップにも出さず空きスロットにし、夜間行のDEP/STD列は「—」のまま。出発済み行は薄い灰色）。下部タブは競合チェック／到着／出発／到着/出発／機材ローテーション（REG×時間ガント05:30〜23:30、飛行区間だけ着色（出発済=灰・飛行中=水色・これから=うぐいす色）・地上空港コードは始発（始発便バーの左側）・最終到着（最終便バーの右側）・便間（中央）とも小さく薄く同スタイル、全機材実績（2026-12-13〜19）で多い基本パターンを日付によらず模して表示し（機材グリ・曜日運休でずれる仮置き。7Tは整備で空行）、バーは時刻表STD〜STAのみでATA/ATD等の実績は取り込まず、前夜に各空港へ到着した機材位置から今日のパターンを予想して（2026-12-20は基本パターンではなく12/19実績の最終到着が種。7T・7Xは種なし）、ADS-Bは便名→REG照合だけで証拠が出たらそのREG行へ割り当てを修正します（今夜位置は明日の予想材料として保存され、予測が伝播します。実績の記録ではありません）。上部空港タブで離発着ハイライト（地上空港コードの強調も同程度）。タブ自体は表示専用ですが、基本パターンの羽田接続はフロー図の接続デフォルトと公式ゲート取得時の逆算組替にも使います）／夜間駐機・トーイング／夜間駐機案の作成／引き継ぎ／変更履歴（一番右）。遅延集計は独立タブではなく、出発タブの一覧表の下に区切り見出し付きで表示します（出発SKY001〜729をSTD順に全便、便名／目的地／STD／DLA・ATD／遅延分／REG／SPOTと対象・遅延便数・合計・平均・最大の集計、遅延分はSTD基準。見出し右の「遅延集計を印刷」ボタンで集計だけをA4縦印刷でき、一覧印刷には混ざりません。到着／到着・出発タブには出ません）。CSV/Excel貼り付けはインプットデータから。"],
+  warnings:["競合・注意チェック", "重なり・制限抵触・短いグランドタイム等をチェック。項目クリックで該当バーへ。左端が対応時間、一言分類（SPOT競合・SPOT変更・機材変更・遅延設定・トーイング等）付き。上部の凡例と行の背景は優先度で、要対応／注意（ほっとくとまずい）／改善（対応すると運用が良くなる）の3つです。未許容は優先度→対応時間順、対応済み一覧は許容した最新順で、初期表示は最新5件だけです（見出しに全体件数）。6件以上ある時は「過去履歴（残りN件）」ボタンで残りも展開でき、「過去履歴を閉じる」で最新5件に戻ります（5件以下ではボタンなし）。区別は「注意を許容する」＝注意（caution）級だけを対応済み一覧へ下げる（赤エラーは許容不可）、「対応済みにする」＝競合詳細カードからエラー含む全レベルを対応済み一覧へ下げる、です。エラーに使えるのは「対応済みにする」だけです。どちらも永続化され、条件が変われば再判定され、「対応済み一覧」の「戻す／全て戻す」で戻せます。翌朝出発の夜間駐機便（513・303等）との10分以内の重なりは、夜間駐機で変更する可能性が高いためコーションを出しません。競合チェックは運航日当日分だけ表示します（過去分・翌日分はコーションもエラーも出しません。進行中の競合・制限抵触と今夜の到着・トーイング・夜間駐機に関するものは残し、翌朝出発に起因するものは出しません。遅延・GDT不足はSTDを過ぎてもATD未確定なら未出発として提案時刻・公式ETD・DLA SETの遅い方+60分まで残し、ATD確定後は出しません。深夜0〜3時は24:00〜27:00の未来分が当日分です。対応済み一覧・タブ件数・新規検出ポップアップ・怪しい配置候補も同じ絞り込みです）。", "PBB #19-22・#25・#29優先。夜間PBB駐機可は#19・#20・#21・#22・#25（#29は夜間他社駐機で不可）。#41・#501・#401Rは借用で夜間は最終手段、#206-208はバス可だが非推奨、#1BAY・#2BAY・#1Cは駐機のみ。翌朝使わない機材がPBBを占有したら外へ出し、空いたPBBへ翌朝出発機を直接入れる候補を提案。夜間到着PBBの自動配置は518到着が#29優先（#29が使えない場合のみ空きPBB優先・出発優先へフォールバック）、他便は空きPBB優先で、出発便が迫るPBBは軽く回避します（注意レベルの好み）。到着=出発スポットが原則。日中PBB2時間超は中抜き目安（必須ではない）。中抜き出しは到着+30分、戻し完了は出発35分前が目安。トーイングは1回15分（同時数の上限なし）。PBB前後は15分希望・10分許容・10分超はエラー。制限帯への抵触は10分以内は注意（ポップアップなし）、10分超はエラー。ただし#21の自動制限帯（JAL共用）だけは分数にかかわらず注意のみで、エラー・新規検出ポップアップは出しません（#25・#29の自動制限帯と手動制限は従来どおり）。APUは地上35分未満でON、オープン駐機は1時間未満ON・1時間以上OFFデフォルト（中抜き区間は表示なし）。遅延20分以上は接続変更検討（ETA由来は【推測】）。PBB被りは到着便・出発便どちらを動かしてもよく、出発便を動かす場合は客がゲート待機のため注意表示のみ（原則撤廃）。公式ゲートは当日出発便のみを対象に10分ごとに自動取得し（翌日ゲートは見ません）、公式表示との食い違いは競合・注意が生じても基本は公式を正として自動反映します（採用分は競合チェック上部に「公式採用履歴 HH:MM SKY015 #20→#25」の形で最新1件だけ横1行表示されます（履歴データは当日分・最大20件保持、長い場合は省略＋titleで全文）。競合は警告として残ります。差分が8便以上でも公式を正として全便自動反映し（大量変更時はポップアップだけ抑制）、取得失敗・検証不合格時は前回保持。公式ゲートは便ごとに運航日単位で学習記録し（同日内の変更はその日の観測を最新に置換）、直近14運航日の最頻ゲート（同曜日観測2日以上なら同曜日優先・最低2日分）を学習デフォルトとして初期配置に反映し、運航日切替・当日初回起動で公式未取得の間は1回だけ仮適用します（10分超の重なりを作る便・夜間・中抜き形は対象外。公式取得後は公式が上書き。ステータス行に学習デフォルト便数を併記）。中抜き便の公式ゲート変更は、戻し区間が被らなければ接続不変で寄せ、被る場合は到着ゲートが公式に無いため到着spotが公式出発ゲートと一致する到着便からの接続を仮説として自動組替します（例: 018→523 #22据え置き／510→027 中抜き#501→19:00 #19。候補が無ければ未適用＋警告。組替は公式採用履歴・トーストで事後報告し、変更テキストにも出ます）。あわせて公式ゲート適用の後段で、フロー接続を機材ローテーション基本パターンの羽田接続へ逆算して寄せる接続組替も行います（出発SPOTは公式優先、地上120分超は中抜き再計画、夜間は駐機維持（競合する場合だけ空き駐機へ）で到着PBB・トーイング時刻再計画、組替後重なり0の場合だけ適用）。手動で接続・スポット等を変更した便と、ADS-B実証拠（便名→REG）で出発便と前便の機材が食い違う便は自動組替しません。同じ出発便の自動組替は1日1回だけで、人間が戻したら自動では戻しません。モニター・一時編集（仮置き）中は実行しません。事後報告は公式採用履歴・トーストに「接続組替（ローテーション逆算） 前便→出発便 #SPOT」の形で残り、baselineは追随させず変更テキストに出ます（Undo可）。共用#21・#25・#29で他社帯に抵触すると「公式ゲート要再確認」候補を先頭表示。REGはADS-B実測＞ローテーション／履歴仮説＞空きREG仮割当の優先順位で、二重アサインは低優先側へ空きREGを仮割当して解消します（ADS-B同士の衝突だけ警告に残ります）。新規の競合・遅延等だけポップアップ（既存は繰り返しません）。GDT35分未満の便には提案時刻（社内公式→羽田公式ETA/ATA→ADS-B実測→公式補助のETA/ATAがあればETA/ATA+35、無ければSTA+35、5分単位切上げ）と採用／見送るが出ます（自動適用なし。採用でDLA SET。STDを過ぎてもATD未確定なら提案を出し続け、ATD確定後は出しません。GDTはDLA SET済みならDLA SET時刻で計算し（公式ETDが遅ければETD、ATD確定後はATD）、35分以上なら確保済みとして提案もGDT不足警告も出しません。定刻GDT35分以上でETA遅れも無い便には提案を出さず、便編集ポップアップでも確保済みなら提案文自体を出しません（手動DLA SET入力欄は残ります）。DLA SETは運航日切替（03:00）で全便クリアし、前日の設定を今日の同じ便名へ持ち越しません。見送りは同じ提案時刻の間は再表示しません（ETAが数分動いても提案時刻が同じなら再表示せず、提案時刻が変われば再提案）。到着機が出発地地上でETAが取れない場合は提案時刻を推測で作らず、STA+20分を過ぎても出発前表示なら接続変更疑いとして出します）。羽田公式の到着/出発時刻も同じ10分周期で取得し、到着済みはATA（バー左端・左下時刻が実時刻、STA→ATAの遅れは未占有区間として赤点線のみ）、未到着の確定遅延は羽田公式ETAとして反映します（優先順位: 社内公式→羽田公式ETA/ATA→ADS-B実測→スカイマーク公式ETA補助）。出発側は未出発で遅い時、バー実体をmax(DLA SET, 公式ETD)まで伸ばして遅れ分に赤点線を重ね、出発済みはATA〜ATDの実績スポット占有区間を灰にしATDをチャート右下時刻・右端（遅延は占有継続の灰の上にSTD→ATD赤点線、早発は占有終了でバー実体をATDで終えATD→STDは薄青斜線ゴースト）・title・一覧・便詳細に出します（ATD確定後は実績優先、保存DLAは消しません）。実績（ATA/ATD）で競合が生じても確認・採用待ちなしで表示へ反映し、競合は警告表示に残します（ゲート差分が8便以上でもスポットとあわせて時刻実績を反映）。表示のみで便データ・保存データは書き換えず、手動DLA SETも上書きしません。到着取得だけ失敗してもゲート適用は止まらず、失敗分は前回保持です。"],
   towlist:["夜間駐機・トーイング", "夜間駐機とトーイング・中抜きを時刻順に1行1件で統合表示（夜間駐機機のトーイングは重複表示しません）。行タップでチャートへ。優先はSTD順（同時刻は出発が早い順）。", "種別は英語ラベルで行き先／出発元を表示: ハンガー（#1C・#1BAY・#2BAY）へは「HGR IN」、ハンガーからは「HGR OUT」を優先し、それ以外はPBB（#19・#20・#21・#22・#25・#29）へ「PBB IN」／PBBから「PBB OUT」。オープン（#41・#501・#401R）・ハンガー前（#206-208）同士の移動は行き先で「OPEN IN／HGR FRT IN」等。中抜きは「中抜きOUT／中抜きIN」。翌朝の優先は整備計画次第でSTD順は目安です。"],
   nukilist:["中抜き", "中抜き（出す・戻す）の動きを、時刻順に並べた一覧です。"],
   wxcharts:["RJTT WX", "上部WX帯は左からLDG・TYPE・WIND・XW／DEP・TYPE・WIND・XW／METAR／TAF／滑走路再取得↻の並びです（上部にMETAR原文は出しません。WINDは最新METARの風です）。滑走路運用は短縮・省略せず原文の全情報（例: ILS X RWY34L/HIGHWAY VSL RWY34R LDG RWY 34L/34R DEP RWY 05/34R）を表示し、TYPEに進入方式等の前段、WINDに風向風速（矢印）、XWにその滑走路群の横風成分（ガスト含む概算）が出ます。滑走路番号はntrackへのリンクです。背景は運用パターン3種で色分けします（北風運用=青／南風運用=橙／深夜早朝・その他=紫。上部LDG/DEPと下部「METAR・滑走路」の継続帯で共通、滑走路運用テキストは省略なし全文のまま）。上部WX帯の「METAR」「TAF」と、下部RJTT WXパネルの「気象解説情報」「時系列予報」はカーソルを合わせる（タッチはタップ）とポップアップ表示し、外れると閉じます。METARポップアップは最新原文（マージナル部分は赤字、SPECIはバッジ、理由表示あり）で、「再取得」と「履歴 ↓」（下部左のMETAR・滑走路パネルへジャンプ）があります。TAFは最新・前回・前々回、気象解説情報と時系列予報は気象庁画像（初回ホバー時に取得）です。METAR・滑走路は下部左に常時表示します（上部に最新METARを全文折り返し表示し、その下に過去METARシーケンス19件。過去分はMETAR/SPECI・RJTTを出さず日時以降を表示し、日時は枠が単色で背景だけJST換算の早朝/昼/夕/夜/深夜で色味が変わる、夜間駐機程度の淡い色ピル、SPECIは橙、滑走路は省略なしで折り返し表示する継続区間の帯）。TAFの右と下部「METAR・滑走路」パネル見出しの↻は滑走路運用だけをntrackから即時再取得します（METAR/TAFは再取得しません。自動取得は従来どおりWX 15分周期に含まれます）。取得に失敗した時は前回の実取得表記を推定で上書きせず保持し、実取得が無い場合だけ推定表示になります。取得時刻は表示を増やさず、LDG/DEPグループと↻ボタンのtitleに「滑走路運用 HH:MM取得（ntrack）」または「滑走路運用 推定」と出ます。"],
   livecam:["HNDライブカメラ", "羽田第1・第2ターミナルのYouTubeライブカメラ2台。無音自動再生で再生しっぱなしにします。"],
   radar:["RJTT WX", "ADS-Bを地図上にプロット（5/15/50/150/450km）。黄=SKY、青=他社、灰=地上。機影タップで詳細。", "機影は進行方向、実線=航跡、破線=5分先速度ベクトル。50km以下は滑走路・延長中心線・他社便名も表示。背景は白・海岸線のみ。気象レイヤーは降水／雷（活動度＋実放電⚡対地・○雲）／雲／風（AMeDAS風矢印）／WindyをボタンでON。「気象解説情報」「時系列予報」はホバー（タッチはタップ）でポップアップ表示します。取得は穏やかな間隔で秒単位では動きません。"],
-  nightplan:["夜間駐機案の作成","提案だけを、REG（スラッシュなし）・518/19:20形式（SKYなし） → 到着／駐機／出発SPOT → 翌朝便101/07:20形式の横一列で出します。左「今夜の到着」は翌朝便・到着SPOT・指定の3セレクトで（接続／到着のラベルはなし）、接続は現行翌朝便、到着は現行到着SPOT、指定は「なし」がデフォルトです。到着は明示変更した時だけ固定され、未変更なら到着SPOTの入れ替えは交渉事項にせず計算の中で自動で入れ替えます。指定は整備等の指定がある場合のリクエスト先SPOTで、オプションの「出す／戻す」時刻が入っていれば中抜き先、入っていなければ駐機先として固定し、競合する場合は理由を表示します。リセットでデフォルト（到着=現行到着SPOT、指定=なし）へ戻ります。オプションはカード右側にあり、遅延・run-up・出す時刻・戻す時刻（戻す時刻の朝時刻は翌朝扱い）・メモが入っています（メモはテキストコピーへ出ます。印刷に備考列はありません）。左見出しの「ETA順／STA順」で今夜の到着の表示順を切り替えられます（既定ETA順。ETA順はETA・遅延入力込みの到着見込み時刻順で、ETAが無い便はSTAで判定し、画面の提案行と印刷・テキストコピーも左の並びに追随します。切替は表示順だけで再計算せず、入力・保存データは変わりません）。右「翌朝の出発」は見出しの「到着順／STD順／DLA順」で表示順を切り替えられます（既定は到着順＝左の今夜到着順の機材順で、機材が付いていない便は末尾。STD順は翌朝便のSTD順、DLA順は出発見込み順で、出発見込みはSTDと接続機材の到着見込み+35分（5分単位切上げ。中抜き戻し時刻+35分も含む）の遅い方、STDを超える時は「DLA HH:MM」を表示します。こちらも表示順だけで再計算しません）。便名・時刻・その便に付く機材REG・SPOTを表示し、SPOTは計算後のみです。REGは左の接続の選択・変更を「計算する」前でも即時表示します（明示指定は太字・青、未変更は現行接続を控えめに表示、同じ翌朝便に複数付くと全REGを赤で表示、付いていない便は「—」）。提案はページ表示・入力変更では自動計算せず、「計算する」を押した時だけ計算します（入力変更後は前回結果に要再計算表示）。優先順位は、重なり・到着PBB不可・ハンガーブロック・未割当・指定/整備/run-up違反ゼロ、次にトーイング本数最小、次に変更少なめ・借用回避です。それでも回らない場合だけ「これじゃ回りません」と理由を明示し、到着入れ替え（例: 518 19:31 #29 ⇄ 116 20:23 #22）・駐機変更・借用等を再評価した提案を出します（ボタンでその案を指定して再計算、交渉文コピー可）。提案各行の「編集」で到着SPOT・駐機SPOT・翌朝便（接続）・出発SPOT・トーイング時刻（夜/朝）を直接編集でき、保存するとその行が書き換わり重なり・ブロック判定とスコアだけ再計算します（全体の再最適化で戻しません。取消で復帰、モニター・要再計算時は編集不可）。「確定」で提案（直接編集した内容含む）の到着SPOT・駐機SPOT・トーイング時刻・REG・翌朝接続・翌朝トーイングインをチャートへ反映し、薄紫の確定前表示を解除します（Undo可、変更テキスト・競合チェック追随、モニター不可、要再計算時不可）。印刷は2枚で、1枚目はA4横の夜間駐機フロー図（SPOT行×時間軸、到着→駐機→出発の遷移・REG・便名）＋サマリー、2枚目はA4縦の正式表（REG・到着便/STA・到着/駐機/出発SPOT・翌朝便/STD・トーイング時刻）です。「変更SPOTをコピー」は現行と提案の差分のうちSPOT変更だけを1行1件（例: 518 到着 #29→#21）でコピーします（直接編集追随、変更なしはその旨表示、モニター可・要再計算時不可）。トーイング実施順（補足）は画面右下だけの装飾付きリストで、印刷には入れません。",""],
+  nightplan:["夜間駐機案の作成","提案だけを、REG（スラッシュなし）・518/19:20形式（SKYなし） → 到着／駐機／出発SPOT → 翌朝便101/07:20形式の横一列で出します。左「今夜の到着」は翌朝便・到着SPOT・指定の3セレクトで（接続／到着のラベルはなし）、接続は現行翌朝便、到着は現行到着SPOT、指定は「なし」がデフォルトです。到着は明示変更した時だけ固定され、未変更なら到着SPOTの入れ替えは交渉事項にせず計算の中で自動で入れ替えます。指定は整備等の指定がある場合のリクエスト先SPOTで、オプションの「出す／戻す」時刻が入っていれば中抜き先、入っていなければ駐機先として固定し、競合する場合は理由を表示します。「最初からやり直す」で接続・到着・指定・オプション・提案行の直接編集・追加変更状態を全部消し、デフォルト（接続=現行、到着=現行到着SPOT、指定=なし、ETA順／到着順）で計算し直します（入力や提案がある時は確認ダイアログあり。チャートの確定済み配置・便データは変わりません。モニターでは出ません）。オプションはカード右側にあり、遅延・run-up・出す時刻・戻す時刻（戻す時刻の朝時刻は翌朝扱い）・メモが入っています（メモはテキストコピーへ出ます。印刷に備考列はありません）。左見出しの「ETA順／STA順」で今夜の到着の表示順を切り替えられます（既定ETA順。ETA順はETA・遅延入力込みの到着見込み時刻順で、ETAが無い便はSTAで判定し、画面の提案行と印刷・テキストコピーも左の並びに追随します。切替は表示順だけで再計算せず、入力・保存データは変わりません）。右「翌朝の出発」は見出しの「到着順／STD順／DLA順」で表示順を切り替えられます（既定は到着順＝左の今夜到着順の機材順で、機材が付いていない便は末尾。STD順は翌朝便のSTD順、DLA順は出発見込み順で、出発見込みはSTDと接続機材の到着見込み+35分（5分単位切上げ。中抜き戻し時刻+35分も含む）の遅い方、STDを超える時は「DLA HH:MM」を表示します。こちらも表示順だけで再計算しません）。便名・時刻・その便に付く機材REG・SPOTを表示し、SPOTは計算後のみです。REGは左の接続の選択・変更を「計算する」前でも即時表示します（明示指定は太字・青、未変更は現行接続を控えめに表示、同じ翌朝便に複数付くと全REGを赤で表示、付いていない便は「—」）。提案はページ表示・入力変更では自動計算せず、「計算する」を押した時だけ計算します（入力変更後は前回結果に要再計算表示）。優先順位は、重なり・到着PBB不可・ハンガーブロック・未割当・指定/整備/run-up違反ゼロ、次にトーイング本数最小、次に変更少なめ・借用回避です。それでも回らない場合だけ「これじゃ回りません」と理由を明示し、到着入れ替え（例: 518 19:31 #29 ⇄ 116 20:23 #22）・駐機変更・借用等を再評価した提案を出します（ボタンでその案を指定して再計算、交渉文コピー可）。提案各行の「編集」で到着SPOT・駐機SPOT・翌朝便（接続）・出発SPOT・トーイング時刻（夜/朝）を直接編集でき、保存するとその行が書き換わり重なり・ブロック判定とスコアだけ再計算します（全体の再最適化で戻しません。取消で復帰、モニター・要再計算時は編集不可）。「確定」で提案（直接編集した内容含む）の到着SPOT・駐機SPOT・トーイング時刻・REG・翌朝接続・翌朝トーイングインをチャートへ反映し、薄紫の確定前表示を解除します（Undo可、変更テキスト・競合チェック追随、モニター不可、要再計算時不可）。印刷は2枚で、1枚目はA4横の夜間駐機フロー図（SPOT行×時間軸、縦は従来の約半分、余白を整え、REGは各機1回だけ03:00位置に表示、到着→駐機→出発の遷移・便名）＋サマリー、2枚目はA4縦の正式表（REG・到着便/STA・SPOTは到着→駐機→出発の矢印1セル・翌朝便/STD・トーイング時刻、余白を詰めた体裁）です。「変更SPOTをコピー」は現行と提案の差分のうちSPOT変更だけを1行1件（例: 518 到着 #29→#21）でコピーします（直接編集追随、変更なしはその旨表示、モニター可・要再計算時不可）。トーイング時刻は同時刻に重ねず15分間隔で自動調整しますが、手動中抜きOUT/INと提案行で直接編集した固定時刻は動かしません（固定同士が重なれば競合として数えます）。調整後の実時刻で占有区間の重なりを再判定し、実施順の夜/朝区分・時刻ピルの色も調整後の時刻に合わせます。提案チップと印刷フローの着色は到着=青／中抜き=橙／駐機=紫／出発=緑で共通です。トーイング実施順（補足）は画面右下だけの装飾付きリストで、印刷には入れません。",""],
   handover:["引き継ぎ","引き継ぎメモのコピー／PDF（印刷）。",""],
-  delay:["遅延集計","出発タブの一覧表の下に表示します（独立タブはありません）。出発SKY001〜729をSTD順に定刻含む全便、便名／目的地／STD／DLA・ATD／遅延分／REG／SPOTと、対象・遅延便数・合計・平均・最大を集計します。遅延分はSTD基準です。","「印刷」で遅延集計だけをA4印刷します（一覧表の印刷には混ざりません）。到着／到着・出発タブには表示しません。"],
+  delay:["遅延集計","出発タブの一覧表の下に表示します（独立タブはありません）。出発SKY001〜729をSTD順に定刻含む全便、便名／目的地／STD／DLA・ATD／遅延分／REG／SPOTと、対象・遅延便数・合計・平均・最大を集計します。遅延分はSTD基準です。","見出し右の「遅延集計を印刷」ボタンで、最新内容の遅延集計だけをA4縦印刷します（一覧表・チャート・ボタン自体は印刷に出ません）。到着／到着・出発タブには表示しません。"],
   restrictions:["スポット制限", "使えないスポットの時間帯。手動制限（赤斜線）は「編集」で時刻変更可。抵触すると競合チェックに出ます（重なり10分以内は注意、10分超はエラー）。", "#21・#25・#29は共用で、他社使用時間帯から前後15分バッファの自動制限帯（橙斜線）が生成され、隙間が短ければ連結します。#21に固定制限はなく、他社がいなければ使えます。他スポットは手動のみ。既存の手動制限は保持されます。制限帯への抵触は手動・自動とも10分以内は注意（ポップアップなし）、10分超はエラーです。"],
   nowknob:["基準時刻（赤線・時刻ピル）", "時刻ピルは赤線の真上に中心を合わせて出ます（マドラーの頭のような形。画面端でははみ出さないようピルだけ最小限横へ寄ります）。赤線・ピルにカーソルを合わせると薄赤の掴み範囲とピルの拡大・左右カーソル・ツールチップで掴めることが分かり、左右にドラッグすると指定時刻（破線表示）でその時刻時点のステータス色になります。ダブルクリック、または「現在時刻に戻す」で現在時刻基準・過去4時間の固定位置に戻ります。キーボードは赤線にフォーカスして←→（Shiftで30分）、Home／Enterで現在時刻・固定位置へ復帰、Endで軸右端です。"],
   lefthandle:["バーの左端", "左右にドラッグすると到着時刻を変更できます（到着遅れの反映）。グランド35分を切るとDLA SETするか聞かれます。"],
@@ -8666,7 +8837,7 @@ btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった
   spot:["スポット", "その行のスポット番号。便バーを上下ドラッグで別スポットへ移せます。", "PBBは#19-22・#25・#29（旅客優先）。夜間PBB駐機可は#19・#20・#21・#22・#25（#29は夜間不可）。#41・#501・#401Rは借用で夜間は最終手段、#206-208はハンガー前（バス可・非推奨）、#1C・#1BAY・#2BAYはハンガー（駐機のみ）。"],
   axis:["時間軸", "前日20:00〜翌09:00。圧縮せず横スクロール。上段=日本時間、下段=UTC、赤帯=現在時刻（基準時刻）の左30分・右40分。赤線・時刻ピルのドラッグで指定時刻の色確認。", "日付ストリップはFRI 12/18形式（平日薄グレー／土曜薄青／日曜薄赤）、横スクロール中も日付ラベルが左端に残ります。前日/翌日バーは軸端で切れます。"],
   mirrorbar:["前日夜・翌朝の前日/翌日バー", "前日20:00〜翌09:00は今日パターンを模した表示（破線・斜線、表示のみ・編集不可）。前日バーには前運航日の実績REGを小さく表示します。", "運航日切替（03:00）の時に前日のREGを静かに保存します（ADS-Bで修正済みのREG含む、仮割当は除く。社内公式API接続時はAPIのREGが実態で最優先）。保存が無い便・翌日バーはREGなし。警告・一覧・変更テキスト・自動制限には混ざりません。今日の配置を直すと追随します。軸端に掛かる便は表示が切れます（ツールチップに実時刻）。"],
-  warn:["競合・注意の項目", "左端の時刻が対応時間、隣が一言分類、背景色が優先度（要対応／注意／改善）です。クリックすると該当する便バーへスクロールして光ります。コーション（黄色）の「許容する」を押すと同条件では表示されなくなります。条件が変わると再判定され、下の「対応済み一覧」（許容した最新順、初期表示は最新5件だけ。6件以上は「過去履歴（残りN件）」で展開、「過去履歴を閉じる」で戻ります）から戻すこともできます。"],
+  warn:["競合・注意の項目", "左端の時刻が対応時間、隣が一言分類、背景色が優先度（要対応／注意／改善）です。クリックすると該当する便バーへスクロールして光ります。コーション（黄色）の「注意を許容する」を押すと対応済み一覧へ下がり、同条件では表示されなくなります。赤エラーは許容できません。エラー含む全レベルを下げられるのは、行クリックで開く詳細カードの「対応済みにする」だけです。どちらも条件が変わると再判定され、下の「対応済み一覧」（下げた最新順、初期表示は最新5件だけ。6件以上は「過去履歴（残りN件）」で展開、「過去履歴を閉じる」で戻ります）の「戻す／全て戻す」で戻すこともできます。"],
   restriction:["制限帯", "このスポットが使えない時間帯です。便バーが重なると競合チェックに出ます（10分以内は注意、10分超はエラー）。"],
   board:["一覧表", "便名タップでチャートへ、REGタップで同REGハイライト、接続便タップで一覧行＋チャートへジャンプします。ATA/ETA列は赤く目立たせず背景色で区別（ATA=灰・飛行中ETA=水色・出発前ETA=黄緑・ADS-B推定は破線枠）、差分は隣のDIFF列に数字だけ表示し、押すとチャート到着側へジャンプします（情報なしは「—」）。ETD列は赤く目立たせず背景色で区別（ATD=灰・未出発の遅延見込みは「DLA」表記に統一し黄緑、手動DLA SETは破線枠）、差分は隣のDIFF列に数字だけ表示し、押すとチャート出発側へジャンプします（編集不可）。列順は到着=ARR／FROM／REG／SPOT／STA／ATA・ETA／DIFF、出発=DEP／TO／REG／SPOT／STD／ETD／DIFF、両方=到着系列の後に出発系列（REG／SPOTは1回だけ）、その後 PREV／GDT／NEXT／CONNECTION／REMARKS／詳細で統一し、テキストでコピー・印刷も同じ列順です。接続チップは最新ローテーション便列の前2便・対象便・後2便（5枠固定）で当日運航分だけ（翌日便＝夜間駐機の翌朝出発含むは空きスロットで矢印も出さず、TSV CONNECTION PREV/NEXTも空欄）。詳細ボタンで便詳細ポップアップが開きます。"],
 };
@@ -8806,6 +8977,9 @@ if(tab==="history")renderBoardHistory();
 $("tabPaneNightPlan").hidden=tab!=="nightplan";
 $("tabPaneHandover").hidden=tab!=="handover";
 const delayPane=$("tabPaneDelay");if(delayPane)delayPane.hidden=tab!=="dep"; // 遅延集計は出発タブ内のみ（到着／到着・出発では出さない）
+if(tab==="warn"&&panelDirty.warn)renderWarnings(); // P0: 遅延していた競合パネルを表示時に描画
+if(isList&&panelDirty.board)renderBoard(); // P0: 遅延していた一覧を表示時に描画（モード変更時はsetBoardModeで描画済み）
+if(tab==="spotctl"&&(panelDirty.tow||panelDirty.restr)){renderTowList();renderRestrictions()}
 if(tab==="nightplan"&&typeof renderNightPlan==="function")renderNightPlan();
 if(tab==="handover"&&typeof renderHandover==="function")renderHandover();
 if(tab==="dep"&&typeof renderDelay==="function")renderDelay(); // 出発タブ表示時のみ描画
@@ -8990,7 +9164,7 @@ function doRedo(){if(MONITOR)return;if(tempEdit){toast("一時編集（仮置き
     if(!ns||!nb||!ns.flights.length)throw new Error("invalid redo snapshot");
     redoStack.pop();undoStack.push(JSON.stringify({state,baseline}));state=ns;baseline=nb;uid=Math.max(0,...state.flights.map(f=>f.id))+1;render();toast("取り消しをやり直しました")}catch(e){toast("⚠ やり直しデータを読み取れませんでした（履歴は保持）")}}
 $("btnUndo").onclick=doUndo;
-{const u=$("btnUndo");if(u&&!$("btnRedo")){const r=document.createElement("button");r.id="btnRedo";r.innerHTML='<span class="mi-t">↪ 取り消しをやり直す</span><small class="mi-d">「変更を取り消す」で戻した変更を、もう一度適用します（キー: Shift+Ctrl+Z／Ctrl+Y）。新しく変更を加えると、やり直し履歴は消えます。</small>';r.title="取り消した変更をもう一度適用します";r.onclick=doRedo;u.after(r)}}
+{const u=$("btnUndo");if(u&&!$("btnRedo")){const r=document.createElement("button");r.id="btnRedo";r.innerHTML='<span class="mi-t">↪ 取り消しをやり直す</span><small class="mi-d"><span class="mi-b">・「変更を取り消す」で戻した変更をもう一度適用します</span><span class="mi-b">・キー: Shift+Ctrl+Z／Ctrl+Y</span><span class="mi-b">・新しく変更を加えると、やり直し履歴は消えます</span></small>';r.title="取り消した変更をもう一度適用します";r.onclick=doRedo;u.after(r)}}
 $("btnTheme").onclick=()=>{
   document.body.classList.toggle("dark");
   lsSet("hnd-spot-theme",document.body.classList.contains("dark")?"dark":"light");
@@ -9107,7 +9281,7 @@ setInterval(()=>{
   if(document.querySelector("dialog[open]"))return;
   if(document.querySelector(".dragging,.bar.preview,.bar.highlight,.bar.connect-dragging,.connect-ghost"))return;
   if($("helpPop").style.display==="block")return;
-  render();followNowScroll(); // フォロー中だけ1分ごとに4時間固定位置へ穏やかに追随
+  scheduleRender({timeOnly:true,onDone:followNowScroll}); // 時刻のみ更新: 集約＋ラベル判定省略。フォロー追随は描画後
 },60000);
 if(migrated)setTimeout(()=>toast("保存データを引き継ぎました"),400);
 window.addEventListener("orientationchange",()=>setTimeout(()=>{fitZoom();render();scrollToInitial()},150));
@@ -9139,8 +9313,8 @@ lsSet("hnd-ops-history",JSON.stringify(opsHistory))}
 const header=document.querySelector("header");
 const search=document.createElement("input");search.id="flightSearch";search.placeholder="便名検索";search.setAttribute("aria-label","便名検索");
 search.addEventListener("keydown",e=>{if(e.key==="Enter")opsSearch(search.value)});
-const bOps=document.createElement("button");bOps.id="btnOps";bOps.textContent="夜間駐機・トーイング";bOps.onclick=()=>{setListTab("spotctl");$("listPanel").scrollIntoView({behavior:"smooth",block:"start"});requestAnimationFrame(fitTowNuki)};
-const bVoice=document.createElement("button");bVoice.id="btnVoice";bVoice.textContent="🎤音声";bVoice.title="例:「303を20番へ」「303検索」";bVoice.onclick=opsVoice;
+const bOps=document.createElement("button");bOps.id="btnOps";bOps.innerHTML='<span class="mi-t">夜間駐機・トーイング</span><small class="mi-d"><span class="mi-b">・下部「夜間駐機・トーイング」タブへ移動します</span><span class="mi-b">・夜間駐機・トーイング・中抜き一覧とスポット制限を確認</span></small>';bOps.title="夜間駐機・トーイング: 下部の同名タブへ移動し、夜間駐機・トーイング・中抜きの一覧とスポット制限を確認できます";bOps.onclick=()=>{setListTab("spotctl");$("listPanel").scrollIntoView({behavior:"smooth",block:"start"});requestAnimationFrame(fitTowNuki)};
+const bVoice=document.createElement("button");bVoice.id="btnVoice";bVoice.innerHTML='<span class="mi-t">🎤音声</span><small class="mi-d"><span class="mi-b">・音声で操作。例:「303を20番へ」「303検索」</span><span class="mi-b">・ブラウザが音声入力未対応の場合は使えません</span></small>';bVoice.title="音声: 例「303を20番へ」でスポット移動、「303検索」で便検索。ブラウザが音声入力未対応の場合は使えません";bVoice.onclick=opsVoice;
 header.insertBefore(search,$("btnNow"));$("foldMenu").appendChild(bOps);$("foldMenu").appendChild(bVoice);
 const wx=document.createElement("div");wx.id="wxLine";wx.innerHTML="<b>HND WX</b><span>取得中…</span>";
 $("legend").parentNode.insertBefore(wx,$("legend"));
@@ -9825,14 +9999,15 @@ const total=lateRows.reduce((a,r)=>a+r.late,0),max=lateRows.reduce((a,r)=>Math.m
 const avg=live.length?Math.round(total/live.length*10)/10:0;
 const sig=todayStr()+"|"+rows.map(r=>[r.f.dep,r.f.to||"",r.f.end,r.label,r.t,r.late,r.f.reg||"",r.f.spot||"",r.f.cancelled?1:0].join(",")).join(";");
 if(sig===delaySig&&el.innerHTML)return;delaySig=sig;
-el.innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">遅延集計（出発 SKY001〜729） ${esc(todayStr())}</h3>
-<div class="delay-sum"><span>対象 <b>${rows.length}</b>便</span><span>遅延 <b>${lateRows.length}</b>便</span><span>合計 <b>${total}</b>分</span><span>平均 <b>${avg}</b>分/便</span><span>最大 <b>${max}</b>分</span><button type="button" class="delay-noprint" onclick="printDelay()">印刷</button></div>
+el.innerHTML=`<div class="delay-head"><h3>遅延集計（出発 SKY001〜729） ${esc(todayStr())}</h3><button type="button" class="delay-print-btn delay-noprint" onclick="printDelay()" title="遅延集計だけをA4縦で印刷（一覧表は含まない）" aria-label="遅延集計だけをA4縦で印刷（一覧表は含まない）">遅延集計を印刷</button></div>
+<div class="delay-sum"><span>対象 <b>${rows.length}</b>便</span><span>遅延 <b>${lateRows.length}</b>便</span><span>合計 <b>${total}</b>分</span><span>平均 <b>${avg}</b>分/便</span><span>最大 <b>${max}</b>分</span></div>
 <div class="delay-scroll"><table class="delay"><thead><tr><th>便名</th><th>行先</th><th>STD</th><th>DLA/ATD</th><th>遅延分</th><th>REG</th><th>SPOT</th></tr></thead><tbody>${
 rows.map(r=>`<tr class="${r.f.cancelled?"cancelled":r.late>0?"late":""}"><td>SKY${esc(r.f.dep)}</td><td>${esc(r.f.to||"—")}</td><td>${fmt(r.f.end)}</td><td>${r.t==null?"欠航":r.label+" "+fmt(r.t)}</td><td class="dmin">${r.late==null?"—":r.late}</td><td>${esc(r.f.reg||"—")}</td><td>${r.f.spot?"#"+esc(r.f.spot):"—"}</td></tr>`).join("")
 }</tbody></table></div>`;
 }
-function printDelay(){renderDelay();document.body.classList.add("delay-print");window.print();
-setTimeout(()=>document.body.classList.remove("delay-print"),500)}
+function printDelay(){renderDelay();document.body.classList.add("delay-print");
+const done=()=>{document.body.classList.remove("delay-print");window.removeEventListener("afterprint",done)};
+window.addEventListener("afterprint",done);window.print();setTimeout(done,30000)} // afterprintで必ず復帰（来ない環境向けに30秒フォールバック）
 window.renderDelay=renderDelay;window.printDelay=printDelay;
 
 /* --- 引き継ぎタブ --- */
@@ -9995,22 +10170,32 @@ function npScheduleTows(jobs,crew){
   // jobs: {t0(最早),t1(最遅開始),depT,label} 15分/本。
   // トーイング時刻自動調整・被り回避（2026-12-20）: 同時刻に複数本を重ねず、
   // 窓[t0,t1]の中で15分間隔にずらして配置する（最遅が早い順＝締切優先）。
-  // 窓に収まらない分だけ late としてスコアに反映し、ソルバーが避ける。
-  const sorted=[...jobs].sort((a,b)=>a.t1-b.t1||a.depT-b.depT);
-  const lanes=Array.from({length:Math.max(1,crew)},()=>-9999);
+  // 固定時刻（t0===t1: 手動中抜きOUT/IN・提案行直接編集）は自動修正で動かさない。
+  // 固定同士が重なる場合は時刻をずらさず conflict としてスコアに反映する。
+  // 夜/朝区分と実施順の色は、自動調整後の実時刻で決める（0時跨ぎで古い区分を残さない）。
+  const lanes=Array.from({length:Math.max(1,crew)},()=>[]);
   let conflict=0,late=0;const out=[];
-  sorted.forEach(j=>{
-    let li=0;for(let i=1;i<lanes.length;i++)if(lanes[i]<lanes[li])li=i;
-    const t=Math.max(j.t0,lanes[li]);
-    if(t>j.t1){conflict++;late+=t-j.t1}
-    lanes[li]=t+15;
-    out.push({...j,t,lateBy:Math.max(0,t-j.t1)});
+  const overlaps=(lane,t)=>lane.some(([a,b])=>t<b&&a<t+15);
+  const earliest=(lane,t0)=>{let t=t0;let moved=true;
+    while(moved){moved=false;for(const [a,b] of lane){if(t<b&&a<t+15){t=b;moved=true}}}return t};
+  const push=(j,t,fixed)=>out.push({...j,t,fixed:!!fixed,lateBy:Math.max(0,t-j.t1),kind:t>=1440?"朝":"夜"});
+  [...jobs].filter(j=>j.t0===j.t1).sort((a,b)=>a.t0-b.t0||a.depT-b.depT).forEach(j=>{
+    let li=lanes.findIndex(lane=>!overlaps(lane,j.t0));
+    if(li<0){li=0;conflict++} // 固定時刻は動かさず、被りだけ数える
+    lanes[li].push([j.t0,j.t0+15]);push(j,j.t0,true);
+  });
+  [...jobs].filter(j=>j.t0!==j.t1).sort((a,b)=>a.t1-b.t1||a.depT-b.depT).forEach(j=>{
+    let bestLane=0,bestT=Infinity;
+    lanes.forEach((lane,li)=>{const t=earliest(lane,j.t0);if(t<bestT){bestT=t;bestLane=li}});
+    if(bestT>j.t1){conflict++;late+=bestT-j.t1}
+    lanes[bestLane].push([bestT,bestT+15]);push(j,bestT,false);
   });
   return{list:out.sort((a,b)=>a.t-b.t),conflict,late};
 }
 function npEvaluate(ac,departures,assign,occBase){
   // assign[i] = {depIdx(-1=出発なし), spot}
-  const occWork=[...(occBase||npOccupancy(new Set(ac.map(a=>a.id))))];
+  const occBaseList=[...(occBase||npOccupancy(new Set(ac.map(a=>a.id))))];
+  const occWork=[...occBaseList];
   let score=0;const why={tow:0,conflict:0,conflictMin:0,arrPbbFail:0,standbyPbb:0,maintViol:0,runupViol:0,rqViol:0,noDep:0,unassigned:0,rental:0,block:0,buffer:0,change:0,nuki:0,nukiInvalid:0};
   const rows=ac.map((a,i)=>{
     const sp=NP_SPOTS.find(x=>x.s===assign[i].spot);
@@ -10145,7 +10330,29 @@ function npEvaluate(ac,departures,assign,occBase){
   why.crewConflict=sched.conflict;
   const byLabel={};sched.list.forEach(j=>{(byLabel[j.label]=byLabel[j.label]||[]).push(j)});
   rows.forEach(r=>{[r.towOut,r.towIn].forEach(j=>{if(!j)return;const q=byLabel[j.label];
-    const m=q&&q.shift();if(m){j.t=m.t;j.lateBy=m.lateBy}})});
+    const m=q&&q.shift();if(m){j.t=m.t;j.lateBy=m.lateBy;j.kind=m.kind;j.fixed=m.fixed}})});
+  // 自動調整後の実時刻で占有区間を再判定する（ずらした分で到着区間が伸びる／
+  // 出発区間が早まる重なりを見落とさない。調整前判定と大きい方を残す）。
+  const schedSegs=[];
+  rows.forEach(r=>{
+    if(r.nuki){
+      schedSegs.push({spot:r.arrSpot,start:r.a.arrT,end:r.nuki.out});
+      schedSegs.push({spot:r.nuki.spot,start:r.nuki.out,end:r.nuki.back});
+      schedSegs.push({spot:r.spot,start:r.nuki.back,end:r.depT});
+    }else{
+      const outT=r.towOut?r.towOut.t:null,inT=r.towIn?r.towIn.t:null;
+      schedSegs.push({spot:r.arrSpot,start:r.a.arrT,end:outT==null?r.depT:outT});
+      if(outT!=null)schedSegs.push({spot:r.spot,start:outT,end:inT==null?r.depT:inT});
+      if(inT!=null)schedSegs.push({spot:r.depSpot,start:inT,end:r.depT});
+    }
+  });
+  let schedOverlap=0;
+  const ovMin=(a,b)=>a.spot===b.spot?Math.max(0,Math.min(a.end,b.end)-Math.max(a.start,b.start)):0;
+  schedSegs.forEach(sg=>occBaseList.forEach(o=>{schedOverlap+=ovMin(sg,o)}));
+  for(let i=0;i<schedSegs.length;i++)for(let j=i+1;j<schedSegs.length;j++)schedOverlap+=ovMin(schedSegs[i],schedSegs[j]);
+  why.schedConflictMin=schedOverlap;
+  why.conflictMin=Math.max(why.conflictMin||0,schedOverlap);
+  why.conflict=Math.max(why.conflict||0,schedOverlap);
   // 優先順位を厳密に: ハード違反 >> トーイング本数 >> 変更・借用等のソフトコスト
   const hard=npHard(why);
   return{score:hard*100000+jobs.length*10000+Math.round(score),rows,why,towCount:jobs.length,crewConflict:sched.conflict};
@@ -10523,6 +10730,18 @@ window.npSetOv=(id,key,val)=>{const o=npState.ov[id]||(npState.ov[id]={});
   else o[key]=val;
   npSave();npMarkStale();renderNightPlan()};
 window.npResetOv=()=>{npState.ov={};npSave();npMarkStale();npState.sel=0;npState.editId=null;renderNightPlan();toast("接続・到着・指定・オプションをリセットしました")};
+// 夜間駐機案を最初からやり直す: 入力・直接編集・追加変更状態を全部消し、
+// デフォルト条件（接続=現行・到着=現行到着SPOT・指定=なし）で計算し直す。
+// チャートの確定済み配置・便データ・保存データは変えない（確定は別操作）。
+window.npRestart=()=>{
+  if(MONITOR||npState.computing)return;
+  const dirty=Object.keys(npState.ov||{}).length||npState.plans||npState.additional||npState.editId!=null;
+  if(dirty&&!confirm("夜間駐機案を最初からやり直しますか？\n接続・到着・指定・オプション・提案行の直接編集を消して、デフォルト条件で計算し直します。\nチャートの確定済み配置は変わりません。"))return;
+  npState.ov={};npState.crew=2;npState.sort="eta";npState.depSort="arr";
+  npState.sel=0;npState.plans=null;npState.neg=null;npState.stale=false;
+  npState.error="";npState.optOpen={};npState.editId=null;npState.additional=false;
+  npSave();renderNightPlan();npCalculate();
+};
 window.npOptToggle=(id,open)=>{if(!npState.optOpen)npState.optOpen={};if(open)npState.optOpen[id]=1;else delete npState.optOpen[id]}; // オプション開閉は再描画で閉じない（保存しない）
 window.npSetSort=mode=>{npState.sort=mode==="sta"?"sta":"eta";renderNightPlan()}; // 表示順のみ（再計算・要再計算・保存なし）
 window.npSetDepSort=mode=>{npState.depSort=(mode==="std"||mode==="dla")?mode:"arr";renderNightPlan()}; // 同上
@@ -10569,8 +10788,8 @@ function npApplyInner(idx){
 function npSpotFlow(r){
   if(!r.dep&&!r.nuki)return[{s:r.spot,label:"駐機",cls:"park"}];
   if(!r.towOut&&!r.towIn)return[{s:r.arrSpot,label:"到着／出発",cls:""}];
-  const raw=r.nuki?[{s:r.arrSpot,label:"到着",cls:""},{s:r.nuki.spot,label:"中抜き",cls:"park"},{s:r.spot,label:r.dep?"駐機／出発":"駐機",cls:"dep"}]
-    :[{s:r.arrSpot,label:"到着",cls:""},{s:r.spot,label:"駐機",cls:"park"},{s:r.depSpot,label:"出発",cls:"dep"}];
+  const raw=r.nuki?[{s:r.arrSpot,label:"到着",cls:"arr"},{s:r.nuki.spot,label:"中抜き",cls:"nuki"},{s:r.spot,label:r.dep?"駐機／出発":"駐機",cls:r.dep?"dep":"park"}]
+    :[{s:r.arrSpot,label:"到着",cls:"arr"},{s:r.spot,label:"駐機",cls:"park"},{s:r.depSpot,label:"出発",cls:"dep"}]; // 着色: 到着=青／中抜き=橙／駐機=紫／出発=緑（画面チップ・印刷フロー共通）
   const out=[];raw.forEach(x=>{const last=out[out.length-1];
     if(last&&last.s===x.s){last.label+="／"+x.label;last.cls=x.cls}else out.push({...x})});
   return out;
@@ -10602,23 +10821,23 @@ window.npPdf=idx=>{
     sorted.forEach(r=>{
       const stayEnd=r.dep?r.dep.depT:1440+540;
       if(r.nuki){
-        segs.push({spot:r.arrSpot,start:r.a.arrT,end:r.nuki.out,cls:"arr",label:`${r.a.reg} ${r.a.arr}`,r});
-        segs.push({spot:r.nuki.spot,start:r.nuki.out,end:r.nuki.back,cls:"nuki",label:`${r.a.reg} 中抜き`,r});
-        segs.push({spot:r.spot,start:r.nuki.back,end:stayEnd,cls:r.dep?"dep":"park",label:`${r.a.reg} ${r.dep?r.dep.dep:"STAY"}`,r});
+        segs.push({spot:r.arrSpot,start:r.a.arrT,end:r.nuki.out,cls:"arr",label:`${r.a.arr}`,r});
+        segs.push({spot:r.nuki.spot,start:r.nuki.out,end:r.nuki.back,cls:"nuki",label:`中抜き`,r});
+        segs.push({spot:r.spot,start:r.nuki.back,end:stayEnd,cls:r.dep?"dep":"park",label:`${r.dep?r.dep.dep:"STAY"}`,r});
       }else if(r.towOut){
-        segs.push({spot:r.arrSpot,start:r.a.arrT,end:r.towOut.t,cls:"arr",label:`${r.a.reg} ${r.a.arr}`,r});
-        segs.push({spot:r.spot,start:r.towOut.t,end:r.towIn?r.towIn.t:stayEnd,cls:"park",label:`${r.a.reg}`,r});
-        if(r.towIn)segs.push({spot:r.depSpot,start:r.towIn.t,end:r.dep.depT,cls:"dep",label:`${r.a.reg} ${r.dep.dep}`,r});
-        else if(r.dep)segs[segs.length-1].label=`${r.a.reg} ${r.dep.dep}`;
-        else segs[segs.length-1].label=`${r.a.reg} STAY`;
+        segs.push({spot:r.arrSpot,start:r.a.arrT,end:r.towOut.t,cls:"arr",label:`${r.a.arr}`,r});
+        segs.push({spot:r.spot,start:r.towOut.t,end:r.towIn?r.towIn.t:stayEnd,cls:r.dep&&!r.towIn?"dep":"park",label:"",r}); // 駐機／出発同一区間は出発=緑（提案チップと同色）、STAYは駐機=紫。REGは03:00位置に1回だけ
+        if(r.towIn)segs.push({spot:r.depSpot,start:r.towIn.t,end:r.dep.depT,cls:"dep",label:`${r.dep.dep}`,r});
+        else if(r.dep)segs[segs.length-1].label=`${r.dep.dep}`;
+        else segs[segs.length-1].label=`STAY`;
       }else{
-        segs.push({spot:r.spot,start:r.a.arrT,end:stayEnd,cls:r.dep?"dep":"park",label:`${r.a.reg} ${r.a.arr}→${r.dep?r.dep.dep:"STAY"}`,r});
+        segs.push({spot:r.spot,start:r.a.arrT,end:stayEnd,cls:r.dep?"dep":"park",label:`${r.a.arr}→${r.dep?r.dep.dep:"STAY"}`,r});
       }
     });
     const spots=order.filter(sp=>segs.some(sg=>sg.spot===sp));
-    const t0=Math.floor(Math.min(...sorted.map(r=>r.a.arrT))/60)*60;
-    const t1=Math.ceil(Math.max(...sorted.map(r=>r.dep?r.dep.depT:1440+540))/60)*60;
-    const W=1160,labelW=64,top=34,rowH=Math.max(30,Math.min(52,560/Math.max(1,spots.length)));
+    const t0=Math.min(1440+180,Math.floor(Math.min(...sorted.map(r=>r.a.arrT))/60)*60); // 03:00を必ず軸内に入れる
+    const t1=Math.max(1440+240,Math.ceil(Math.max(...sorted.map(r=>r.dep?r.dep.depT:1440+540))/60)*60);
+    const W=1160,labelW=64,top=30,rowH=Math.max(16,Math.min(26,280/Math.max(1,spots.length))); // 縦半分: 行高は従来の約半分
     const H=top+spots.length*rowH+8;
     const X=t=>labelW+(t-t0)/(t1-t0)*(W-labelW-10);
     const Y=sp=>top+spots.indexOf(sp)*rowH;
@@ -10627,12 +10846,12 @@ window.npPdf=idx=>{
     let g="";
     for(let t=t0;t<=t1;t+=60){
       g+=`<line x1="${X(t).toFixed(1)}" y1="${top-6}" x2="${X(t).toFixed(1)}" y2="${H-4}" stroke="#d7e1ec" stroke-width="1"/>`+
-         `<text x="${X(t).toFixed(1)}" y="${top-12}" font-size="14" font-weight="700" fill="#445" text-anchor="middle">${fmt(t)}</text>`;
+         `<text x="${X(t).toFixed(1)}" y="${top-12}" font-size="13" font-weight="700" fill="#445" text-anchor="middle">${fmt(t)}</text>`;
     }
     spots.forEach((sp,i)=>{
       const y=Y(sp);
       g+=`<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="${i%2?"#f4f8fc":"#ffffff"}"/>`+
-         `<text x="4" y="${y+rowH/2+6}" font-size="17" font-weight="900" fill="#17233b">#${esc(sp)}</text>`+
+         `<text x="4" y="${y+rowH/2+5}" font-size="15" font-weight="900" fill="#17233b">#${esc(sp)}</text>`+
          `<line x1="${labelW}" y1="${y+rowH}" x2="${W}" y2="${y+rowH}" stroke="#d7e1ec"/>`;
     });
     // トーイング遷移の接続線（区間同士）
@@ -10646,10 +10865,21 @@ window.npPdf=idx=>{
            `<circle cx="${X(b.start).toFixed(1)}" cy="${(Y(b.spot)+rowH/2).toFixed(1)}" r="3.5" fill="#1565c0"/>`;
       }
     });
+    // 03:00線（REG表示位置）
+    const regT=1440+180;
+    g+=`<line x1="${X(regT).toFixed(1)}" y1="${top-6}" x2="${X(regT).toFixed(1)}" y2="${H-4}" stroke="#7b5ea7" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.55"/>`;
     segs.forEach(sg=>{
-      const x=X(sg.start),w=Math.max(4,X(sg.end)-x),y=Y(sg.spot)+4,h=rowH-8;
-      g+=`<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" rx="6" fill="${fill[sg.cls]}" stroke="${stroke[sg.cls]}" stroke-width="1.6"/>`+
-         `<text x="${(x+5).toFixed(1)}" y="${y+h/2+6}" font-size="15" font-weight="900" fill="#17233b" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${esc(sg.label)}</text>`;
+      const x=X(sg.start),w=Math.max(4,X(sg.end)-x),y=Y(sg.spot)+2,h=rowH-4;
+      g+=`<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" rx="5" fill="${fill[sg.cls]}" stroke="${stroke[sg.cls]}" stroke-width="1.4"/>`+
+         (sg.label?`<text x="${(x+5).toFixed(1)}" y="${y+h/2+5}" font-size="13" font-weight="900" fill="#17233b" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${esc(sg.label)}</text>`:"");
+    });
+    // REGは各機1回だけ、03:00位置（その時刻にいる区間の行）に中央寄せ
+    byRow.forEach((list,r)=>{
+      const ss=[...list].sort((a,b)=>a.start-b.start);
+      const sg=ss.find(q=>q.start<=regT&&regT<q.end)||ss[ss.length-1];
+      if(!sg)return;
+      const x=Math.min(Math.max(X(regT),X(sg.start)+18),X(sg.end)-18),y=Y(sg.spot)+rowH/2+5;
+      g+=`<text x="${x.toFixed(1)}" y="${y}" font-size="14" font-weight="900" fill="#17233b" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:3.5px">${esc(r.a.reg)}</text>`;
     });
     return `<svg class="np-flow-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="夜間駐機フロー図">${g}</svg>`;
   })();
@@ -10667,16 +10897,19 @@ window.npPdf=idx=>{
   const tableRows=sorted.map(r=>{
     const towTxt=[r.towOut?`夜 ${fmt(r.towOut.t??r.towOut.t0)} #${r.towOut.from}→#${r.towOut.to}`:"",
       r.towIn?`朝 ${fmt(r.towIn.t??r.towIn.t1)} #${r.towIn.from}→#${r.towIn.to}`:""].filter(Boolean).join("／")||"トーイングなし";
+    // SPOTは矢印1セル（到着→駐機/中抜き→出発、同一SPOTの連続はまとめる）
+    const spotSeq=[r.arrSpot||r.spot,r.nuki?r.nuki.spot:r.spot,r.depSpot||r.spot]
+      .filter((sp,i,a)=>sp&&sp!==a[i-1]);
+    const spotTxt=spotSeq.map(sp=>"#"+esc(sp)+borrowTag(sp)).join(" → ");
     return `<tr><td class="reg">${esc(r.a.reg)}</td><td>${esc(r.a.arr)}／${fmt(r.a.arrT)}</td>`+
-      `<td class="spot">#${esc(r.arrSpot||r.spot)}</td><td class="spot">#${esc(r.spot)}${borrowTag(r.spot)}</td>`+
-      `<td class="spot">#${esc(r.depSpot||r.spot)}</td><td>${r.dep?esc(r.dep.dep)+"／"+fmt(r.dep.depT):"STAY"}</td><td>${esc(towTxt)}</td></tr>`;
+      `<td class="spot">${spotTxt}</td><td>${r.dep?esc(r.dep.dep)+"／"+fmt(r.dep.depT):"STAY"}</td><td>${esc(towTxt)}</td></tr>`;
   }).join("");
   const foot=n=>`<div class="np-print-foot"><span>HND SPOT 夜間駐機案 ${todayStr()} 夜間→翌朝</span><span>${n} / 2</span></div>`;
   $("printNightPlan").innerHTML=
     `<section class="np-print-page1">${head("夜間駐機案（フロー図）")}${flowSvg}`+
     `<div class="np-print-summary"><span>夜間駐機 ${sorted.length}機</span><span>トーイング ${towList.length}本</span><span>PBB直接駐機 ${sorted.filter(r=>!r.towOut&&!r.towIn).length}機</span></div>${foot(1)}</section>`+
     `<section class="np-print-page2">${head("夜間駐機案（提案）")}`+
-    `<table class="np-print-table"><thead><tr><th>REG</th><th>到着便／STA</th><th>到着SPOT</th><th>駐機SPOT</th><th>出発SPOT</th><th>翌朝便／STD</th><th>トーイング</th></tr></thead><tbody>${tableRows}</tbody></table>${foot(2)}</section>`;
+    `<table class="np-print-table"><thead><tr><th>REG</th><th>到着便／STA</th><th>SPOT</th><th>翌朝便／STD</th><th>トーイング</th></tr></thead><tbody>${tableRows}</tbody></table>${foot(2)}</section>`;
   document.body.classList.add("nightplan-print");window.print();
   setTimeout(()=>document.body.classList.remove("nightplan-print"),500);
 };
@@ -10871,7 +11104,7 @@ const center=statusHtml+(!calculated?`<div class="np-uncalculated"><div class="n
   :`<p class="np-note">条件を満たす案がありません。上の提案で指定を見直してください。</p>`));
 el.innerHTML=`<div class="np-tools"><b style="font-size:14px">夜間駐機案の作成</b>
   <button type="button" class="primary np-edit" onclick="npRecalc()"${npState.computing?" disabled":""}>${npState.computing?"計算中…":calculated?"再計算する":"計算する"}</button>
-  <button type="button" class="np-edit" onclick="npResetOv()">リセット</button>
+  <button type="button" class="np-edit" onclick="npRestart()"${npState.computing?" disabled":""} title="接続・到着・指定・オプション・提案行の直接編集を消して、デフォルト条件で最初から計算し直します（チャートの確定済み配置は変わりません）">最初からやり直す</button>
   <button type="button" class="np-edit" onclick="npApply(0)"${plan&&calculated?dis:" disabled"}>${npState.additional?"追加変更を確定":"確定"}</button>
   <button type="button" class="np-edit" onclick="npAdditionalChange()"${!MONITOR&&!npState.computing&&state.flights.some(f=>f.night&&!f.nightProv&&f.start>=0)?"":" disabled"} title="確定済みの夜間駐機を現行形から追加変更します（再計算→行編集→追加変更を確定、Undo可）">追加変更</button>
   <button type="button" onclick="npPdf(0)"${plan&&calculated?dis:" disabled"}>A4印刷（PDF）</button>
@@ -10954,15 +11187,17 @@ function qualityTryShow(){
 
 /* --- 39影響ハイライト / 48差分アニメ / 履歴 / 新規検出ポップアップ --- */
 function opsAfterRender(){
-document.querySelectorAll(".bar[data-id]").forEach(b=>{
-const f=state.flights.find(x=>x.id===+b.dataset.id);
+const opsBars=[...document.querySelectorAll(".bar[data-id]")]; // P0: バー走査は1回だけ（下の変更点滅でも再利用）
+const opsFlightById=new Map(state.flights.map(f=>[f.id,f]));
+opsBars.forEach(b=>{
+const f=opsFlightById.get(+b.dataset.id);
 if(f&&f.cancelled)b.classList.add("cancelled")});
 const cur={};state.flights.forEach(f=>cur[f.id]=JSON.stringify(f));
 if(opsPrevFlights&&!opsFirstRender){
 const changed=Object.keys(cur).filter(id=>opsPrevFlights[id]!==cur[id]&&!silentFlashSuppress.has(+id)); // 実際に変わった便だけ点滅（関連便・静か修正は光らせない）
 silentFlashSuppress.clear();
 if(changed.length){npMarkStale(); // 便データが変わったら夜間案は要再計算（自動計算しない）
-changed.forEach(id=>document.querySelectorAll(`.bar[data-id="${id}"]`).forEach(b=>b.classList.add("diff-flash","impact")));
+const changedSet=new Set(changed);opsBars.forEach(b=>{if(changedSet.has(b.dataset.id))b.classList.add("diff-flash","impact")});
 const names=changed.map(id=>{const f=state.flights.find(x=>x.id===+id);return f?opsName(f):id}).slice(0,4);
 opsLog("変更: "+names.join("、")+(changed.length>4?" 他":""));
 setTimeout(()=>document.querySelectorAll(".bar.impact").forEach(b=>b.classList.remove("impact")),2600);
@@ -10977,7 +11212,7 @@ if(listTab==="dep")renderDelay(); // 遅延集計は出発タブ表示中だけ�
 else if(listTab==="nightplan"&&!(document.activeElement&&$("tabPaneNightPlan").contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))renderNightPlan();
 }
 const opsOrigRender=render;
-render=function(){opsOrigRender();opsAfterRender()};
+render=function(opts){opsOrigRender(opts);opsAfterRender()}; // P0: timeOnly等の描画種別を引き継ぐ
 
 /* --- 40 ショートカット --- */
 document.addEventListener("keydown",e=>{
@@ -11056,7 +11291,7 @@ opsFetchWx(false);render();
     if(!ev.key)return;
     if(ev.key==="hnd-spot-theme"){
       document.body.classList.toggle("dark",ev.newValue==="dark");
-      $("btnTheme").textContent=ev.newValue==="dark"?"☀️":"🌙";render();return;
+      $("btnTheme").textContent=ev.newValue==="dark"?"☀️":"🌙";scheduleRender();return;
     }
     if(ev.key===INTERNAL_KEY){ // 編集タブで設定が変わったらモニターも追随（設定変更自体はモニター不可）
       try{const c=JSON.parse(lsGet(INTERNAL_KEY)||"null");
@@ -11064,7 +11299,7 @@ opsFetchWx(false);render();
           intervalMin:[1,2,3,4,5].includes(+c.intervalMin)?+c.intervalMin:3}}catch(e){}
       if(!internalCfg.on){internalEtaById={};internalStatusById={}}
       internalNextAt=0;renderInternalButton();
-      render(); // monitorでは外部同期を発火しない
+      scheduleRender(); // monitorでは外部同期を発火しない
       return;
     }
     if(ev.key!=="hnd-spot-v1"&&ev.key!=="hnd-spot-base")return;
@@ -11073,11 +11308,11 @@ opsFetchWx(false);render();
       const bs=sanitizeState(JSON.parse(lsGet("hnd-spot-base")));
       if(st&&st.flights.length){state=st;uid=Math.max(0,...state.flights.map(f=>f.id))+1}
       if(bs&&bs.flights.length)baseline=bs;
-      refMin=null;render();followNowScroll();
+      refMin=null;scheduleRender({onDone:followNowScroll}); // 他タブ保存の連続反映を集約（最終状態で1回）
     }catch(e){}
   });
   // 自動更新: 30秒ごとに現在時刻基準で再描画（WX 15分・ADS-B 5分・公式10分の取得間隔は従来どおり）
-  setInterval(()=>{if(document.hidden)return;refMin=null;render();followNowScroll()},30000);
+  setInterval(()=>{if(document.hidden)return;refMin=null;scheduleRender({timeOnly:true,onDone:followNowScroll})},30000); // 時刻のみ更新を集約
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){refMin=null;render();followNowScroll()}});
   render();
 })();
