@@ -1405,9 +1405,9 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
   <span id="menuSearchSlot"></span>
   <button type="button" class="menu-item " id="btnNow"><span class="mi-t">現在時刻に戻す</span><small class="mi-d"><span class="mi-b">・指定時刻表示・手動スクロールから現在時刻基準へ戻します</span><span class="mi-b">・09:00前はスポット列右端＝05:00固定、09:00以降はスポット列右端＝現在-4時間で自動追随</span><span class="mi-b">・キー: n／赤線ダブルクリック／Homeでも同じ</span></small></button>
   <button type="button" class="menu-item " id="btnSpotSwap" title="スポットだけを2便で入れ替えます（接続・REG・時刻は不変）"><span class="mi-t">スポット入れ替え</span><small class="mi-d"><span class="mi-b">・スポットだけを2便で入れ替えます（接続・REG・STD/STA・DLAは不変）</span><span class="mi-b">・押してから1便目→2便目のバーをタップ。Esc／再押下で取消</span><span class="mi-b">・バーの縦ドラッグでも同じ入れ替えができます。Undo可</span></small></button>
-  <button type="button" class="menu-item " id="btnUndoTop" title="直前の変更を1つ取り消します（キー: z）" disabled><span class="mi-t">↩ 変更を取り消す</span><small class="mi-d"><span class="mi-b">・直前の変更を1つ取り消して前の状態へ戻します</span><span class="mi-b">・キー: z／Ctrl+Z／Cmd+Z（入力欄では無効）</span><span class="mi-b">・取り消せる変更が無い時・一時編集（仮置き）中・プレビュー中は押せません</span></small></button>
   <button type="button" class="menu-item " id="btnSwap" aria-haspopup="true" aria-expanded="false" aria-controls="swapDrawer"><span class="mi-t">接続入れ替え</span><small class="mi-d"><span class="mi-b">・右ドロワーに「接続・機材変更」（2便／3便以上／機材変更）だけが開きます</span><span class="mi-b">・バー前半（到着側）／後半（出発側）タップでも選択でき、プレビューはチャート＋ドロワーに出ます</span><span class="mi-b">・確定／取消はドロワー下部。確定前は保存データ不変、Undo可。キー: s</span></small></button>
   <button type="button" class="primary menu-item" id="btnChange"><span class="mi-t">変更テキスト</span><small class="mi-d"><span class="mi-b">・基準から変えた機材・スポット・中抜き・トーイングだけを全社チャット用テキストにします</span><span class="mi-b">・件数は上部ボタンに「変更テキスト（○件）」と出ます。自動送信はしません</span><span class="mi-b">・コピーして貼るだけ。送信済みクリアで基準を更新。キー: c</span></small></button>
+  <button type="button" class="menu-item " id="btnUndoTop" title="直前の変更を1つ取り消します（キー: z）" disabled><span class="mi-t">↩ 変更を取り消す</span><small class="mi-d"><span class="mi-b">・直前の変更を1つ取り消して前の状態へ戻します</span><span class="mi-b">・キー: z／Ctrl+Z／Cmd+Z（入力欄では無効）</span><span class="mi-b">・取り消せる変更が無い時・一時編集（仮置き）中・プレビュー中は押せません</span></small></button>
   <button type="button" id="btnChangeMenu" aria-haspopup="true" aria-expanded="false" aria-controls="swapDrawer" title="変更メニュー（一時編集・保存・戻す・取り消し。中身は右ドロワーに表示）">変更▾</button>
   <span id="tempBar" hidden role="region" aria-label="一時編集（仮置き）中"><b>一時編集（仮置き）中</b><button type="button" class="primary" id="btnTempConfirm" title="仮置き形を通常編集として反映します（Undo 1件・保存・変更テキスト通常どおり）">確定</button><button type="button" id="btnTempDiscard" title="仮置きを破棄して入る前の形へ戻します">破棄</button></span>
   <button type="button" class="menu-item " id="btnTheme" aria-label="ライト/ダーク切替"><span class="mi-t">🌙 ライト/ダーク</span><small class="mi-d"><span class="mi-b">・明るい表示／暗い表示を切り替えます</span><span class="mi-b">・選択はこのブラウザに保存され、次回も同じ表示で開きます</span><span class="mi-b">・モニター表示でも切り替えできます</span></small></button>
@@ -1560,6 +1560,12 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
   <div class="dlg-body"><textarea id="chText" aria-label="変更テキスト" autocomplete="off" spellcheck="false"></textarea></div>
 </dialog>
 
+<dialog id="dlgNightCopy" aria-label="夜間駐機案コピー">
+  <div class="dlg-head"><b id="npCopyTitle">夜間駐機案</b>
+    <button type="button" class="primary" id="npCopyDo">コピー</button><button type="button" id="npCopyClose">閉じる</button></div>
+  <div class="dlg-body"><textarea id="npCopyText" aria-label="夜間駐機案コピー内容" autocomplete="off" spellcheck="false"></textarea></div>
+</dialog>
+
 <dialog id="dlgRestriction" aria-label="スポット制限">
   <div class="dlg-head"><b>スポット制限</b>
     <button type="button" class="primary" id="rSave">保存</button><button type="button" id="rDelete">削除</button><button type="button" id="rCancel" autofocus>キャンセル</button></div>
@@ -1606,7 +1612,6 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
     </section>
     <section id="drMore" class="dr-menu" hidden>
       <div class="menu-sec"><h3>表示</h3>
-        <button type="button" class="menu-item " id="btnRange" title="表示範囲: チャートの表示窓を5:00（日中帯の先頭）へ戻します。チャート圧縮ではなく横スクロール位置の移動で、現在時刻追随は止まります"><span class="mi-t">5:00〜翌1:00</span><small class="mi-d"><span class="mi-b">・表示窓を5:00（日中帯の先頭）へ戻します</span><span class="mi-b">・圧縮ではなく横スクロール移動。現在時刻追随は停止</span></small></button>
         <button type="button" class="menu-item " id="btnZoomOut" aria-label="時間軸を縮小" title="時間軸縮小: 時間軸の倍率を1段下げて広い時間帯を見渡します。チャート圧縮ではなく軸倍率の変更で、便・時刻データは不変です（キー: -）"><span class="mi-t">− 時間軸縮小</span><small class="mi-d"><span class="mi-b">・時間軸倍率を1段下げ、広い時間帯を見渡します</span><span class="mi-b">・圧縮ではなく軸倍率の変更。データ不変（キー: -）</span></small></button>
         <button type="button" class="menu-item " id="btnZoomIn" aria-label="時間軸を拡大" title="時間軸拡大: 時間軸の倍率を1段上げて便名・時刻を読みやすくします。軸倍率だけの変更で、便・時刻データは不変です（キー: +）"><span class="mi-t">＋ 時間軸拡大</span><small class="mi-d"><span class="mi-b">・時間軸倍率を1段上げ、便名・時刻を読みやすくします</span><span class="mi-b">・軸倍率だけの変更で便・時刻データは不変（キー: +）</span></small></button>
       </div>
@@ -9145,11 +9150,10 @@ const HELP={
   btnSpotSwap:["スポット入れ替え", "スポットだけを2便で入れ替えます。1便目→2便目のバーをタップ（Esc／再押下で取消）。接続・REG・STD/STA・DLAは変わりません。", "ボタンを押さなくても、バーを縦ドラッグして別のSKYバーの上へ落とすとスポット入れ替えになります（空き行へは通常のスポット移動）。右クリックメニューからも開始できます。到着スポットが旧出発スポットと同一の通常便は到着も追随し、夜間到着PBB等の特殊形は保持します。Undo可、変更テキストにスポット変更として出ます。"],
 btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった切って交換します（便まるごとではありません）。バー前半（到着側）か後半（出発側）をタップし（区間が分かれる中抜き・トーイングイン便は、到着区間全体が到着側、中抜き区間は前半が到着側・後半が出発側、戻し／出発区間全体が出発側。選択枠は最初区間の前半／最後区間の後半だけに実区間内で出ます）、相手の同じ側をタップすると画面上部（チャート直上）にプレビューが出て、フロー図（チャート）自体が入替後の形（対象バー赤破線）になります。確定／取消はドロワー下部からで（ドロワーを閉じればチャート直上のバーからも可）、確定前は保存データ不変、取消で元の形に戻ります。", "出発側交換は便名・STD・行先を交換し、機材REG・到着側は到着機材そのままです。新STDまで35分未満のトーイングイン予定は取消して到着SPOTに留まって出発し、空いたSPOTは相手の中抜き戻し先へ回して戻し時刻も再計画します。相手が中抜き先（#501等）に置いたまま出発SPOT化している形（到着PBB・中抜き先＝出発SPOT／中抜き情報なし）でも中抜き継続として扱い、空いたPBBへSTD60分前目安（60〜35分前）でトーイングで戻す形に再計画します（中抜き出しは既存の中抜き／トーイング時刻、無ければ到着30分後の仮時刻。例: 一時編集で018→027の後半→510→523の後半をタップすると、018→523は#22据え置き、510→027は中抜き#501維持→19:00に#19戻しでプレビュー確定できます）。到着側交換は到着便・STA・REG（機材）・中抜き・到着SPOTを交換し、出発便名・STDは不変です。トーイングイン予定は余裕があれば出発SPOTへ直接ブロックイン、STDまで35分未満なら到着SPOT留置出発になり、中抜き戻しはSTD60〜35分前へ寄せます。再計画・解除・仮時刻調整はプレビューで明示します。競合が増える交換はドロワーで確定不可（理由表示）、注意件数もドロワーに表示します。機材変更タブでは対象便のREG変更／相手便とのREG交換ができます。確定後はUndo可。上部の接続入れ替えボタンで右ドロワーに接続・機材変更（2便／3便以上／機材変更）だけが開き、3便以上タブで当日出発便を順番に3便以上選んで出発側だけを巡回入れ替えできます（順回転＝各機材が次の便へ、逆回転＝前の便へ。REG・SPOT・到着側不変。選択順は①→②→③→①の巡回矢印表示で回転方向に追随し、「STD順に並べる」・並べ替え・取消・全解除・検索付き）。選択・方向・STD順はドロワーのプレビュー一覧＋チャート（番号バッジ）へ即反映し、ドロワー下部で確定／取消します（プレビュー中は前半/後半オーバーレイを隠し、対象バーだけ赤破線＋選択順番号バッジ、非対象バーは薄く表示。確定／取消で通常表示に戻ります）。3便以上は新STDがSTA以前の物理的不可能だけ確定不可で、重なり・GDT不足・新規競合は注意（件数＋代表例）表示の上で確定できます（後で調整）。2便交換は新規エラーで確定不可です。夜間駐機翌朝出発・欠航・他社便は対象外、モニターでは不可）。"],
   btnChangeMenu:["変更▾","一時編集（仮置き）・現在の形を保存・保存した形に戻す・状態に戻す・変更を取り消す／やり直す、だけを右ドロワーに表示します。各項目に見出し＋箇条書きの詳細説明が付いています。一時編集（仮置き）中は黄色くなり、確定／破棄は上部に出ます。"],
-  btnMore:["⋯","表示（5:00〜翌1:00・時間軸縮小／拡大）・便の追加／取込・データ連携だけを右ドロワーに表示します。各項目に見出し＋箇条書きの詳細説明が付いています。"],
+  btnMore:["⋯","表示（時間軸縮小／拡大）・便の追加／取込・データ連携だけを右ドロワーに表示します。各項目に見出し＋箇条書きの詳細説明が付いています。"],
   btnGateLearnImport:["蓄積インポート", "蓄積エクスポート／活用データ一括エクスポートのJSONから、ゲート学習観測だけを取り込みます。ファイル選択後に差分件数（新規／同一／同日競合／イレギュラー日）を確認してからマージし、同日競合はインポート側で上書きします。不正なJSONでは何も変えません。便データ・制限・他社バーは変更しません。モニターでは表示されません。"],
   btnDiagBundle:["診断バンドル", "直近の画面エラー（最大20件）と公式取得の最終成功・失敗回数をJSONでダウンロードします。認証情報は含みません。モニターでは表示されません。"],
   btnChange:["変更テキスト", "基準から変えた機材・スポット・中抜き・トーイングだけを全社チャット用テキストにします。コピーして貼るだけ（自動送信なし）。"],
-  btnRange:["表示範囲", "5:00（日中帯の先頭）へ戻します。開いた時は現在時刻付近。", "時間軸は前日20:00〜翌09:00。前日20時以降・翌09時までは今日パターンの前日/翌日バー（破線・斜線、表示のみ）。圧縮せず横スクロール。"],
   btnNow:["現在時刻に戻す", "赤線／時刻ピルのドラッグで指定時刻表示にしている時に現在時刻基準に戻し、画面幅・ズームによらず固定位置へスクロールします。運航日時刻09:00前はスポット列の右端＝05:00に固定し、09:00以降はスポット列の右端＝現在-4時間で時間経過に合わせて自動追随します（赤線の画面上位置は一定）。手動で横スクロールすると追随は止まり、このボタン（または起動・リサイズ・ズーム）で再び固定されます。"],
   btnHelp:["取扱説明", "説明モードのON/OFF。ONの間は機能が使えず、箇所にカーソル／タップで説明が出ます（詳細は折りたたみ）。"],
   btnZoomIn:["拡大", "時間軸を拡大します。便名や時刻が読みやすくなります。"],
@@ -9162,7 +9166,7 @@ btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった
   btnTempConfirm:["一時編集を確定", "仮置き形を通常編集として反映します（Undo 1件・保存・変更テキスト通常どおり）。エラー級の競合が残っていたら件数を確認し、キャンセルで一時編集を続けられます。"],
   btnTempDiscard:["一時編集を破棄", "仮置きを破棄して、一時編集に入る前の形へ完全に戻します。"],
   btnReset:["状態に戻す", "今日保存した形（未保存なら今日の初期配置）へ戻し、公式ゲート表示を反映します。確認あり、「変更を取り消す」で戻せます。", "許容済み警告は保持されます。"],
-  btnUndo:["変更を取り消す", "直前の変更を1つ取り消して、1つ前の状態へ戻します（キー: z / Ctrl+Z / Cmd+Z。入力欄では無効）。上部の接続入れ替え左の独立ボタンが主で、変更▾内にも同じボタンがあります。取り消せる変更が無い時・一時編集（仮置き）中・プレビュー中は押せません。"],
+  btnUndo:["変更を取り消す", "直前の変更を1つ取り消して、1つ前の状態へ戻します（キー: z / Ctrl+Z / Cmd+Z。入力欄では無効）。上部の変更テキスト右の独立ボタンが主で、変更▾内にも同じボタンがあります。取り消せる変更が無い時・一時編集（仮置き）中・プレビュー中は押せません。"],
   btnUndoTop:["変更を取り消す", "直前の変更を1つ取り消して、1つ前の状態へ戻します（キー: z / Ctrl+Z / Cmd+Z。入力欄では無効）。変更▾内にも同じボタンがあります。取り消せる変更が無い時・一時編集（仮置き）中・プレビュー中は押せません。"],
   btnRedo:["取り消しをやり直す", "取り消した変更をもう一度適用して、次の状態へ進めます（キー: Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y。入力欄では無効）。"],
   btnTheme:["ライト／ダーク切替", "画面の明るさを切り替えます。選んだ表示は次回も覚えています。"],
@@ -9182,7 +9186,7 @@ btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった
   wxcharts:["RJTT WX", "上部WX帯は左からLDG・TYPE・WIND・XW／DEP・TYPE・WIND・XW／METAR／TAF／滑走路再取得↻の並びです（上部にMETAR原文は出しません。WINDは最新METARの風です）。滑走路運用は短縮・省略せず原文の全情報（例: ILS X RWY34L/HIGHWAY VSL RWY34R LDG RWY 34L/34R DEP RWY 05/34R）を表示し、TYPEに進入方式等の前段、WINDに風向風速（矢印）、XWにその滑走路群の横風成分（ガスト含む概算）が出ます。滑走路番号はntrackへのリンクです。背景は運用パターン3種で色分けします（北風運用=青／南風運用=橙／深夜早朝・その他=紫。上部LDG/DEPと下部「METAR・滑走路」の継続帯で共通、滑走路運用テキストは省略なし全文のまま）。上部WX帯の「METAR」「TAF」と、下部RJTT WXパネルの「気象解説情報」「時系列予報」はカーソルを合わせる（タッチはタップ）とポップアップ表示し、外れると閉じます。METARポップアップは最新原文（マージナル部分は赤字、SPECIはバッジ、理由表示あり）で、「再取得」と「履歴 ↓」（下部左のMETAR・滑走路パネルへジャンプ）があります。TAFは最新・前回・前々回、気象解説情報と時系列予報は気象庁画像（初回ホバー時に取得）です。METAR・滑走路は下部左に常時表示します（上部に最新METARを全文折り返し表示し、その下に過去METARシーケンス19件。過去分はMETAR/SPECI・RJTTを出さず日時以降を表示し、日時は枠が単色で背景だけJST換算の早朝/昼/夕/夜/深夜で色味が変わる、夜間駐機程度の淡い色ピル、SPECIは橙、滑走路は省略なしで折り返し表示する継続区間の帯）。TAFの右と下部「METAR・滑走路」パネル見出しの↻は滑走路運用だけをntrackから即時再取得します（METAR/TAFは再取得しません。自動取得はWX 15分周期に含まれます）。取得に失敗した時は前回の実取得表記を推定で上書きせず保持し、実取得が無い場合だけ推定表示になります。取得時刻は表示を増やさず、LDG/DEPグループと↻ボタンのtitleに「滑走路運用 HH:MM取得（ntrack）」または「滑走路運用 推定」と出ます。"],
   livecam:["HNDライブカメラ", "羽田第1・第2ターミナルのYouTubeライブカメラ2台。無音自動再生で再生しっぱなしにします。"],
   radar:["RJTT WX", "ADS-Bを地図上にプロット（5/15/50/150/450km）。黄=SKY、青=他社、灰=地上。機影タップで詳細。", "機影は進行方向、実線=航跡、破線=5分先速度ベクトル。50km以下は滑走路・延長中心線・他社便名も表示。背景は白・海岸線のみ。気象レイヤーは降水／雷（活動度＋実放電⚡対地・○雲）／雲／風（AMeDAS風矢印）／WindyをボタンでON。「気象解説情報」「時系列予報」はホバー（タッチはタップ）でポップアップ表示します。取得は穏やかな間隔で秒単位では動きません。"],
-  nightplan:["夜間駐機案の作成","提案だけを、REG（スラッシュなし）・518/19:20形式（SKYなし） → 到着／駐機／出発SPOT → 翌朝便101/07:20形式の横一列で出します。左「今夜の到着」の見出しは「NR / 12:20 - 710 STA 12:20」形式（REGと到着時刻は同サイズ、便名STAは従来サイズ）で、入力は到着予定SPOT → 中抜き予定SPOT → 翌日出発予定SPOT → 翌日接続便の順です。接続は機材グリ決定済みで現行翌朝便に固定、到着予定は現行到着SPOT、中抜き予定は「ー」（なし）、翌日出発予定は翌朝便と同便名の本日公式／現行出発SPOT（参考）がデフォルトです。到着予定は明示変更した時だけ固定され、未変更なら到着SPOTの入れ替えは計算の中で自動で入れ替えます。中抜き予定SPOTは、オプションの「出す／戻す」時刻が入っていれば中抜き先、入っていなければ駐機先として固定し、競合する場合は理由を表示します。翌日出発予定SPOTは計算の出発SPOT固定として反映されます（「ー」は固定なし）。「最初からやり直す」で到着予定・中抜き予定・翌日出発予定・接続・オプション・提案行の直接編集・追加変更状態を全部消し、デフォルト（接続=現行、到着予定=現行到着SPOT、中抜き予定=ー、翌日出発予定=同便名の本日出発SPOT、ETA順／到着順）で計算し直します（入力や提案がある時は確認ダイアログあり。チャートの確定済み配置・便データは変わりません。モニターでは出ません）。オプションはカード右側にあり、遅延・run-up・出す時刻・戻す時刻（戻す時刻の朝時刻は翌朝扱い）・メモが入っています（メモはテキストコピーへ出ます。印刷に備考列はありません）。左見出しの「ETA順／STA順」で今夜の到着の表示順を切り替えられます（既定ETA順。ETA順はETA・遅延入力込みの到着見込み時刻順で、ETAが無い便はSTAで判定し、画面の提案行と印刷・テキストコピーも左の並びに追随します。切替は表示順だけで再計算せず、入力・保存データは変わりません）。右「翌朝の出発」は見出しの「到着順／STD順／DLA順」で表示順を切り替えられます（既定は到着順＝左の今夜到着順の機材順で、機材が付いていない便は末尾。STD順は翌朝便のSTD順、DLA順は出発見込み順で、出発見込みはSTDと接続機材の到着見込み+35分（5分単位切上げ。中抜き戻し時刻+35分も含む）の遅い方、STDを超える時は「DLA HH:MM」を表示します。こちらも表示順だけで再計算しません）。便名・時刻・その便に付く機材REG・SPOTを表示し、SPOTは計算前でも左入力の翌日出発予定SPOT（デフォルト／選択）をミラー表示します。REGは左の接続を「計算する」前でも即時表示します（機材グリ決定済み、同じ翌朝便に複数付くと全REGを赤で表示、付いていない便は「—」）。提案はページ表示・入力変更では自動計算せず、「計算する」を押した時だけ計算します（入力変更後は前回結果に要再計算表示）。優先順位は、重なり・到着PBB不可・ハンガーブロック・未割当・予定SPOT/整備/run-up違反ゼロ、次にトーイング本数最小、次に変更少なめ・借用回避です。接続（機材グリ）は決定済みで人間が従うため計算では入れ替えず（左セレクトで人間が明示変更した場合だけその指定）、交渉は不要なので交渉案・「回るように直す」・「提案を受け入れる」は出しません。条件を満たせない項目がある場合は大きな注意喚起を出さず、右「翌朝の出発」と「トーイング実施順（補足）」の間に「提案実施時の注意事項」として、重なり分数等の駐機・トーイング側の理由を項目表示します。提案各行の「編集」で到着SPOT・駐機SPOT・翌朝便（接続）・出発SPOT・トーイング時刻（夜/朝）を直接編集でき、保存するとその行が書き換わり重なり・ブロック判定とスコアだけ再計算します（全体の再最適化で戻しません。取消で復帰、モニター・要再計算時は編集不可）。「確定」で提案（直接編集した内容含む）の到着SPOT・駐機SPOT・トーイング時刻・REG・翌朝接続・翌朝トーイングインをチャートへ反映し、薄紫の確定前表示を解除します（Undo可、変更テキスト・競合チェック追随、モニター不可、要再計算時不可）。印刷は2枚で、1枚目はA4横の夜間駐機フロー図（SPOT行×時間軸、縦は約半分、周囲に余白、到着／出発はフロー図形、提案外の無関係便は薄灰うっすら、REGは各機1回だけ03:00破線の列に中心を揃えて表示、トーイング予定時刻は小さく参考表示）＋サマリー、2枚目はA4縦の正式表（余白あり、REG・到着便/STA・SPOTは到着→駐機→出発の矢印1セル（変更なしは単独）・翌朝便/STD・トーイングは夜／朝で改行）です。「変更SPOTをコピー」は現行と提案の差分のうちSPOT変更だけを1行1件（例: 518 到着 #29→#21）でコピーします（直接編集追随、変更なしはその旨表示、モニター可・要再計算時不可）。トーイング時刻は同時刻に重ねず15分間隔で自動調整しますが、手動中抜きOUT/INと提案行で直接編集した固定時刻は動かしません（固定同士が重なれば競合として数えます）。調整後の実時刻で占有区間の重なりを再判定し、実施順の夜/朝区分・時刻ピルの色も調整後の時刻に合わせます。提案チップと印刷フローの着色は到着=青／中抜き=橙／駐機=紫／出発=緑で共通です。トーイング実施順（補足）は画面右下だけの装飾付きリストで、印刷には入れません。",""],
+  nightplan:["夜間駐機案の作成","提案だけを、REG（スラッシュなし）・518/19:20形式（SKYなし） → 到着／駐機／出発SPOT → 翌朝便101/07:20形式の横一列で出します。左「今夜の到着」の見出しは「NR / 12:20 - 710 STA 12:20」形式（REGと到着時刻は同サイズ、便名STAは従来サイズ）で、入力は到着予定SPOT → 中抜き予定SPOT → 翌日出発予定SPOT → 翌日接続便の順です。接続は機材グリ決定済みで現行翌朝便に固定、到着予定は現行到着SPOT、中抜き予定は「ー」（なし）、翌日出発予定は翌朝便と同便名の本日公式／現行出発SPOT（参考）がデフォルトです。到着予定は明示変更した時だけ固定され、未変更なら到着SPOTの入れ替えは計算の中で自動で入れ替えます。中抜き予定SPOTは、オプションの「出す／戻す」時刻が入っていれば中抜き先、入っていなければ駐機先として固定し、競合する場合は理由を表示します。翌日出発予定SPOTは計算の出発SPOT固定として反映されます（「ー」は固定なし）。「最初からやり直す」で到着予定・中抜き予定・翌日出発予定・接続・オプション・提案行の直接編集・追加変更状態を全部消し、デフォルト（接続=現行、到着予定=現行到着SPOT、中抜き予定=ー、翌日出発予定=同便名の本日出発SPOT、ETA順／到着順）で計算し直します（入力や提案がある時は確認ダイアログあり。チャートの確定済み配置・便データは変わりません。モニターでは出ません）。オプションはカード右側にあり、遅延・run-up・出す時刻・戻す時刻（戻す時刻の朝時刻は翌朝扱い）・メモが入っています（メモはテキストコピーへ出ます。印刷に備考列はありません）。左見出しの「ETA順／STA順」で今夜の到着の表示順を切り替えられます（既定ETA順。ETA順はETA・遅延入力込みの到着見込み時刻順で、ETAが無い便はSTAで判定し、画面の提案行と印刷・テキストコピーも左の並びに追随します。切替は表示順だけで再計算せず、入力・保存データは変わりません）。右「翌朝の出発」は見出しの「到着順／STD順／DLA順」で表示順を切り替えられます（既定は到着順＝左の今夜到着順の機材順で、機材が付いていない便は末尾。STD順は翌朝便のSTD順、DLA順は出発見込み順で、出発見込みはSTDと接続機材の到着見込み+35分（5分単位切上げ。中抜き戻し時刻+35分も含む）の遅い方、STDを超える時は「DLA HH:MM」を表示します。こちらも表示順だけで再計算しません）。便名・時刻・その便に付く機材REG・SPOTを表示し、SPOTは計算前でも左入力の翌日出発予定SPOT（デフォルト／選択）をミラー表示します。REGは左の接続を「計算する」前でも即時表示します（機材グリ決定済み、同じ翌朝便に複数付くと全REGを赤で表示、付いていない便は「—」）。提案はページ表示・入力変更では自動計算せず、「計算する」を押した時だけ計算します（入力変更後は前回結果に要再計算表示）。優先順位は、重なり・到着PBB不可・ハンガーブロック・未割当・予定SPOT/整備/run-up違反ゼロ、次にトーイング本数最小、次に変更少なめ・借用回避です。接続（機材グリ）は決定済みで人間が従うため計算では入れ替えず（左セレクトで人間が明示変更した場合だけその指定）、交渉は不要なので交渉案・「回るように直す」・「提案を受け入れる」は出しません。条件を満たせない項目がある場合は大きな注意喚起を出さず、右「翌朝の出発」と「トーイング実施順（補足）」の間に「提案実施時の注意事項」として、重なり分数等の駐機・トーイング側の理由を項目表示します。提案各行の「編集」で到着SPOT・駐機SPOT・翌朝便（接続）・出発SPOT・トーイング時刻（夜/朝）を直接編集でき、保存するとその行が書き換わり重なり・ブロック判定とスコアだけ再計算します（全体の再最適化で戻しません。取消で復帰、モニター・要再計算時は編集不可）。「確定」で提案（直接編集した内容含む）の到着SPOT・駐機SPOT・トーイング時刻・REG・翌朝接続・翌朝トーイングインをチャートへ反映し、薄紫の確定前表示を解除します（Undo可、変更テキスト・競合チェック追随、モニター不可、要再計算時不可）。印刷は2枚で、1枚目はA4横の夜間駐機フロー図（SPOT行×時間軸、縦は約半分、周囲に余白、到着／出発はフロー図形、提案外の無関係便は薄灰うっすら、REGは各機1回だけ03:00破線の列に中心を揃えて表示、トーイング予定時刻は小さく参考表示）＋サマリー、2枚目はA4縦の正式表（余白あり、REG・到着便/STA・SPOTは到着→駐機→出発の矢印1セル（変更なしは単独）・翌朝便/STD・トーイングは夜／朝で改行）です。「テキストでコピー」と「変更SPOTをコピー」は、まず内容をポップアップ表示し、確認後にポップアップ内の「コピー」でコピーします。「変更SPOTをコピー」は現行と提案の差分のうちSPOT変更だけを1行1件（例: 518 到着 #29→#21）で表示します（直接編集追随、変更なしはその旨表示、モニター可・要再計算時不可）。トーイング時刻は同時刻に重ねず15分間隔で自動調整しますが、手動中抜きOUT/INと提案行で直接編集した固定時刻は動かしません（固定同士が重なれば競合として数えます）。調整後の実時刻で占有区間の重なりを再判定し、実施順の夜/朝区分・時刻ピルの色も調整後の時刻に合わせます。提案チップと印刷フローの着色は到着=青／中抜き=橙／駐機=紫／出発=緑で共通です。トーイング実施順（補足）は画面右下だけの装飾付きリストで、印刷には入れません。",""],
   handover:["引き継ぎ","引き継ぎメモのコピー／PDF（印刷）。",""],
   delay:["遅延集計","出発タブの一覧表の下に見出し＋「遅延集計を印刷」ボタン＋短い要約（対象・遅延便数・合計・平均・最大）だけ表示し、詳細表は常時表示しません（独立タブはありません）。遅延分はSTD基準です。","「遅延集計を印刷」ボタンで、最新集計の詳細表（出発SKY001〜729をSTD順に定刻含む全便、便名／目的地／STD／DLA・ATD／遅延分／REG／SPOT）だけをA4縦印刷します（一覧表・チャート・ボタン自体は印刷に出ません。印刷後は画面へ復帰します）。到着／到着・出発タブには表示しません。"],
   restrictions:["スポット制限", "使えないスポットの時間帯。手動制限（赤斜線）は「編集」で時刻変更可。抵触すると競合チェックに出ます（重なり10分以内は注意、10分超はエラー）。", "#21・#25・#29は共用で、他社使用時間帯から前後15分バッファの自動制限帯（橙斜線）が生成され、隙間が短ければ連結します。#21に固定制限はなく、他社がいなければ使えます。他スポットは手動のみ。既存の手動制限は保持されます。制限帯への抵触は手動・自動とも10分以内は注意（ポップアップなし）、10分超はエラーです。"],
@@ -9307,7 +9311,6 @@ function positionNowPill(){ // ピル中心＝赤線中心（マドラー形）�
   if(linePos+half+shift>view-4)shift=(view-4)-(linePos+half); // 右は画面内に収める
   lb.style.setProperty("--pill-shift",shift+"px");
 }
-$("btnRange").onclick=scrollToRange;
 $("btnNow").onclick=()=>{refMin=null;render();scrollToInitial();toast("現在時刻に戻しました")};
 function zoomBy(f){ // フォロー中はズーム後も固定位置（09:00前=左端05:00／09:00以降=現在-4時間）へ。非フォロー/指定時刻は基準時刻ラインの画面位置を保つ
   const wrap=$("chartWrap"),off=x(refNow())-wrap.scrollLeft;
@@ -9542,7 +9545,7 @@ function syncUndoButtons(){ // 上部独立ボタン（主）と変更▾内ボ�
   ["btnUndoTop","btnUndo"].forEach(id=>{const b=$(id);if(b)b.disabled=dis});
 }
 $("btnUndo").onclick=doUndo;
-{const bt=$("btnUndoTop");if(bt)bt.onclick=doUndo} // 上部独立ボタンが主（接続入れ替えの左）。変更▾内も残す
+{const bt=$("btnUndoTop");if(bt)bt.onclick=doUndo} // 上部独立ボタンが主（変更テキストの右）。変更▾内も残す
 syncUndoButtons();
 {const u=$("btnUndo");if(u&&!$("btnRedo")){const r=document.createElement("button");r.id="btnRedo";r.className="menu-item";r.innerHTML='<span class="mi-t">↪ 取り消しをやり直す</span><small class="mi-d"><span class="mi-b">・「変更を取り消す」で戻した変更をもう一度適用します</span><span class="mi-b">・キー: Shift+Ctrl+Z／Ctrl+Y</span><span class="mi-b">・新しく変更を加えると、やり直し履歴は消えます</span></small>';r.title="取り消した変更をもう一度適用します";r.onclick=doRedo;u.after(r)}}
 function syncThemeColor(){const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=document.body.classList.contains("dark")?"#0d1526":"#f4f7fb"} // 手動切替・保存済みテーマにもブラウザ枠色を追従させる
@@ -9571,7 +9574,7 @@ if("scrollRestoration" in history)history.scrollRestoration="manual";
    const b=$(id);if(!b)return;
    b.onclick=()=>{if(!$("swapDrawer").hidden&&drawerMode===mode){closeSwapDrawer();return}
      openMenuDrawer(mode)}}); // 接続変更表示中は中身切替（選択/プレビュー保持）
- const CLOSE_AFTER=new Set(["btnRange","btnTempEdit",
+ const CLOSE_AFTER=new Set(["btnTempEdit",
    "btnSaveToday","btnRestoreSaved","btnReset","btnUndo","btnRedo","btnAdd","btnInput","btnManual",
    "btnMonitorCopy","btnGateLearnExport","btnBulkExport","btnGateLearnImport",
    "btnDiagBundle","btnInternal","btnVoice"]);
@@ -11288,16 +11291,27 @@ function npSpotChangeText(p){
   });
   return lines.length?lines.join("\n"):"SPOT変更なし";
 }
-window.npCopySpotChanges=async idx=>{
+let npCopySuccessMessage="コピーしました";
+function npShowCopyPopup(title,text,successMessage){
+  const dlg=$("dlgNightCopy"),area=$("npCopyText");
+  $("npCopyTitle").textContent=title;
+  dlg.setAttribute("aria-label",title);
+  area.value=text;
+  npCopySuccessMessage=successMessage;
+  if(!dlg.open)dlg.showModal();
+  area.focus();area.select();
+}
+window.npCopySpotChanges=idx=>{
   if(npState.computing||npState.stale||!npState.plans)return; // モニターでもコピー可、要再計算時は不可
   const p=npState.plans.plans[idx];if(!p)return;
   const text=npSpotChangeText(p);
-  const ok=await copyTextWithFallback(text);
-  toast(!ok?"コピーできませんでした":text==="SPOT変更なし"?"SPOT変更なし（コピーしました）":"変更SPOTをコピーしました");
+  npShowCopyPopup("変更SPOT",text,text==="SPOT変更なし"?"SPOT変更なし（コピーしました）":"変更SPOTをコピーしました");
 };
-window.npCopy=async idx=>{if(npState.computing||npState.stale||!npState.plans)return;
+window.npCopy=idx=>{if(npState.computing||npState.stale||!npState.plans)return;
   const p=npState.plans.plans[idx];if(!p)return;
-  toast(await copyTextWithFallback(npPlanText(p,idx))?"提案をコピーしました":"コピーできませんでした")};
+  npShowCopyPopup("夜間駐機案（テキスト）",npPlanText(p,idx),"提案をコピーしました")};
+$("npCopyDo").onclick=async()=>{toast(await copyTextWithFallback($("npCopyText").value)?npCopySuccessMessage:"コピーできませんでした")};
+$("npCopyClose").onclick=()=>$("dlgNightCopy").close();
 window.npEditStart=id=>{
   if(MONITOR||npState.computing||npState.stale||!npState.plans)return;
   npState.editId=id;renderNightPlan();
