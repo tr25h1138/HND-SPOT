@@ -228,12 +228,20 @@ body.monitor .bar .towhandle{display:none}
 .joinbtn{position:absolute;z-index:12;width:24px;height:24px;border-radius:50%;border:2px solid var(--blue);background:var(--panel);color:var(--blue);font-size:16px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(23,35,59,.30);padding:0}
 .joinbtn:hover{background:var(--blue);color:#fff}
 body.monitor .joinbtn{display:none}
-body.split-held .bar[data-split]{cursor:crosshair;outline:2px dashed var(--tow);outline-offset:1px}
-.bar .split-zone{display:none;position:absolute;top:0;bottom:0;z-index:4;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-size:9px;font-weight:800;line-height:1;color:rgba(20,24,31,.78);pointer-events:none}
-body.split-held .bar .split-zone{display:flex}
-.bar .split-zone.arr{background:rgba(37,99,235,.30)}
-.bar .split-zone.mid{background:rgba(234,88,12,.28);border-left:1.5px dashed rgba(20,24,31,.55)}
-.bar .split-zone.dep{background:rgba(22,163,74,.30);border-left:1.5px dashed rgba(20,24,31,.55)}
+/* Shift分離ゾーンはポインタが乗っている対象バー1本だけに出す
+   （全バー一斉表示はREG・便名・時刻を潰す。2026-12-22 JUNさん指摘）。
+   ゾーンはREG(z5)より背面の薄い地＋上端の小さい対象名だけにし、
+   ポインタ位置のゾーンだけ少し濃くする。 */
+body.split-held .bar.split-target[data-split]{cursor:crosshair;outline:2px dashed var(--tow);outline-offset:1px}
+.bar .split-zone{display:none;position:absolute;top:0;bottom:0;z-index:1;align-items:flex-start;justify-content:center;overflow:hidden;white-space:nowrap;font-size:8.5px;font-weight:800;line-height:1;padding-top:1px;color:rgba(20,24,31,.62);pointer-events:none}
+body.split-held .bar.split-target .split-zone{display:flex}
+.bar .split-zone.arr{background:rgba(37,99,235,.10)}
+.bar .split-zone.mid{background:rgba(234,88,12,.10);border-left:1px dashed rgba(20,24,31,.45)}
+.bar .split-zone.dep{background:rgba(22,163,74,.10);border-left:1px dashed rgba(20,24,31,.45)}
+.bar .split-zone.arr.active{background:rgba(37,99,235,.26)}
+.bar .split-zone.mid.active{background:rgba(234,88,12,.26)}
+.bar .split-zone.dep.active{background:rgba(22,163,74,.26)}
+.split-hover-chip{position:fixed;left:0;top:0;z-index:60;transform:translate(-9999px,-9999px);background:var(--panel);color:var(--text);border:1.5px solid var(--tow);border-radius:6px;padding:1px 6px;font-size:11px;font-weight:800;line-height:1.5;white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px rgba(23,35,59,.25)}
 .connect-chip{position:absolute;z-index:10;transform:translateY(-100%);background:var(--tow);color:#fff;font-size:11px;font-weight:800;line-height:1.5;padding:1px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px rgba(23,35,59,.25)}
 svg.connect-line{position:absolute;left:0;top:0;pointer-events:none;z-index:4;overflow:visible}
 .bar .dep{position:absolute;right:2px;top:-14px;font-weight:800;font-size:13px;line-height:1.15;background:transparent;white-space:nowrap}
@@ -5123,6 +5131,22 @@ function joinablePair(a,b){
 function sameRegJoinCandidates(flights){
   const list=(flights||[]).filter(f=>f&&!f.cancelled&&joinRegKey(f));
   const out=[],seen=new Set();
+  // 同一レコードの区間同士（到着区間と中抜き／出発区間が同じSPOTで
+  // 接した・被った形）も対象。画面では2本のバーに見えるのに候補から
+  // 外れて⊕が出なかった（2026-12-22 JUNさん「円に十字が出ない」
+  // NP到着区間＋中抜き区間が#41で接触）。
+  list.forEach(f=>{
+    const segs=joinDisplaySegments(f);
+    for(let i=0;i<segs.length;i++)for(let j=i+1;j<segs.length;j++){
+      const sa=segs[i],sb=segs[j];
+      if(sa.spot!==sb.spot)continue;
+      const st=Math.max(sa.start,sb.start),en=Math.min(sa.end,sb.end);
+      if(en<st)continue;
+      const key=f.id+":"+f.id+":"+sa.spot;
+      if(seen.has(key))continue;seen.add(key);
+      out.push({aId:f.id,bId:f.id,spot:sa.spot,reg:joinRegKey(f),start:st,end:en,overlapMin:en-st,sameFlight:true});
+    }
+  });
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
     const a=list[i],b=list[j];
     if(joinRegKey(a)!==joinRegKey(b))continue;
@@ -5139,7 +5163,32 @@ function sameRegJoinCandidates(flights){
 }
 function joinSameRegFlights(aId,bId,spot){
   const a=state.flights.find(f=>f.id===aId),b=state.flights.find(f=>f.id===bId);
-  if(!a||!b||a===b||MONITOR)return null;
+  if(!a||!b||MONITOR)return null;
+  if(aId===bId){
+    // 同一レコードの区間分離だけを解除して1本に戻す（便名・時刻不変）。
+    // 中抜きの片側だけ同じSPOTなら残りの移動はトーイング1回に畳む。
+    const f=a,before=flightLabel(f);
+    pushUndo();
+    const nuki=nukiOf(f);
+    if(nuki){
+      const arrSpot=f.arr?(f.arrSpot||f.spot):f.spot;
+      if(arrSpot===spot&&nuki.spot===spot&&f.spot===spot){
+        f.arrSpot="";f.spot=spot;f.nuki=null;f.towAt=null;
+      }else if(arrSpot===spot&&nuki.spot===spot){
+        f.arrSpot=spot;f.towAt=nuki.back;f.nuki=null;
+      }else if(nuki.spot===spot&&f.spot===spot){
+        f.towAt=nuki.out;f.nuki=null;
+      }else{
+        f.arrSpot="";f.spot=spot;f.nuki=null;f.towAt=null;
+      }
+    }else{
+      f.arrSpot="";f.spot=spot;f.towAt=null;
+    }
+    f.towFrom="";f.towTo="";f.towInSpot="";f.towInAt=null;
+    render();
+    toast(`くっつけました：REG ${joinRegKey(f)||f.reg} #${spot} ${before} の区間を1本にしました（トーイングなし・Undoで戻せます）`);
+    return f;
+  }
   const arrF=a.start<=b.start?a:b,depF=a.end>=b.end?a:b; // 外側の到着／出発を残す
   const keep=depF,drop=keep===a?b:a;
   const before=flightLabel(a)+"＋"+flightLabel(b);
@@ -6071,10 +6120,13 @@ function renderBody(opts){
         // 夜間バー（到着／中抜き／駐機／翌朝トーイングイン区間）はREGを01:00位置に1個だけ。
         // 中央REG・到着区間REG・出発側仮REGは出さない（nightLabelsが区間を選ぶ）。
         const extra=last&&f.towTo?`<span style="color:var(--tow);font-size:11px">⇢#${f.towTo}</span>`:"";
-        inner+=nightLabels(f,{...s,start:dispStart},extra,depDisp);
-        // 早朝夜間REG表示: 前夜駐機〜今朝出発のバーは01:00のREGに加え、出発側（右寄せ）にもREGを出す。
-        // 朝の表示位置では01:00のREGが画面外になるため。
-        if(last&&f.end>0&&f.end<720&&f.reg)inner+=`<span class="reg morning">${esc(f.reg)}</span>`;
+        const nightLbl=nightLabels(f,{...s,start:dispStart},extra,depDisp);
+        inner+=nightLbl;
+        // 早朝夜間REG表示: nightLabelsがREGを出さない区間（アンカー区間が
+        // 別区間の出発側等）だけ、朝REGを可視区間中央に出す。同じ区間に
+        // 両方出すとpositionMorningRegsが同じ位置へ寄せてREGが二重に
+        // 重なる（511/703/001/101。2026-12-22 JUNさん指摘）。
+        if(!nightLbl&&last&&f.end>0&&f.end<720&&f.reg)inner+=`<span class="reg morning">${esc(f.reg)}</span>`;
       }else if(!s.nightArr&&!f.towFrom){
         inner+=`<span class="reg">${esc(f.reg)}${apuOn(f,s)?' <span class="apu">APU</span>':""}</span>`;
       }else if(f.towFrom&&last&&f.end>0&&f.end<720&&f.reg){
@@ -6126,7 +6178,9 @@ function renderBody(opts){
       const fa=state.flights.find(f=>f.id===c.aId),fb=state.flights.find(f=>f.id===c.bId);
       const btn=document.createElement("button");btn.type="button";btn.className="joinbtn";
       btn.dataset.joinA=c.aId;btn.dataset.joinB=c.bId;btn.dataset.joinSpot=c.spot;
-      const label=`REG ${c.reg} が#${c.spot}で${c.overlapMin>0?c.overlapMin+"分被っています":"接しています"}（${flightLabel(fa)} ＋ ${flightLabel(fb)}）。クリックで1本にくっつけます（トーイングなし）`;
+      const label=c.sameFlight
+        ?`REG ${c.reg} ${flightLabel(fa)} の区間が#${c.spot}で${c.overlapMin>0?c.overlapMin+"分被っています":"接しています"}。クリックで区間の分離を解除して1本にくっつけます（トーイングなし）`
+        :`REG ${c.reg} が#${c.spot}で${c.overlapMin>0?c.overlapMin+"分被っています":"接しています"}（${flightLabel(fa)} ＋ ${flightLabel(fb)}）。クリックで1本にくっつけます（トーイングなし）`;
       btn.title=label;btn.setAttribute("aria-label",label);btn.textContent="＋";
       btn.style.left=(x((c.start+c.end)/2)-12)+"px";
       btn.style.top=(rowY(c.spot)+11)+"px";
@@ -8173,11 +8227,41 @@ $("chart").addEventListener("pointerdown",ev=>{
 });
 /* chart-delegation:end */
 document.addEventListener("keydown",ev=>{if(ev.key==="Alt"||ev.key==="Shift")document.body.classList.add("split-held")});
-document.addEventListener("keyup",ev=>{if((ev.key==="Alt"||ev.key==="Shift")&&!ev.altKey&&!ev.shiftKey)document.body.classList.remove("split-held")});
-addEventListener("blur",()=>document.body.classList.remove("split-held"));
+const clearSplitHover=()=>{
+  document.querySelectorAll(".bar.split-target").forEach(el=>el.classList.remove("split-target"));
+  document.querySelectorAll(".split-zone.active").forEach(el=>el.classList.remove("active"));
+  const chip=document.querySelector(".split-hover-chip");if(chip)chip.remove();
+};
+document.addEventListener("keyup",ev=>{if((ev.key==="Alt"||ev.key==="Shift")&&!ev.altKey&&!ev.shiftKey){document.body.classList.remove("split-held");clearSplitHover()}});
+addEventListener("blur",()=>{document.body.classList.remove("split-held");clearSplitHover()});
+/* Shift押下中: ポインタ下の対象バー1本だけにゾーンを出し、掴む位置の
+   ゾーンを軽く強調してカーソル付近に分離対象チップを出す。
+   ドラッグ中は対象を固定する（表示はドラッグ用チップに任せる）。 */
+let splitDragging=false;
+document.addEventListener("pointermove",ev=>{
+  if(!document.body.classList.contains("split-held")||splitDragging||ev.pointerType==="touch")return;
+  const bar=ev.target&&ev.target.closest?ev.target.closest(".bar[data-id][data-split]:not([data-ghost])"):null;
+  const f=bar?state.flights.find(x=>x.id===+bar.dataset.id):null;
+  if(!bar||!f||!canSplitFlight(f)||MONITOR||swapMode||spotSwapMode){clearSplitHover();return}
+  document.querySelectorAll(".bar.split-target").forEach(el=>{if(el!==bar)el.classList.remove("split-target")});
+  document.querySelectorAll(".split-zone.active").forEach(z=>{if(!bar.contains(z))z.classList.remove("active")});
+  bar.classList.add("split-target");
+  const chart=$("chart"),rect=chart.getBoundingClientRect();
+  const grabMin=T0+(ev.clientX-rect.left-64)/pxPerMin;
+  const span=f.end-f.start;
+  const mode=span>=60?(grabMin<f.start+20?"arr":grabMin>f.end-20?"dep":"mid"):(grabMin<(f.start+f.end)/2?"arr":"dep");
+  bar.querySelectorAll(".split-zone").forEach(z=>z.classList.toggle("active",z.dataset.splitZone===mode));
+  let chip=document.querySelector(".split-hover-chip");
+  if(!chip){chip=document.createElement("div");chip.className="split-hover-chip";document.body.appendChild(chip)}
+  chip.dataset.splitHoverChip=mode;
+  chip.textContent=mode==="arr"?"到着SPOT分離":mode==="mid"?"中抜き分離":"出発SPOT分離";
+  chip.style.transform=`translate(${ev.clientX+14}px,${ev.clientY+16}px)`;
+});
 function enableSplitDrag(el,f,ev){ // Shift+ドラッグ分離: 掴んだ位置で対象決定（左=到着/中央=中抜き/右=出発。60分未満は左半分/右半分）
   if(ev.button!==undefined&&ev.button!==0)return;
   ev.preventDefault();
+  splitDragging=true;
+  {const hc=document.querySelector(".split-hover-chip");if(hc)hc.remove()}
   const chart=$("chart"),pid=ev.pointerId;
   const rect0=chart.getBoundingClientRect();
   const minAt=clientX=>T0+(clientX-rect0.left-64)/pxPerMin;
@@ -8201,6 +8285,11 @@ function enableSplitDrag(el,f,ev){ // Shift+ドラッグ分離: 掴んだ位置�
     else if(mode==="arr"){f.arrSpot=cur.spot;f.spot=orig.spot;f.nuki=null;f.towAt=cur.tow}
     else{f.arrSpot=startSpot;f.spot=cur.spot;f.nuki=null;f.towAt=cur.tow}
     render();
+    // ドラッグ中は対象便のバーだけにゾーン表示を残す（最小表示）
+    document.querySelectorAll(`.bar[data-id="${f.id}"][data-split]`).forEach(b=>{
+      b.classList.add("split-target");
+      b.querySelectorAll(".split-zone").forEach(z=>z.classList.toggle("active",z.dataset.splitZone===mode));
+    });
     chip=document.createElement("div");chip.className="connect-chip";chip.dataset.splitChip=mode;
     chip.textContent=cur.label;
     chip.style.left=x(mode==="arr"?f.start:mode==="dep"?cur.tow:cur.out)+"px";
@@ -8237,6 +8326,7 @@ function enableSplitDrag(el,f,ev){ // Shift+ドラッグ分離: 掴んだ位置�
     el.dataset.dragged="1";applyPreview();
   };
   const finish=apply=>{
+    splitDragging=false;
     document.removeEventListener("pointermove",move);
     document.removeEventListener("pointerup",up);
     document.removeEventListener("pointercancel",cancel);
