@@ -194,6 +194,11 @@ body.dark .bar.mirror[data-mirror="next"],body.dark .bar.tomorrow{background:rep
 .bar .lefthandle{position:absolute;left:-7px;top:-3px;bottom:-3px;width:18px;cursor:ew-resize;z-index:6;touch-action:none;border-radius:6px}
 .bar .lefthandle::after{content:"";position:absolute;left:7px;top:3px;bottom:3px;width:3px;border-radius:2px;background:transparent;transition:background .12s}
 .bar .lefthandle:hover::after,.bar .lefthandle.dragging::after{background:var(--red)}
+.bar .towhandle{position:absolute;top:-4px;bottom:-4px;width:18px;cursor:ew-resize;z-index:7;touch-action:none;border-radius:6px}
+.bar .towhandle.l{left:-9px}.bar .towhandle.r{right:-9px}
+.bar .towhandle::after{content:"";position:absolute;left:7px;top:3px;bottom:3px;width:4px;border-radius:2px;background:var(--tow);opacity:.4;transition:opacity .12s}
+.bar:hover .towhandle::after,.bar .towhandle:hover::after{opacity:1}
+body.monitor .bar .towhandle{display:none}
 .bar .lefthandle .dragtip{position:absolute;left:-6px;top:-24px;background:#17233b;color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap;display:none;pointer-events:none}
 .bar .lefthandle.dragging .dragtip{display:block}
 .bar.highlight{outline:3px solid var(--red);outline-offset:1px;z-index:4}
@@ -5924,7 +5929,14 @@ function renderBody(opts){
         const clipEnd=Math.min(oe,dispEndSeg); // 早発ATDで終えた実体より右に重なり斜線を出さない
         if(clipEnd>s.start&&os<dispEndSeg&&clipEnd>Math.max(os,s.start))inner+=`<span class="overlapseg" style="left:${(Math.max(os,s.start)-dispStart)*pxPerMin}px;width:${(clipEnd-Math.max(os,s.start))*pxPerMin}px"></span>`;
       });
-      if(si===0&&f.start>=0)inner+=`<span class="lefthandle" data-help="lefthandle"><span class="dragtip"></span></span>`; // 前日バーは編集不可
+      // バーの端の掴み手（青い縦線）: 選択して左右ドラッグでトーイング時刻調整。
+      // 到着区間=右端／出発区間・翌朝トーイングイン=左端／中抜き区間=両端／
+      // 朝トーイングイン便（towFrom）は左端がトーイングイン完了時刻。
+      const towEdges=s.nuki?["l","r"]:s.nightArr?["r"]:s.tomorrowTowIn?["l"]
+        :(s.depSeg&&!s.arrSeg)?["l"]:(s.arrSeg&&!s.depSeg)?["r"]
+        :(si===0&&f.towFrom&&f.towFrom!==f.spot)?["l"]:[];
+      if(f.start>=0)towEdges.forEach(sd=>{inner+=`<span class="towhandle ${sd}" data-side="${sd}" title="バーの端を左右ドラッグでトーイング時刻調整（5分刻み）"></span>`});
+      if(si===0&&f.start>=0&&!towEdges.includes("l"))inner+=`<span class="lefthandle" data-help="lefthandle"><span class="dragtip"></span></span>`; // 前日バーは編集不可
       b.innerHTML=inner;
       const ntTitle=nightTowOf(f);
       b.title=`${f.arr?f.arr+"→":""}${f.dep} ${f.reg} #${s.spot} ${fmt(s.start)}〜${fmt(s.end)}`+(f.arr?` / STA ${fmt(f.start)}${f.start<0?"（前日）":""}`:"")+(f.dep?` / STD ${fmt(f.end)}${f.end>=1440?"（翌日）":""}`:"")+(f.dla&&f.dla>f.end&&last&&!atdDisp?` / STD ${fmt(f.end)}→DLA SET ${fmt(f.dla)}（+${f.dla-f.end}分）`:"")+(ntTitle?` / 到着#${ntTitle.spot} ${fmt(f.start)}〜${fmt(ntTitle.at)}→駐機#${f.spot}`:"")+(renderSegs.some(rs=>rs.tomorrowTowIn)?` / 翌朝${fmt(renderSegs[renderSegs.length-1].start)} #${f.spot}⇢#${renderSegs[renderSegs.length-1].spot} トーイングインして出発（今日朝の形・翌日・表示のみ）`:"")+(si===0&&adsbInfoFor(f)?` / ADS-B ${ADSB_LABEL[adsbInfoFor(f).phase]}（推定・${new Date(adsbAt).toTimeString().slice(0,5)}取得）`:"") +(etaInfo?(etaInfo.actual?` / ATA ${fmt(etaInfo.eta)}（STA${etaInfo.delay>=0?"+":""}${etaInfo.delay}分・羽田公式）`:` / ${etaInfo.source}ETA ${fmt(etaInfo.eta)}（STA${etaInfo.delay>=0?"+":""}${etaInfo.delay}分・表示のみ、データ未変更）`):"")
@@ -7917,6 +7929,10 @@ $("chart").addEventListener("pointerdown",ev=>{
   }
   const bar=chartBarOf(ev);if(!bar)return; // 他社/前日・翌日バー（data-idなし）・swap-halfはドラッグ開始しない
   const f=chartFlightOf(bar);if(!f)return;
+  const towHandle=ev.target.closest?ev.target.closest(".towhandle"):null;
+  if(towHandle&&bar.contains(towHandle)){ // 端の掴み手＝トーイング時刻調整専用（軸判定なし）
+    const seg=chartSegOf(f,bar);seg.forceTow=true;
+    enableDrag(bar,f,seg,+bar.dataset.seg||0,ev);return}
   const handle=ev.target.closest?ev.target.closest(".lefthandle"):null;
   if(handle&&bar.contains(handle)){enableLeftDrag(handle,bar,f,ev);return} // 左端ハンドル優先
   enableDrag(bar,f,chartSegOf(f,bar),+bar.dataset.seg||0,ev);
@@ -8046,7 +8062,7 @@ const move=e=>{if(e.pointerId!==pid)return;
 dy=e.clientY-y0;
       const dx=e.clientX-x0;
       if(dragAxis==null&&Math.max(Math.abs(dx),Math.abs(dy))>6)
-        dragAxis=seg.ghostTow?"tow"
+        dragAxis=(seg.ghostTow||seg.forceTow)?"tow"
           :towAdjustable&&Math.abs(dx)>Math.abs(dy)?"tow":"spot";
       if(dragAxis==="tow"){
         const deltaMin=Math.round((dx/pxPerMin)/5)*5;
@@ -9505,14 +9521,14 @@ btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった
   wxcharts:["RJTT WX", "上部WX帯は左からLDG・TYPE・WIND・XW／DEP・TYPE・WIND・XW／METAR／TAF／滑走路再取得↻の並びです（上部にMETAR原文は出しません。WINDは最新METARの風です）。滑走路運用は短縮・省略せず原文の全情報（例: ILS X RWY34L/HIGHWAY VSL RWY34R LDG RWY 34L/34R DEP RWY 05/34R）を表示し、TYPEに進入方式等の前段、WINDに風向風速（矢印）、XWにその滑走路群の横風成分（ガスト含む概算）が出ます。滑走路番号はntrackへのリンクです。背景は運用パターン3種で色分けします（北風運用=青／南風運用=橙／深夜早朝・その他=紫。上部LDG/DEPと下部「METAR・滑走路」の継続帯で共通、滑走路運用テキストは省略なし全文のまま）。上部WX帯の「METAR」「TAF」と、下部RJTT WXパネルの「気象解説情報」「時系列予報」はカーソルを合わせる（タッチはタップ）とポップアップ表示し、外れると閉じます。METARポップアップは最新原文（マージナル部分は赤字、SPECIはバッジ、理由表示あり）で、「再取得」と「履歴 ↓」（下部左のMETAR・滑走路パネルへジャンプ）があります。TAFは最新・前回・前々回、気象解説情報と時系列予報は気象庁画像（初回ホバー時に取得）です。METAR・滑走路は下部左に常時表示します（上部に最新METARを全文折り返し表示し、その下に過去METARシーケンス19件。過去分はMETAR/SPECI・RJTTを出さず日時以降を表示し、日時は枠が単色で背景だけJST換算の早朝/昼/夕/夜/深夜で色味が変わる、夜間駐機程度の淡い色ピル、SPECIは橙、滑走路は省略なしで折り返し表示する継続区間の帯）。TAFの右と下部「METAR・滑走路」パネル見出しの↻は滑走路運用だけをntrackから即時再取得します（METAR/TAFは再取得しません。自動取得はWX 15分周期に含まれます）。取得に失敗した時は前回の実取得表記を推定で上書きせず保持し、実取得が無い場合だけ推定表示になります。取得時刻は表示を増やさず、LDG/DEPグループと↻ボタンのtitleに「滑走路運用 HH:MM取得（ntrack）」または「滑走路運用 推定」と出ます。"],
   livecam:["HNDライブカメラ", "羽田第1・第2ターミナルのYouTubeライブカメラ2台。無音自動再生で再生しっぱなしにします。"],
   radar:["RJTT WX", "ADS-Bを地図上にプロット（5/15/50/150/450km）。黄=SKY、青=他社、灰=地上。機影タップで詳細。", "機影は進行方向、実線=航跡、破線=5分先速度ベクトル。50km以下は滑走路・延長中心線・他社便名も表示。背景は白・海岸線のみ。気象レイヤーは降水／雷（活動度＋実放電⚡対地・○雲）／雲／風（AMeDAS風矢印）／WindyをボタンでON。「気象解説情報」「時系列予報」はホバー（タッチはタップ）でポップアップ表示します。取得は穏やかな間隔で秒単位では動きません。"],
-  nightplan:["夜間駐機案の作成","提案だけを、REG（スラッシュなし）・518/19:20形式（SKYなし） → 到着／駐機／出発SPOT → 翌朝便101/07:20形式の横一列で出します。左「今夜の到着」の見出しは「NR / 12:20 - 710 STA 12:20」形式（REGと到着時刻は同サイズ、便名STAは従来サイズ）で、入力は到着予定SPOT → 中抜き予定SPOT → 翌日出発予定SPOT → 翌日接続便の順です。接続は機材グリ決定済みで現行翌朝便に固定、到着予定は現行到着SPOT、中抜き予定は「ー」（なし）、翌日出発予定は翌朝便と同便名の本日公式／現行出発SPOT（参考）がデフォルトです。到着予定は明示変更した時だけ固定され、未変更なら到着SPOTの入れ替えは計算の中で自動で入れ替えます。中抜き予定SPOTは、オプションの「出す／戻す」時刻が入っていれば中抜き先、入っていなければ駐機先として固定し、競合する場合は理由を表示します。翌日出発予定SPOTは計算の出発SPOT固定として反映されます（「ー」は固定なし）。「最初からやり直す」で到着予定・中抜き予定・翌日出発予定・接続・オプション・提案行の直接編集・追加変更状態を全部消し、デフォルト（接続=現行、到着予定=現行到着SPOT、中抜き予定=ー、翌日出発予定=同便名の本日出発SPOT、ETA順／到着順）で計算し直します（入力や提案がある時は確認ダイアログあり。チャートの確定済み配置・便データは変わりません。モニターでは出ません）。オプションはカード右側にあり、遅延・run-up・出す時刻・戻す時刻（戻す時刻の朝時刻は翌朝扱い）・メモが入っています（メモはテキストコピーへ出ます。印刷に備考列はありません）。左見出しの「ETA順／STA順」で今夜の到着の表示順を切り替えられます（既定ETA順。ETA順はETA・遅延入力込みの到着見込み時刻順で、ETAが無い便はSTAで判定し、画面の提案行と印刷・テキストコピーも左の並びに追随します。切替は表示順だけで再計算せず、入力・保存データは変わりません）。右「翌朝の出発」は見出しの「到着順／STD順／DLA順」で表示順を切り替えられます（既定は到着順＝左の今夜到着順の機材順で、機材が付いていない便は末尾。STD順は翌朝便のSTD順、DLA順は出発見込み順で、出発見込みはSTDと接続機材の到着見込み+35分（5分単位切上げ。中抜き戻し時刻+35分も含む）の遅い方、STDを超える時は「DLA HH:MM」を表示します。こちらも表示順だけで再計算しません）。便名・時刻・その便に付く機材REG・SPOTを表示し、SPOTは計算前でも左入力の翌日出発予定SPOT（デフォルト／選択）をミラー表示します。REGは左の接続を「計算する」前でも即時表示します（機材グリ決定済み、同じ翌朝便に複数付くと全REGを赤で表示、付いていない便は「—」）。提案はページ表示・入力変更では自動計算せず、「計算する」を押した時だけ計算します（入力変更後は前回結果に要再計算表示）。優先順位は、重なり・到着PBB不可・ハンガーブロック・未割当・予定SPOT/整備/run-up違反ゼロ、次にPBB5機（#19・#20・#21・#22・#25）を埋めて残りだけをハンガー周辺へ回すこと、次にトーイング本数最小、次に駐機先の好み（手前208・206優先、207は空けておくことを優先するが絶対条件ではなく、1C回避は207空けより優先して極力使わない。対角経路206→1BAY／208→2BAYは急ハンドル・タイヤ摩耗のため避け必要な場合のみ注意付き）、次に変更少なめ・借用回避です。翌日出発予定SPOTのデフォルトは、PBB夜間駐機5機がそのまま出発できる基本形です（本日公式SPOTは参考）。経路は208→1BAY／206→2BAY／207→両BAYで、1Cへは206・207・208全部から入れます。207が空いていれば206・208が埋まっていても両BAYからトーアウトできます。接続（機材グリ）は決定済みで人間が従うため計算では入れ替えず（左セレクトで人間が明示変更した場合だけその指定）、交渉は不要なので交渉案・「回るように直す」・「提案を受け入れる」は出しません。条件を満たせない項目がある場合は大きな注意喚起を出さず、右「翌朝の出発」と「トーイング実施順（補足）」の間に「提案実施時の注意事項」として、重なり分数等の駐機・トーイング側の理由を項目表示します。提案各行の「編集」で到着SPOT・駐機SPOT・翌朝便（接続）・出発SPOT・トーイング時刻（夜/朝）を直接編集でき、保存するとその行が書き換わり重なり・ブロック判定とスコアだけ再計算します（全体の再最適化で戻しません。取消で復帰、モニター・要再計算時は編集不可）。「確定」で提案（直接編集した内容含む）の到着SPOT・駐機SPOT・トーイング時刻・REG・翌朝接続・翌朝トーイングインをチャートへ反映し、薄紫の確定前表示を解除します（Undo可、変更テキスト・競合チェック追随、モニター不可、要再計算時不可）。印刷は2枚で、1枚目はA4横の夜間駐機フロー図（SPOT行×時間軸、縦は約半分、周囲に余白、到着／出発はフロー図形、提案外の無関係便は薄灰うっすら、REGは各機1回だけ03:00破線の列に中心を揃えて表示、トーイング予定時刻は小さく参考表示）＋サマリー、2枚目はA4縦の正式表（余白あり、REG・到着便/STA・SPOTは到着→駐機→出発の矢印1セル（変更なしは単独）・翌朝便/STD・トーイングは夜／朝で改行）です。「テキストでコピー」と「変更SPOTをコピー」は、まず内容をポップアップ表示し、確認後にポップアップ内の「コピー」でコピーします。「変更SPOTをコピー」は現行と提案の差分のうちSPOT変更だけを1行1件（例: 518 到着 #29→#21）で表示します（直接編集追随、変更なしはその旨表示、モニター可・要再計算時不可）。トーイング時刻は同時刻に重ねず15分間隔で自動調整しますが、手動中抜きOUT/INと提案行で直接編集した固定時刻は動かしません（固定同士が重なれば競合として数えます）。調整後の実時刻で占有区間の重なりを再判定し、実施順の夜/朝区分・時刻ピルの色も調整後の時刻に合わせます。提案チップと印刷フローの着色は到着=青／中抜き=橙／駐機=紫／出発=緑で共通です。トーイング実施順（補足）は画面右下だけの装飾付きリストで、印刷には入れません。中央列の上部にはハンガー周辺配置図を常時表示します（上段は左1BAY・右2BAY、真ん中は1C、下段は左から208・207・206の模式図で、各位置にREG・到着便→翌朝便、空きは「空き」、ハンガー外の駐機は「その他駐機」に表示。計算後は提案の駐機位置（確定するとこの配置）、確定後は確定済み配置、未計算・要再計算時は現行駐機位置に駐機固定入力と接続選択を反映した配置を表示し、「進む／戻る」で入庫（実施順）→出庫（翌朝STD順）の対象機材を1つずつ静的に強調でき、済んだ機材には影（処理済み跡）が付きます（ホバーでも対象を強調し、入庫は飛行機アイコンが位置固定でフェードイン、出庫はその場でフェードアウト。移動・自動再生・夜朝背景演出はありません）。#1Cを使う場合はその理由を表示します、全経路が遅出発の機材に塞がれる配置だけ「塞がれ注意」、対角経路のみの配置は「急ハンドル注意」と理由を表示します。印刷には入れません）。",""],
+  nightplan:["夜間駐機案の作成","提案だけを、REG（スラッシュなし）・518/19:20形式（SKYなし） → 到着／駐機／出発SPOT → 翌朝便101/07:20形式の横一列で出します。左「今夜の到着」の見出しは「NR / 12:20 - 710 STA 12:20」形式（REGと到着時刻は同サイズ、便名STAは従来サイズ）で、入力は到着予定SPOT → 中抜き予定SPOT → 翌日出発予定SPOT → 翌日接続便の順です。接続は機材グリ決定済みで現行翌朝便に固定、到着予定は現行到着SPOT、中抜き予定は「ー」（なし）、翌日出発予定は翌朝便と同便名の本日公式／現行出発SPOT（参考）がデフォルトです。到着予定は明示変更した時だけ固定され、未変更なら到着SPOTの入れ替えは計算の中で自動で入れ替えます。中抜き予定SPOTは、オプションの「出す／戻す」時刻が入っていれば中抜き先、入っていなければ駐機先として固定し、競合する場合は理由を表示します。翌日出発予定SPOTは計算の出発SPOT固定として反映されます（「ー」は固定なし）。「最初からやり直す」で到着予定・中抜き予定・翌日出発予定・接続・オプション・提案行の直接編集・追加変更状態を全部消し、デフォルト（接続=現行、到着予定=現行到着SPOT、中抜き予定=ー、翌日出発予定=同便名の本日出発SPOT、ETA順／到着順）で計算し直します（入力や提案がある時は確認ダイアログあり。チャートの確定済み配置・便データは変わりません。モニターでは出ません）。オプションはカード右側にあり、遅延・run-up・出す時刻・戻す時刻（戻す時刻の朝時刻は翌朝扱い）・メモが入っています（メモはテキストコピーへ出ます。印刷に備考列はありません）。左見出しの「ETA順／STA順」で今夜の到着の表示順を切り替えられます（既定ETA順。ETA順はETA・遅延入力込みの到着見込み時刻順で、ETAが無い便はSTAで判定し、画面の提案行と印刷・テキストコピーも左の並びに追随します。切替は表示順だけで再計算せず、入力・保存データは変わりません）。右「翌朝の出発」は見出しの「到着順／STD順／DLA順」で表示順を切り替えられます（既定は到着順＝左の今夜到着順の機材順で、機材が付いていない便は末尾。STD順は翌朝便のSTD順、DLA順は出発見込み順で、出発見込みはSTDと接続機材の到着見込み+35分（5分単位切上げ。中抜き戻し時刻+35分も含む）の遅い方、STDを超える時は「DLA HH:MM」を表示します。こちらも表示順だけで再計算しません）。便名・時刻・その便に付く機材REG・SPOTを表示し、SPOTは計算前でも左入力の翌日出発予定SPOT（デフォルト／選択）をミラー表示します。REGは左の接続を「計算する」前でも即時表示します（機材グリ決定済み、同じ翌朝便に複数付くと全REGを赤で表示、付いていない便は「—」）。提案はページ表示・入力変更では自動計算せず、「計算する」を押した時だけ計算します（入力変更後は前回結果に要再計算表示）。優先順位は、重なり・到着PBB不可・ハンガーブロック・未割当・予定SPOT/整備/run-up違反ゼロ、次にPBB5機（#19・#20・#21・#22・#25）を埋めて残りだけをハンガー周辺へ回すこと、次にトーイング本数最小、次に駐機先の好み（手前208・206優先、207は最後まで空けておき（208/206が埋まっていても207は最後、1BAY/2BAY優先）、1Cは207より前に使う。対角経路206→1BAY／208→2BAYは急ハンドル・タイヤ摩耗のため避け必要な場合のみ注意付き）、次に変更少なめ・借用回避です。翌日出発予定SPOTのデフォルトは、PBB夜間駐機5機がそのまま出発できる基本形です（本日公式SPOTは参考）。経路は208→1BAY／206→2BAY／207→両BAYで、1Cへは206・207・208全部から入れます。207が空いていれば206・208が埋まっていても両BAYからトーアウトできます。接続（機材グリ）は決定済みで人間が従うため計算では入れ替えず（左セレクトで人間が明示変更した場合だけその指定）、交渉は不要なので交渉案・「回るように直す」・「提案を受け入れる」は出しません。条件を満たせない項目がある場合は大きな注意喚起を出さず、右「翌朝の出発」と「トーイング実施順（補足）」の間に「提案実施時の注意事項」として、重なり分数等の駐機・トーイング側の理由を項目表示します。提案各行の「編集」で到着SPOT・駐機SPOT・翌朝便（接続）・出発SPOT・トーイング時刻（夜/朝）を直接編集でき、保存するとその行が書き換わり重なり・ブロック判定とスコアだけ再計算します（全体の再最適化で戻しません。取消で復帰、モニター・要再計算時は編集不可）。「確定」で提案（直接編集した内容含む）の到着SPOT・駐機SPOT・トーイング時刻・REG・翌朝接続・翌朝トーイングインをチャートへ反映し、薄紫の確定前表示を解除します（Undo可、変更テキスト・競合チェック追随、モニター不可、要再計算時不可）。印刷は2枚で、1枚目はA4横の夜間駐機フロー図（SPOT行×時間軸、縦は約半分、周囲に余白、到着／出発はフロー図形、提案外の無関係便は薄灰うっすら、REGは各機1回だけ03:00破線の列に中心を揃えて表示、トーイング予定時刻は小さく参考表示）＋サマリー、2枚目はA4縦の正式表（余白あり、REG・到着便/STA・SPOTは到着→駐機→出発の矢印1セル（変更なしは単独）・翌朝便/STD・トーイングは夜／朝で改行）です。「テキストでコピー」と「変更SPOTをコピー」は、まず内容をポップアップ表示し、確認後にポップアップ内の「コピー」でコピーします。「変更SPOTをコピー」は現行と提案の差分のうちSPOT変更だけを1行1件（例: 518 到着 #29→#21）で表示します（直接編集追随、変更なしはその旨表示、モニター可・要再計算時不可）。トーイング時刻は同時刻に重ねず15分間隔で自動調整しますが、手動中抜きOUT/INと提案行で直接編集した固定時刻は動かしません（固定同士が重なれば競合として数えます）。調整後の実時刻で占有区間の重なりを再判定し、実施順の夜/朝区分・時刻ピルの色も調整後の時刻に合わせます。提案チップと印刷フローの着色は到着=青／中抜き=橙／駐機=紫／出発=緑で共通です。トーイング実施順（補足）は画面右下だけの装飾付きリストで、印刷には入れません。中央列の上部にはハンガー周辺配置図を常時表示します（上段は左1BAY・右2BAY、真ん中は1C、下段は左から208・207・206の模式図で、各位置にREG・到着便→翌朝便、空きは「空き」、ハンガー外の駐機は「その他駐機」に表示。計算後は提案の駐機位置（確定するとこの配置）、確定後は確定済み配置、未計算・要再計算時は現行駐機位置に駐機固定入力と接続選択を反映した配置を表示し、「進む／戻る」で入庫（実施順）→出庫（翌朝STD順）の対象機材を1つずつ静的に強調でき、済んだ機材には影（処理済み跡）が付きます（ホバーでも対象を強調し、入庫は飛行機アイコンが位置固定でフェードイン、出庫はその場でフェードアウト。移動・自動再生・夜朝背景演出はありません）。#1Cを使う場合はその理由を表示します、全経路が遅出発の機材に塞がれる配置だけ「塞がれ注意」、対角経路のみの配置は「急ハンドル注意」と理由を表示します。印刷には入れません）。",""],
   handover:["引き継ぎ","引き継ぎメモのコピー／PDF（印刷）。",""],
   delay:["遅延集計","出発タブの一覧表の下に見出し＋「遅延集計を印刷」ボタン＋短い要約（対象・遅延便数・合計・平均・最大）だけ表示し、詳細表は常時表示しません（独立タブはありません）。遅延分はSTD基準です。","「遅延集計を印刷」ボタンで、最新集計の詳細表（出発SKY001〜729をSTD順に定刻含む全便、便名／目的地／STD／DLA・ATD／遅延分／REG／SPOT）だけをA4縦印刷します（一覧表・チャート・ボタン自体は印刷に出ません。印刷後は画面へ復帰します）。到着／到着・出発タブには表示しません。"],
   restrictions:["スポット制限", "使えないスポットの時間帯。手動制限（赤斜線）は「編集」で時刻変更可。抵触すると競合チェックに出ます（重なり10分以内は注意、10分超はエラー）。", "#21・#25・#29は共用で、他社使用時間帯から前後15分バッファの自動制限帯（橙斜線）が生成され、隙間が短ければ連結します。#21に固定制限はなく、他社がいなければ使えます。他スポットは手動のみ。既存の手動制限は保持されます。制限帯への抵触は手動・自動とも10分以内は注意（ポップアップなし）、10分超はエラーです。"],
   nowknob:["基準時刻（赤線・時刻ピル）", "時刻ピルは赤線の真上に中心を合わせて出ます（マドラーの頭のような形。画面端でははみ出さないようピルだけ最小限横へ寄ります）。赤線・ピルにカーソルを合わせると薄赤の掴み範囲とピルの拡大・左右カーソル・ツールチップで掴めることが分かり、左右にドラッグすると指定時刻（破線表示）でその時刻時点のステータス色になります。ダブルクリック、または「現在時刻に戻す」で現在時刻基準・固定位置（09:00前は左端05:00、09:00以降は現在-4時間）に戻ります。キーボードは赤線にフォーカスして←→（Shiftで30分）、Home／Enterで現在時刻・固定位置へ復帰、Endで軸右端です。"],
   lefthandle:["バーの左端", "左右にドラッグすると到着時刻を変更できます（到着遅れの反映）。グランド35分を切るとDLA SETするか聞かれます。"],
   otherbar:["他社バー", "他社使用便（薄色・REGなし）。編集・ドラッグ不可。変更テキスト・一覧・機材移動には入りません。", "便名は到着→出発（JL164→JL693形式、前便不明は出発のみ）。開始は推定で「~」付き、出発は公式。羽田公式のATA/ATD・ETA/ETDはバー両端・時刻ラベルだけに反映し、遅延・早着・早発の着色はしません（単色・時刻ラベル通常色）。SKY便と重なると競合チェックに出ます。共用#21・#25・#29では前後15分バッファの自動制限帯（橙斜線）になり、隙間が短ければ連結。更新は社内公式JSONのotherFlights全置換か、インプットデータの他社便行。当日仮バーは前便既知なら前便STAから、前便不明なら出発35分前開始。前日/翌日側は出発45分前開始で表示のみ、自動制限・競合判定には混ざりません。"],
-  bar:["便バー", "タップで編集、上下ドラッグでスポット変更（別SKYバーの上へ落とすとスポット入れ替え）、左端ドラッグでETA変更（STA定刻は不変・実績ATAが来たら実績優先）。左=到着便、右=出発便、真ん中=REG。右クリック／長押しでメニュー（同REGハイライト等）。カーソルを合わせるとSTA・STD（定刻）も表示します。PCでバーにマウスを重ねると、その便の到着→出発の接続ペア（中抜き・トーイング・夜間/翌朝延長とトーイング点線を含む）だけ太枠で前面に出し、他のバー・他社バー・前日/翌日バー・制限帯は薄くします（遅延で重なった時の読み分け用・表示のみで位置/データ不変。モニター表示・一時編集（仮置き）中・接続プレビュー中も可。相手選択中・スポット入れ替え・同REGハイライト・取扱説明中は出ません）。", "夜間最終便は到着PBB区間＋駐機区間に分かれ、青点線がトーイング時刻。今夜の外駐機便は翌朝も今日朝の形を模したトーイングイン表示（表示のみ・実データ不変）。前日20:00〜翌09:00の破線・斜線バーも表示のみで編集・警告・変更テキストには混ざりません。接続可能な相手行へドラッグすると吸着プレビューが出て、離すと同一機材接続（トーイングなし直接出発）になります。同REGハイライトは再タップ／Esc／空白タップで解除。バーはスポット占有ベースで、実体は占有区間（トーイング・中抜き・夜間駐機は占有スポットごとに分割）です。羽田公式で到着済みの便は左端・左下時刻がATA（実到着時刻）になり、STA→ATAの遅れは未占有で赤点線のみ、早着分は薄青斜線、titleに「ATA HH:MM（STA+XX分・羽田公式）」が出ます。未到着の確定遅延は羽田公式ETA、出発遅延はETDセグメント（max(DLA SET, 公式ETD)）、出発済みは過去バーがATA〜ATDの実績占有区間として灰になり右下時刻がATD時刻・ATD位置（遅延はSTD→ATD赤点線、早発はATD→STD薄青斜線ゴースト、定刻はそのまま）、REGは灰・赤点線・青斜線の上でも見えるよう最前面に表示し、titleにもATDが出ます（表示のみ・データ不変）。"],
+  bar:["便バー", "タップで編集、上下ドラッグでスポット変更（別SKYバーの上へ落とすとスポット入れ替え）、トーイングバーの端（青い縦線）を選択して左右ドラッグでトーイング時刻調整（5分刻み）、左端ドラッグでETA変更（STA定刻は不変・実績ATAが来たら実績優先）。左=到着便、右=出発便、真ん中=REG。右クリック／長押しでメニュー（同REGハイライト等）。カーソルを合わせるとSTA・STD（定刻）も表示します。PCでバーにマウスを重ねると、その便の到着→出発の接続ペア（中抜き・トーイング・夜間/翌朝延長とトーイング点線を含む）だけ太枠で前面に出し、他のバー・他社バー・前日/翌日バー・制限帯は薄くします（遅延で重なった時の読み分け用・表示のみで位置/データ不変。モニター表示・一時編集（仮置き）中・接続プレビュー中も可。相手選択中・スポット入れ替え・同REGハイライト・取扱説明中は出ません）。", "夜間最終便は到着PBB区間＋駐機区間に分かれ、青点線がトーイング時刻。今夜の外駐機便は翌朝も今日朝の形を模したトーイングイン表示（表示のみ・実データ不変）。前日20:00〜翌09:00の破線・斜線バーも表示のみで編集・警告・変更テキストには混ざりません。接続可能な相手行へドラッグすると吸着プレビューが出て、離すと同一機材接続（トーイングなし直接出発）になります。同REGハイライトは再タップ／Esc／空白タップで解除。バーはスポット占有ベースで、実体は占有区間（トーイング・中抜き・夜間駐機は占有スポットごとに分割）です。羽田公式で到着済みの便は左端・左下時刻がATA（実到着時刻）になり、STA→ATAの遅れは未占有で赤点線のみ、早着分は薄青斜線、titleに「ATA HH:MM（STA+XX分・羽田公式）」が出ます。未到着の確定遅延は羽田公式ETA、出発遅延はETDセグメント（max(DLA SET, 公式ETD)）、出発済みは過去バーがATA〜ATDの実績占有区間として灰になり右下時刻がATD時刻・ATD位置（遅延はSTD→ATD赤点線、早発はATD→STD薄青斜線ゴースト、定刻はそのまま）、REGは灰・赤点線・青斜線の上でも見えるよう最前面に表示し、titleにもATDが出ます（表示のみ・データ不変）。"],
   spot:["スポット", "その行のスポット番号。便バーを上下ドラッグで別スポットへ移せます。", "PBBは#19-22・#25・#29（旅客優先）。夜間PBB駐機可は#19・#20・#21・#22・#25（#29は夜間不可）。#41・#501・#401Rは借用で夜間は最終手段、#206-208はハンガー前（バス可・非推奨）、#1C・#1BAY・#2BAYはハンガー（駐機のみ）。"],
   axis:["時間軸", "前日20:00〜翌09:00。圧縮せず横スクロール。上段=日本時間、下段=UTC、赤帯=現在時刻（基準時刻）の左30分・右40分。赤線・時刻ピルのドラッグで指定時刻の色確認。", "日付ストリップはFRI 12/18形式（平日薄グレー／土曜薄青／日曜薄赤）、横スクロール中も日付ラベルが左端に残ります。前日/翌日バーは軸端で切れます。"],
   mirrorbar:["前日夜・翌朝の前日/翌日バー", "前日20:00〜翌09:00は今日パターンを模した表示（破線・斜線、表示のみ・編集不可）。前日バーには前運航日の実績REGを小さく表示します。", "運航日切替（03:00）の時に前日のREGを静かに保存します（ADS-Bで修正済みのREG含む、仮割当は除く。社内公式API接続時はAPIのREGが実態で最優先）。保存が無い便・翌日バーはREGなし。警告・一覧・変更テキスト・自動制限には混ざりません。今日の配置を直すと追随します。軸端に掛かる便は表示が切れます（ツールチップに実時刻）。"],
@@ -10861,12 +10877,12 @@ function npBase(){
 }
 const NP_SPOTS=[
  {s:"19",d:0,k:"pbb"},{s:"20",d:0,k:"pbb"},{s:"21",d:0,k:"pbb"},{s:"22",d:0,k:"pbb"},{s:"25",d:0,k:"pbb"},
- // 優先順: 手前208・206→1BAY・2BAY→207（空けておく）→1C（最後の手段・207空けより回避優先）
+ // 優先順: 手前208・206→1BAY・2BAY→1C→207（最後。208/206が埋まっていても207は空ける）
  {s:"208",d:0,k:"door"},{s:"206",d:0,k:"door"},
  {s:"1BAY",d:2,k:"bay"},{s:"2BAY",d:2,k:"bay"},
- {s:"207",d:0,k:"door"},{s:"1C",d:1,k:"mid"},
+ {s:"1C",d:1,k:"mid"},{s:"207",d:0,k:"door"},
  {s:"41",d:0,k:"out"},{s:"401R",d:0,k:"out"},{s:"501",d:0,k:"out"}];
-const NP_PARK_PREF={"208":0,"206":2,"1BAY":24,"2BAY":26,"207":52,"1C":140};
+const NP_PARK_PREF={"208":0,"206":2,"1BAY":24,"2BAY":26,"1C":52,"207":140}; // 207は最後（208/206が埋まっていても空ける）
 // 翌朝出発SPOTの基本形: 朝早い5便（001・511・703・101・003）はPBBから
 // 出発するので、夜間のうちに接続する到着便の到着SPOTをその出発PBBに
 // 合わせてそのまま駐機→出発させる。PBBに入れられなかった残り4機
@@ -10921,7 +10937,7 @@ function npInputs(){
     const nukiOk=!!nukiSpot&&hasNukiTimes&&NP_SPOTS.some(x=>x.s===nukiSpot)&&nukiOut!=null&&nukiBack!=null&&arrT<nukiOut&&nukiOut<nukiBack;
     const nuki=nukiOk?{spot:nukiSpot,out:nukiOut,back:nukiBack}:null;
     const nukiInvalid=!!nukiSpot&&hasNukiTimes&&!nukiOk; // RQ＋出す/戻すが成立しない時だけ要確認（RQのみは駐機リクエスト）
-    const rqParking=(rqSpot&&!hasNukiTimes)?rqSpot:""; // 出す/戻す時刻なしの中抜き予定SPOTは駐機先として解釈（既存ov互換）
+    let rqParking=(rqSpot&&!hasNukiTimes)?rqSpot:""; // 出す/戻す時刻なしの中抜き予定SPOTは駐機先として解釈（既存ov互換）
     // 翌日接続便（機材グリ決定済みで現行翌朝便に固定。人間が明示変更した場合だけその指定）
     const pinDep=(o.pinDep===undefined||o.pinDep==="")?((a.standby||!a.dep0)?-1:departures.findIndex(d=>d.dep===a.dep0)):o.pinDep;
     const depObj=pinDep>=0?departures[pinDep]:null;
@@ -10944,7 +10960,7 @@ function npInputs(){
       defSpot:a.curSpot,
       defArrSpot:a.arrSpot||a.curSpot,
       defDepIdx:(a.standby||!a.dep0)?-1:departures.findIndex(d=>d.dep===a.dep0),
-      pinSpot:rqParking||((o.pinSpot===undefined||o.pinSpot==="")?"":o.pinSpot),
+      pinSpot:rqParking||((o.pinSpot===undefined||o.pinSpot==="")?"":o.pinSpot), // 明示指定は基本形の例外として尊重
       // 機材グリは決定済みで人間が従う前提。接続は現行翌朝便で固定し、計算で入れ替えない。
       // 左セレクトで人間が明示変更した場合だけ、その指定を固定として使う。
       pinDep,
@@ -11101,7 +11117,7 @@ function npEvaluate(ac,departures,assign,occBase){
     if(!a.pinSpot&&sp.s==="1C")why.oneC=(why.oneC||0)+1;
     if(!a.pinSpot&&sp.s==="207")why.c207=(why.c207||0)+1;
     if(!a.pinSpot&&!a.maint&&(sp.s==="1BAY"||sp.s==="2BAY"))why.bay=(why.bay||0)+1;
-    score+=NP_PARK_PREF[sp.s]||0; // 手前優先・207空け・1C回避（1C回避>207空け）
+    score+=NP_PARK_PREF[sp.s]||0; // 手前208/206→1BAY/2BAY→1C→207最後
     if(!dep&&sp.k==="pbb"){why.conflict+=900;why.standbyPbb++} // 翌朝使わない機材はPBBを占有しない
     if(dep&&sp.k!=="pbb")score+=25;
     if(assign[i].spot!==a.curSpot){why.change++;score+=8}
@@ -11190,10 +11206,10 @@ function npEvaluate(ac,departures,assign,occBase){
   why.conflict=Math.max(why.conflict||0,schedOverlap);
   // 優先順位を厳密に: ハード違反 >> トーイング本数 >> 変更・借用等のソフトコスト
   const hard=npHard(why);
-  // 優先順位: ハード違反（塞がれ含む）>> PBB5機 >> 借用回避 >> 1C回避 >>
-  // 207空け（通路）>> 208/206優先（BAYより手前）>> トーイング本数 >> ソフト
+  // 優先順位: ハード違反（塞がれ含む）>> PBB5機 >> 借用回避 >>
+  // 207空け（通路・最後）>> 1C回避 >> 208/206優先（BAYより手前）>> トーイング本数 >> ソフト
   return{score:hard*10000000000000+(why.basic||0)*500000000000+(why.pbbShort||0)*100000000000+(why.rental||0)*10000000000
-    +(why.oneC||0)*1000000000+(why.c207||0)*100000000+(why.bay||0)*10000000
+    +(why.c207||0)*1000000000+(why.oneC||0)*100000000+(why.bay||0)*10000000
     +jobs.length*100000+Math.min(99999,Math.round(score)),rows,why,towCount:jobs.length,crewConflict:sched.conflict};
 }
 // 基本形への辻褄合わせ: 夜到着機材の接続・駐機SPOTを競合しない範囲で
@@ -11492,7 +11508,7 @@ function npSolveOnce(includeBorrow){
     if(evalBudget<=0)break;
     const ev=localSearch(st);
     if(!best||ev.score<best.score)best=ev;
-    if(best&&npHard(best.why)<=0&&!(best.why.pbbShort>0)&&!(best.why.oneC>0)&&best.towCount<=towLB)break;
+    if(best&&npHard(best.why)<=0&&!(best.why.basic>0)&&!(best.why.pbbShort>0)&&!(best.why.c207>0)&&best.towCount<=towLB)break;
   }
   if(best&&((best.why.basic||0)>0||(best.why.c207||0)>0)){
     const rec=npReconcileBasic(ac,departures,best.assign,occ);
@@ -11918,6 +11934,20 @@ function npHangarHtml(ac,departures,plan,calculated){
     seq:inputSeq.get(a.id)||0,towFrom:a.arrSpot||"",
     towAt:typeof a.towAt==="number"?a.towAt:null,
     depSpot:a.depSpot||"",morningTowAt:null}));
+  // 指定でSPOTが潰れたら、それ以外の機材は次の最適案へ勝手に振る
+  // （入力反映でも重なり・207使用を残さない）。208/206→1BAY/2BAY→1C→207最後。
+  {const PREF=["208","206","1BAY","2BAY","1C","207"];const taken=new Set();
+   for(const x of inputItems)if((x.fixed||x.maint)&&PREF.includes(x.spot))taken.add(x.spot);
+   for(const x of inputItems){
+     if(x.fixed||x.maint||!PREF.includes(x.spot))continue;
+     const dup=taken.has(x.spot);
+     const betterFree=x.spot==="207"&&PREF.slice(0,-1).some(sp=>!taken.has(sp)
+       &&!inputItems.some(y=>y!==x&&y.spot===sp));
+     if(dup||betterFree){
+       const occupied=new Set([...taken,...inputItems.filter(y=>y!==x).map(y=>y.spot)]);
+       const next=PREF.find(sp=>!occupied.has(sp));
+       if(next){x.spot=next;x.autoMoved=true}}
+     taken.add(x.spot)}}
   const planItems=plan?plan.rows.map(r=>{
     const cur=ac.find(a=>a.id===r.a.id);
     return{id:r.a.id,reg:r.a.reg,arr:r.a.arr,spot:r.spot,dep:r.dep?r.dep.dep:null,
@@ -11969,6 +11999,7 @@ function npHangarHtml(ac,departures,plan,calculated){
     return cross?"（#"+cross[0]+"経由・急ハンドル注意）":"（入庫経路塞がれ）"};
   const plane='<svg class="np-hangar-plane" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 L23 14 L38 24 L38 28 L23 24 L23 32 L28 36 L28 38 L20 36 L12 38 L12 36 L17 32 L17 24 L2 28 L2 24 L17 14 Z"/></svg>';
   const badges=x=>(x.fixed?'<span class="np-hangar-badge fix">指定</span>':"")
+    +(x.autoMoved?'<span class="np-hangar-badge" title="指定でSPOTが潰れたため、次の最適案へ自動で振りました">自動</span>':"")
     +(x.maint?'<span class="np-hangar-badge maint">整備要</span>':"")
     +(x.naka?`<span class="np-hangar-badge naka">中抜き#${esc(x.naka)}</span>`:"")
     +(blockedIds.has(x.id)?'<span class="np-hangar-badge blocked">塞がれ注意</span>':"")
@@ -12236,7 +12267,7 @@ const center=statusHtml+(ac.length?npHangarHtml(ac,departures,plan,calculated):"
 <li><b>入力：</b>左カードは「到着予定SPOT → 中抜き予定SPOT（なしは「ー」）→ 翌日出発予定SPOT → 翌日接続便」の順。変更した行だけ固定され、未変更は計算内で自動入れ替えします。</li>
 <li><b>接続（機材グリ）：</b>決定済みとして固定し、計算では入れ替えません。変える場合は左のセレクトで明示変更してください。</li>
 <li><b>計算：</b>「計算する」を押した時だけ計算します（入力変更後は要再計算）。探すのは到着SPOT・駐機SPOT・トーイングだけです。</li>
-<li><b>駐機先の優先（基本形）：</b>朝早い5便（001・511・703・101・003）はPBBから出発するので、夜間のうちに接続する到着便の到着SPOTをその出発PBB（#21・#19・#20・#22・#25）に合わせてそのまま駐機→出発させます。PBBに入れられなかった残り4機（301・705・513・303）は競合しないようハンガーに入れ、翌朝空いたPBBへトーイングインして出発させます。確定のタイミングで基本形に合うよう夜到着機材の接続・駐機SPOTを競合しない範囲でこっそり入れ替えます（整備・run-up・固定は対象外。入替は履歴・変更テキストに残りUndoで戻せます）。優先順位はPBB5機→208/206→1BAY/2BAY→207（通路として最後まで空ける）→1C（さらに回避し、使う場合は理由を表示）。206・208が空いていればそちらを使います。対角経路（206→1BAY／208→2BAY）は急ハンドル注意付きで必要な場合のみ。手動指定は常に従います。</li>
+<li><b>駐機先の優先（基本形）：</b>朝早い5便（001・511・703・101・003）はPBBから出発するので、夜間のうちに接続する到着便の到着SPOTをその出発PBB（#21・#19・#20・#22・#25）に合わせてそのまま駐機→出発させます。PBBに入れられなかった残り4機（301・705・513・303）は競合しないようハンガーに入れ、翌朝空いたPBBへトーイングインして出発させます。確定のタイミングで基本形に合うよう夜到着機材の接続・駐機SPOTを競合しない範囲でこっそり入れ替えます（整備・run-up・固定は対象外。入替は履歴・変更テキストに残りUndoで戻せます）。優先順位はPBB5機→208/206→1BAY/2BAY→1C（使う場合は理由を表示）→207（通路として最後まで空ける。208/206が埋まっていても207は最後）。PBB直行5便はトーイングなしが原則で、明示指定がある場合だけ例外とします。対角経路（206→1BAY／208→2BAY）は急ハンドル注意付きで必要な場合のみ。</li>
 <li><b>配置図：</b>上の模式図で現行／提案／確定済み配置と実施順フローを確認できます。「進む／戻る」で入庫（実施順）→出庫（翌朝STD順）の対象機材を1つずつ強調し、済んだ機材には影が付きます（入庫は今夜の到着カードを強調しアイコンがその場でフェードイン、出庫は配置図でフェードアウトし翌朝の出発カードを強調して出現。ホバーでも相互に強調）。塞がれ注意・急ハンドル注意、#1Cを使う場合はその理由も表示します。</li>
 <li><b>確定：</b>提案は行の「編集」で直接直せ、「確定」でチャートへ反映されます（Undo可）。矛盾がある場合は「提案実施時の注意事項」に理由が出ます。</li>
 </ul><button type="button" class="primary np-edit" onclick="npRecalc()"${npState.computing?" disabled":""}>${npState.computing?"計算中…":"計算する"}</button></div>`
