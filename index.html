@@ -2057,16 +2057,16 @@ function otherActual(o){ // JAL ATA/ATD（羽田公式change_time・表示レイ
   return{ata,atd,etd};
 }
 const otherOcc=o=>{const a=otherActual(o);return{start:a.ata!=null?a.ata:o.start,end:a.atd!=null?a.atd:(a.etd!=null?a.etd:o.end),...a}}; // 実績占有区間
-function defaultOtherFlights(){ // 2026-12-22 羽田公式出発（#25他社なし）。前便判明便は前便到着から、他は出発35分前開始の仮バー
-  // JL573は他SPOTからトーイングインし511出発後の07:10開始、JL433は前便JL606 STA09:00、JL693は前便JL164 STA13:15、JL295は前便JL214 STA14:40から表示。
+function defaultOtherFlights(){ // 2026-12-23 羽田公式出発（#25他社なし）。前便判明便は前便到着から、他は出発35分前開始の仮バー
+  // JL573は他SPOTからトーイングインし511出発後の07:10開始、JL433は前便JL606 STA09:00、JL693は前便JL164 STA13:15、JL295は前便JL214 STA14:40、JL229は前便JL440 STA19:55から表示。
   return[{flight:"JL573",spot:"21",end:"07:45",start:"07:10",towIn:true,status:"他SPOTからトーイングイン（511出発後）"},
-    {flight:"JL153",spot:"29",end:"07:50"},
+    {flight:"JL213",spot:"29",end:"07:45"},
     {flight:"JL433",arrFlight:"JL606",spot:"21",end:"09:50",start:"09:00",estStart:true,status:"前便JL606 STA09:00"},
     {flight:"JL693",arrFlight:"JL164",spot:"21",end:"14:30",start:"13:15",estStart:true,status:"前便JL164 STA13:15"},
     {flight:"JL295",arrFlight:"JL214",spot:"21",end:"16:35",start:"14:40",estStart:true,status:"前便JL214 STA14:40"},
     {flight:"JL159",spot:"21",end:"17:40"},
-    {flight:"JL697",spot:"21",end:"18:40"},
-    {flight:"JL209",spot:"21",end:"20:20"}]
+    {flight:"JL167",spot:"21",end:"19:20"},
+    {flight:"JL229",arrFlight:"JL440",spot:"21",end:"20:55",start:"19:55",estStart:true,status:"前便JL440 STA19:55"}]
     .map(o=>makeOther(o));
 }
 function sanitizeOtherFlights(v){ // 保存データに無い（旧データ）＝デフォルト8便。空配列は「他社なし」として保持する
@@ -2396,7 +2396,7 @@ function migrateRotFlowV25(st){
   Object.assign(f510,{dep:"015",end:820,to:"FUK",spot:"20",arrSpot:"22",towAt:null,
     nuki:{spot:"501",out:620,back:785}}); // 09:50–13:40・戻し13:05は015 STD35分前
   Object.assign(f304,{dep:"519",end:935,to:"OKA",spot:"20",arrSpot:"19",towAt:null,
-    nuki:{spot:"41",out:810,back:900}}); // 13:00–15:35・到着#19→#41中抜き→15:00に#20戻し（公式519 #20・STD35分前。#206中抜きは不要）
+    nuki:{spot:"41",out:810,back:900}}); // 13:00–15:35・到着#19→#41中抜き→15:00に#29戻し（公式519 #20・STD35分前。#206中抜きは不要）
   Object.assign(f518,{dep:"027",end:1200,to:"FUK",spot:"19",arrSpot:"",towAt:null,
     nuki:null,night:false,nightProv:false}); // 19:00–20:00 #19据え置き
   Object.assign(f710,{dep:"001",end:1820,to:"FUK",spot:"1C",arrSpot:"25",towAt:770,
@@ -2551,28 +2551,28 @@ function defaultData(){
     F("","705","NN","22","07:50","08:15","","CTS",{towFrom:"206"}),
     F("","513","NR","19","07:55","08:25","","OKA",{towFrom:"1BAY"}),
     F("","303","NP","20","08:00","08:40","","KOJ",{towFrom:"2BAY"}),
-    F("100","103","NX","22","08:30","09:10","UKB","UKB"),
+    F("100","103","NX","29","08:30","09:10","UKB","UKB"),
     F("002","007","NG","19","08:35","09:15","FUK","FUK"),
-    F("300","517","7R","22","08:55","13:05","KOJ","OKA",{nuki:["206","09:25","12:30"],extra:{arrSpot:"29"}}), // 基本パターン300→517（到着#29→中抜き#206→12:30に#22戻し。2026-12-22公式ゲート#22）
-    F("102","009","7U","19","10:25","11:15","UKB","FUK"),
-    F("510","015","NY","20","09:50","13:40","OKA","FUK",{nuki:["501","10:20","13:05"],extra:{arrSpot:"22"}}), // 基本パターン510→015（到着#22→中抜き#501→13:05に#20戻し）
-    F("706","613","NL","20","09:55","11:05","CTS","SHI"),
-    F("302","711","ND","29","10:10","11:00","KOJ","CTS"),
-    F("004","011","NC","21","10:25","11:50","FUK","FUK"),
+    F("300","517","7R","19","08:55","13:05","KOJ","OKA",{nuki:["206","09:25","12:30"],extra:{arrSpot:"29"}}), // 基本パターン300→517（到着#29→中抜き#206→12:30に#19戻し。2026-12-23公式ゲート#19）
+    F("102","009","7U","21","10:25","11:15","UKB","FUK"),
+    F("510","015","NY","22","09:50","13:40","OKA","FUK",{nuki:["501","10:20","13:05"],extra:{arrSpot:"22"}}), // 基本パターン510→015（到着#22→中抜き#501→13:05に#22戻し）
+    F("706","613","NL","22","09:55","11:05","CTS","SHI"),
+    F("302","711","ND","20","10:10","11:00","KOJ","CTS"),
+    F("004","011","NC","19","10:25","11:50","FUK","FUK"),
     F("710","303","NR","2BAY","12:20","+08:40","CTS","KOJ",{night:true,nightProv:true,arrSpot:"25",towAt:"12:50"}), // 昼着の予備機: #25で降客・清掃→12:50に2BAYへ、翌朝303（夜間駐機案の確定で変更可）
     F("512","713","NG","20","11:25","12:20","OKA","CTS"),
-    F("006","013","NJ","25","11:55","12:35","FUK","FUK"),
+    F("006","013","NJ","22","11:55","12:35","FUK","FUK"),
     F("106","105","NX","21","12:20","13:00","UKB","UKB"),
-    F("304","519","NP","20","13:00","15:35","KOJ","OKA",{nuki:["41","13:30","15:00"],extra:{arrSpot:"19"}}), // 基本パターン304→519（到着PBB#19→#41中抜き→15:00に#20戻し。2026-12-22公式ゲート#20）
-    F("514","307","7Q","19","13:10","14:00","OKA","KOJ"),
-    F("712","717","NM","25","13:20","14:05","CTS","CTS"),
-    F("008","017","ND","22","13:30","14:20","FUK","FUK"),
-    F("010","019","NG","29","14:20","15:00","FUK","FUK"),
-    F("714","109","AB","22","14:55","15:30","CTS","UKB"), // 2026-12-22公式ゲート#22
-    F("012","021","NN","25","15:25","16:05","FUK","FUK"), // 2026-12-22公式ゲート#25
-    F("110","723","AC","19","15:50","16:55","UKB","CTS"),
-    F("716","113","NT","22","16:25","17:40","CTS","UKB"),
-    F("516","521","NQ","29","16:25","17:05","OKA","OKA"),
+    F("304","519","NP","29","13:00","15:35","KOJ","OKA",{nuki:["41","13:30","15:00"],extra:{arrSpot:"19"}}), // 基本パターン304→519（到着PBB#19→#41中抜き→15:00に#29戻し。2026-12-23公式ゲート#29）
+    F("514","307","7Q","20","13:10","14:00","OKA","KOJ"),
+    F("712","717","NM","19","13:20","14:05","CTS","CTS"),
+    F("008","017","ND","25","13:30","14:20","FUK","FUK"),
+    F("010","019","NG","20","14:20","15:00","FUK","FUK"),
+    F("714","109","AB","19","14:55","15:30","CTS","UKB"), // 2026-12-23公式ゲート#19
+    F("012","021","NN","20","15:25","16:05","FUK","FUK"), // 2026-12-22公式ゲート#25
+    F("110","723","AC","22","15:50","16:55","UKB","CTS"),
+    F("716","113","NT","29","16:25","17:40","CTS","UKB"),
+    F("516","521","NQ","19","16:25","17:05","OKA","OKA"),
     F("014","023","NC","20","16:30","17:20","FUK","FUK"),
     F("016","025","NJ","25","16:55","18:25","FUK","FUK"),
     F("112","309","AB","19","17:40","18:25","UKB","KOJ"),
@@ -2596,7 +2596,7 @@ function defaultData(){
     gateLearnApplyToFlights(flights,gateLearnDefaults(todayStr()),
       otherFlights.map(o=>({spot:o.spot,...otherOcc(o)})));
   }catch(e){} // 学習データが読めなくても初期配置のまま
-  return {version:STATE_VERSION,flights,restrictions,acceptedWarnings:[],otherFlights}; // 他社バー=2026-12-22羽田公式出発（#21 JL573/433/693/295/159/697/209・#29 JL153、前便推定仮開始含む）
+  return {version:STATE_VERSION,flights,restrictions,acceptedWarnings:[],otherFlights}; // 他社バー=2026-12-23羽田公式出発（#21 JL573/433/693/295/159/167/229・#29 JL213、前便推定仮開始含む）
 }
 let sanitizeDropped=[]; // 読み込み時に除外した便（便名(理由)）。起動時に通知＋元データ退避する
 /* ---- 保存データのsanitize ---- */
@@ -3296,7 +3296,7 @@ async function fetchInternal(manual){ // 読み取り専用GETのみ。失敗は
   if(MONITOR)return; // monitor境界: 外部同期で状態変異しない
   if(internalBusy||!internalCfg.on||!internalCfg.url)return;
   internalBusy=true;internalNextAt=Date.now()+internalCfg.intervalMin*60000;
-  const fetchUrl=internalCfg.url,fetchDay=todayStr();let staleRetry=false;
+  const fetchUrl=internalCfg.url,fetchDay=todayStr();let staleRetry=false,beforeSnap=null;
   try{
     const u=new URL(fetchUrl);
     if(!/^https?:$/.test(u.protocol))throw new Error("URLはhttp/httpsのみ");
@@ -3307,8 +3307,10 @@ async function fetchInternal(manual){ // 読み取り専用GETのみ。失敗は
     const data=await res.json();
     if(!internalCfg.on)return; // 取得中にOFFにされたら反映しない
     if(internalCfg.url!==fetchUrl||todayStr()!==fetchDay){staleRetry=true;return} // URL変更・運航日切替を跨いだ応答は破棄
-    const beforeSnap=manual?JSON.stringify({state,baseline,eta:internalEtaById,status:internalStatusById,
-      matched:internalMatched,unmatched:internalUnmatched,other:internalOtherCount,errors:internalErrors}):null;
+    // 手動プレビュー取消だけでなく、反映途中の例外でも部分適用を残さないよう定期取得でも取得前状態を退避する
+    beforeSnap=JSON.stringify({state,baseline,eta:internalEtaById,status:internalStatusById,
+      matched:internalMatched,unmatched:internalUnmatched,other:internalOtherCount,errors:internalErrors,
+      note:internalNote,updatedAt:internalUpdatedAt});
     const restrBefore=new Set((state.restrictions||[]).map(r=>r.spot+"/"+r.start+"/"+r.end));
     const otherBefore=new Set(otherFlightsOf(state).map(o=>o.flight+"/"+o.spot+"/"+o.end));
     const stats=applyInternalData(data);
@@ -3329,6 +3331,10 @@ async function fetchInternal(manual){ // 読み取り専用GETのみ。失敗は
     if(manual)toast(stats.note?("社内公式: "+stats.note)
       :`社内公式を反映しました（${stats.matched}便マッチ${stats.unmatched?"・未マッチ"+stats.unmatched+"便":""}${stats.otherFlights!=null?"・他社"+stats.otherFlights+"便":""}）`);
   }catch(e){
+    if(beforeSnap){try{const b=JSON.parse(beforeSnap);state=b.state;baseline=b.baseline;internalEtaById=b.eta;
+      internalStatusById=b.status;internalMatched=b.matched;internalUnmatched=b.unmatched;
+      internalOtherCount=b.other;internalErrors=b.errors;internalNote=b.note;internalUpdatedAt=b.updatedAt}
+      catch(_){diagCatch("internal-rollback",_)}} // 反映途中の例外は取得前へ復旧（前回表示維持の仕様どおり）
     internalErr=(e&&e.name==="AbortError")?"タイムアウト":String(e&&e.message||e);
     if(manual)toast("社内公式の取得に失敗しました（前回表示を維持）");
   }finally{internalBusy=false;renderInternalButton();scheduleRender();if(staleRetry&&internalCfg.on&&internalCfg.url)fetchInternal(manual)}
