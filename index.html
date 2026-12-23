@@ -30,8 +30,10 @@ body.dark{
 *{box-sizing:border-box}
 html{scrollbar-gutter:stable} /* 縦スクロールバー有無でページ幅が跳ねない */
 body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
-header{position:sticky;top:0;z-index:70;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;justify-content:flex-start;gap:6px;align-items:center;padding:5px max(10px,calc((100% - 1600px)/2 + 10px));background:var(--panel);border-bottom:3px solid var(--yellow);max-width:100%} /* 大メニューは上部1段（横スクロール・折り返しなし）。選択した中身だけ右ドロワーに表示。左右端を本文main(max-width1600px・padding10px)と揃える */
-header::-webkit-scrollbar{display:none}
+header{position:sticky;top:0;z-index:70;display:flex;flex-wrap:wrap;justify-content:flex-start;row-gap:2px;gap:6px;align-items:center;padding:5px max(10px,calc((100% - 1600px)/2 + 10px));background:var(--panel);border-bottom:3px solid var(--yellow);max-width:100%} /* 大メニューは上部1段（横スクロール・折り返しなし）。選択した中身だけ右ドロワーに表示。左右端を本文main(max-width1600px・padding10px)と揃える */
+#hdrMenu{display:flex;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:6px;align-items:center} /* 左詰めメニュー（タイトル〜⋯）だけが溢れた分を内部で横スクロール。要対応・注意と時刻はこの外なので重ならない */
+#hdrMenu::-webkit-scrollbar{display:none}
+#hdrMenu>*{flex:none}
 header .mi-d{display:none} /* 上部ボタンは見出しだけ（詳細説明はドロワー内項目と取扱説明に保持） */
 header .mi-t{font:inherit;font-weight:inherit}
 header button[aria-expanded="true"]{background:var(--sky);color:#fff;border-color:var(--sky);font-weight:800}
@@ -39,9 +41,9 @@ header button[aria-expanded="true"]{background:var(--sky);color:#fff;border-colo
 header>*{flex:none;max-width:100%}
 header button{padding:5px 10px;font-size:13px;border-radius:9px;white-space:nowrap}
 #btnChangeMenu.temp-on{background:var(--yellow);color:#222;border-color:#d9b400} /* 一時編集（仮置き）中は変更▾を強調（確定/破棄は上部に表出） */
-#hdrClock{position:sticky;right:0;z-index:2;margin-left:auto;flex:none;background:var(--panel);padding:2px 0 2px 10px;box-shadow:-10px 0 10px -6px var(--panel);font-variant-numeric:tabular-nums;font-size:15px;font-weight:800;white-space:nowrap;letter-spacing:.02em} /* JST/UTC時計は右端に貼り付けて常時表示（狭幅でもUTCまで消えない。上部ボタンは時計の下を横スクロール） */
+#hdrClock{margin-left:auto;flex:none;background:var(--panel);padding:2px 0 2px 10px;font-variant-numeric:tabular-nums;font-size:15px;font-weight:800;white-space:nowrap;letter-spacing:.02em} /* JST/UTC時刻だけ右詰めで常時表示（基本は左詰め。スクロール領域の外なので要対応・注意やボタンに被らない） */
 #hdrClock .utc{color:var(--muted);font-weight:700}
-#btnWarnTop{color:var(--muted);background:var(--panel);border-color:var(--border);font-weight:700}
+#btnWarnTop{flex:none;color:var(--muted);background:var(--panel);border-color:var(--border);font-weight:700}
 #btnWarnTop.has-caution{color:#6f6250;background:#f7f3e8;border-color:#ddd2b8}
 #btnWarnTop.has-error{color:#7c4a3d;background:#f7eeee;border-color:#e2c9c2}
 body.dark #btnWarnTop.has-caution{color:#d8c9a3;background:#2b2a20;border-color:#554d35}
@@ -1463,8 +1465,8 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
 .np-hangar-spot{position:relative;z-index:1;font-size:27px;font-weight:900;color:var(--text);line-height:1;letter-spacing:.02em;white-space:nowrap}
 .np-hangar-cell.has-ac .np-hangar-spot{font-size:23px}
 .np-hangar-ac{position:relative;z-index:1;font-size:14.5px;font-weight:900;color:var(--text);line-height:1.15;letter-spacing:.01em;white-space:nowrap;max-width:100%}
-.np-hangar-cell.dup .np-hangar-ac{font-size:12.5px}
-.np-hangar-time{font-size:12.5px;font-weight:900;color:var(--text);border:1.5px solid var(--sky,#1565c0);border-radius:999px;padding:1px 10px;background:color-mix(in srgb,var(--sky,#1565c0) 12%,var(--panel));white-space:nowrap}
+.np-hangar-cell.dup .np-hangar-ac{font-size:12.5px} /* 入庫ステップでは到着便名、出庫ステップでは翌朝出発便名を強調（枠・背景は変えず文字だけ） */ .np-hangar-enter .np-hangar-flt-arr,.np-hangar-exit .np-hangar-flt-dep{font-size:1.3em;font-weight:900;color:var(--sky,#1565c0)}
+.np-hangar-time{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap} /* トーイング時刻は枠なしで、時刻部分だけ大きく等幅の時計表示 */ .np-hangar-time-label{font-size:12px;font-weight:800;color:var(--muted)} .np-hangar-time-value{font-size:25px;font-weight:900;line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--text)}
 .np-hangar-cell.empty .np-hangar-spot,.np-hangar-cell.pending .np-hangar-spot,.np-hangar-cell.gone .np-hangar-spot{color:var(--muted)}
 .np-hangar-badge{font-size:10px;font-weight:900;border-radius:999px;padding:0 6px;white-space:nowrap;background:color-mix(in srgb,var(--sky) 16%,var(--panel));color:var(--text)}
 .np-hangar-others{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px}
@@ -1507,7 +1509,7 @@ body.monitor #tabPaneNightPlan input,body.monitor #tabPaneNightPlan select,body.
 .np-hangar-blocked{margin:7px 0 0;padding-left:17px;font-size:11.5px;font-weight:800;color:#9a5b00;line-height:1.55}
 body.dark .np-hangar-blocked{color:#f2b25c}
 @media print{.np-hangar{display:none!important}}
-@media(max-width:700px){.np-hangar-cell{min-height:62px}.np-hangar-spot{font-size:21px}.np-hangar-cell.has-ac .np-hangar-spot{font-size:19px}.np-hangar-ac{font-size:11.5px}.np-hangar-cell.dup .np-hangar-ac{font-size:10.5px}.np-hangar-time{font-size:11.5px;padding:1px 8px}.np-hangar-other{font-size:11.5px;padding:1px 7px}}
+@media(max-width:700px){.np-hangar-cell{min-height:62px}.np-hangar-spot{font-size:21px}.np-hangar-cell.has-ac .np-hangar-spot{font-size:19px}.np-hangar-ac{font-size:11.5px}.np-hangar-cell.dup .np-hangar-ac{font-size:10.5px}.np-hangar-time-value{font-size:21px}.np-hangar-other{font-size:11.5px;padding:1px 7px}}
 .np-calc-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(10,20,35,.45);backdrop-filter:blur(2px)}
 .np-calc-box{background:var(--panel);color:var(--text);border:2px solid var(--sky,#1565c0);border-radius:16px;padding:22px 30px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:min(92vw,420px)}
 .np-calc-spinner{width:42px;height:42px;margin:0 auto 12px;border-radius:50%;border:5px solid var(--border);border-top-color:var(--sky,#1565c0);animation:npCalcSpin .8s linear infinite}
@@ -1691,6 +1693,7 @@ body.dark .np-hangar-blocked{color:#f2b25c}
      ============================================================ -->
 <div id="hdrClockRow"></div>
 <header aria-label="上部メニュー">
+  <nav id="hdrMenu" aria-label="大メニュー">
   <h1>✈ HND SPOT</h1>
   <span id="monitorBadge">📺 モニター（閲覧専用）</span>
   <span id="menuSearchSlot"></span>
@@ -1705,6 +1708,7 @@ body.dark .np-hangar-blocked{color:#f2b25c}
   <button type="button" class="menu-item " id="btnHelp" aria-pressed="false"><span class="mi-t">取扱説明</span><small class="mi-d"><span class="mi-b">・説明モードのON/OFFを切り替えます</span><span class="mi-b">・ONの間は通常機能が止まり、気になる箇所にカーソル／タップで説明が出ます</span><span class="mi-b">・もう一度押す／EscでOFF。キー: ?</span></small></button>
   <button type="button" class="menu-item " id="btnPrint"><span class="mi-t">印刷</span><small class="mi-d"><span class="mi-b">・フローチャート（当日05:00〜翌01:00）をA3横／A4横の1ページで印刷します</span><span class="mi-b">・押すと用紙選択が出ます。チャートは圧縮せず切り出して収めます</span><span class="mi-b">・キー: p</span></small></button>
   <button type="button" id="btnMore" aria-haspopup="true" aria-expanded="false" aria-controls="swapDrawer" title="その他（表示・便追加・データ連携。中身は右ドロワーに表示）">⋯</button>
+  </nav>
   <button type="button" class="menu-item" id="btnWarnTop" title="要対応・注意の件数（当日分）。タップで該当バーへ順に移動します"><span class="mi-t">要対応0・注意0</span><small class="mi-d"><span class="mi-b">・要対応・注意の件数（当日分）</span><span class="mi-b">・タップで該当バーへ順に移動します</span></small></button>
   <span id="hdrClock" data-help="hdrClock" title="現在時刻（JST／UTC）"></span>
 </header>
@@ -2261,15 +2265,16 @@ const otherOcc=o=>{const a=otherActual(o);const act=a.ata!=null?a.ata:a.eta;
   const start=act!=null?(a.sta!=null?Math.max(act,a.sta):act):o.start;
   const early=(a.sta!=null&&act!=null&&act<a.sta)?a.sta-act:0;
   return{start,end:a.atd!=null?a.atd:(a.etd!=null?a.etd:o.end),early,...a}};
-function defaultOtherFlights(){ // 2026-12-23 羽田公式出発（#25他社なし）。前便判明便は前便到着から、他は出発35分前開始の仮バー
-  // JL573は他SPOTからトーイングインし511出発後の07:10開始、JL433は前便JL606 STA09:00、JL693は前便JL164 STA13:15、JL295は前便JL214 STA14:40、JL229は前便JL440 STA19:55から表示。
+function defaultOtherFlights(){ // 2026-12-24 羽田公式出発（#25他社なし）。前便判明便は前便到着から、他は出発35分前開始の仮バー
+  // JL573は他SPOTからトーイングインし511出発後の07:10開始、JL693は前便JL164 STA13:15、JL295は前便JL214 STA14:40、JL377は前便JL396（時刻未確認）、JL465は前便JL650 STA18:50、JL229は前便JL440 STA19:55から表示。
   return[{flight:"JL573",spot:"21",end:"07:45",start:"07:10",towIn:true,status:"他SPOTからトーイングイン（511出発後）"},
     {flight:"JL213",spot:"29",end:"07:45"},
-    {flight:"JL433",arrFlight:"JL606",spot:"21",end:"09:50",start:"09:00",estStart:true,status:"前便JL606 STA09:00"},
+    {flight:"JL477",spot:"21",end:"09:35"},
     {flight:"JL693",arrFlight:"JL164",spot:"21",end:"14:30",start:"13:15",estStart:true,status:"前便JL164 STA13:15"},
     {flight:"JL295",arrFlight:"JL214",spot:"21",end:"16:35",start:"14:40",estStart:true,status:"前便JL214 STA14:40"},
     {flight:"JL159",spot:"21",end:"17:40"},
-    {flight:"JL655",spot:"21",end:"19:30"},
+    {flight:"JL377",arrFlight:"JL396",spot:"21",end:"18:35",status:"前便JL396（時刻未確認）"},
+    {flight:"JL465",arrFlight:"JL650",spot:"21",end:"19:35",start:"18:50",estStart:true,status:"前便JL650 STA18:50"},
     {flight:"JL229",arrFlight:"JL440",spot:"21",end:"20:55",start:"19:55",estStart:true,status:"前便JL440 STA19:55"}]
     .map(o=>makeOther(o));
 }
@@ -2818,7 +2823,7 @@ function defaultData(){
     gateLearnApplyToFlights(flights,gateLearnDefaults(todayStr()),
       otherFlights.map(o=>({spot:o.spot,...otherOcc(o)})));
   }catch(e){diagCatchOnce("gate-learn-init",e)} // 学習データが読めなくても初期配置のまま
-  return {version:STATE_VERSION,flights,restrictions,acceptedWarnings:[],otherFlights}; // 他社バー=2026-12-23羽田公式出発（#21 JL573/433/693/295/159/229・#29 JL213、前便推定仮開始含む）
+  return {version:STATE_VERSION,flights,restrictions,acceptedWarnings:[],otherFlights}; // 他社バー=2026-12-24羽田公式出発（#21 JL573/477/693/295/159/377/465/229・#29 JL213、前便推定仮開始含む）
 }
 let sanitizeDropped=[]; // 読み込み時に除外した便（便名(理由)）。起動時に通知＋元データ退避する
 /* ---- 保存データのsanitize ---- */
@@ -10965,7 +10970,7 @@ btnSwap:["接続入れ替え", "接続ペアを到着側／出発側でぶった
   btnZoomIn:["拡大", "時間軸を拡大します。便名や時刻が読みやすくなります。"],
   btnZoomOut:["縮小", "時間軸を縮小します。1日分を広く見渡せます。"],
   btnPrint:["印刷", "当日05:00〜翌01:00のフローチャートだけを、A3横またはA4横の1ページに印刷します。"],
-  hdrClock:["現在時刻", "メニューバー右端の現在時刻です。「06:18:41 JST / 21:18:41 UTC」形式でJSTとUTCを秒まで表示し、1秒ごとに更新します。狭い画面では操作ボタンを覆わないよう、時計だけ別行に表示します。"],
+  hdrClock:["現在時刻", "メニューバー右端の現在時刻です。「06:18:41 JST / 21:18:41 UTC」形式でJSTとUTCを秒まで表示し、1秒ごとに更新します。上部は基本左詰めで、時刻だけ右詰めです。狭い画面では操作ボタンを覆わないよう、要対応・注意と時刻を別行の左右に表示します。"],
   btnSaveToday:["現在の形を保存", "現在の接続・スポット・中抜き・制限などを、今日（運航日、03:00切替）の形としてこのブラウザに保存します。", "今日保存済みなら上書き確認が出ます。運航日が替わると前日の保存は使いません。"],
   btnRestoreSaved:["保存した形に戻す", "今日（運航日、03:00切替）に「現在の形を保存」で保存した形そのものへ戻します。公式ゲートの即時反映はしません（通常の10分自動取得はそのまま）。", "今日の保存が無い／読み込めない場合は初期配置や公式へは戻さず、何も変えません。確認あり、「変更を取り消す」で戻せます。許容済み警告は保持されます。モニター・プレビュー中は不可。"],
   btnTempEdit:["一時編集（仮置き）", "配置を試しに置くモードです。モード中はバーの前半（到着側）／後半（出発側）をタップすると便詳細を開かず自動で接続入れ替え選択に入り、相手の同じ側タップで上部プレビューが出ます（キーボードはEnter=前半／Space=後半）。ドラッグでSPOT移動、スポット入れ替え・便編集もでき、10分超重なっても仮置きできます（通常モードでも10分超重なりは上下2段で配置可）。入っている間の編集は画面上だけに反映し、保存・変更テキスト・履歴には反映されません（競合チェックは仮置き形で判定）。「確定」でUndo 1件として通常反映し、「破棄」で入る前の形へ完全に戻ります。", "接続入れ替えの確定／取消後は一時編集に戻り、続けてドラッグ・タップできます。2便接続入れ替えプレビューで新規競合エラーが出ても、仮置き中は注意表示の上で確定できます。確定時にエラー級の競合が残っていたら件数を確認ダイアログで出し、キャンセルで一時編集を続けられます。モード中は「現在の形を保存」「保存した形に戻す」「状態に戻す」「変更テキスト」「取り消し」は使えません。公式ゲート・社内公式・ADS-Bの自動反映も仮置き形を上書きせず、確定後に通常反映します。接続入れ替えプレビュー中は入る／確定／破棄できません。モニターでは使えません。"],
@@ -11022,7 +11027,7 @@ function helpFor(target){
   if(target.closest(".restriction"))return HELP.restriction;
   if(target.closest("table.board"))return HELP.board;
   if(target.closest(".axis"))return HELP.axis;
-  if(target.closest("header"))return["上部メニュー","大メニューは上部1段です（便名検索／現在時刻に戻す／スポット入れ替え／変更を取り消す／接続入れ替え／変更テキスト／変更▾／ライト・ダーク／取扱説明／印刷／⋯／JST・UTC時計）。競合・注意の件数は下部「競合チェック」タブのバッジに出ます。変更・⋯・接続入れ替えは、選択した中身だけが右ドロワーに出ます。時計は右端に常時表示されます。"];
+  if(target.closest("header"))return["上部メニュー","大メニューは上部1段で、タイトル／便名検索／現在時刻に戻す／スポット入れ替え／接続入れ替え／変更テキスト／変更を取り消す／変更▾／ライト・ダーク／取扱説明／印刷／⋯／要対応・注意の件数まで左詰めに並び、JST・UTC時刻だけ右端に常時表示されます（重なりません）。競合・注意の件数は下部「競合チェック」タブのバッジにも出ます。変更・⋯・接続入れ替えは、選択した中身だけが右ドロワーに出ます。狭い画面では要対応・注意と時刻を別行の左右に出します。"];
   if(target.closest(".chart-wrap"))return["チャート","縦がスポット、横が時間です。便バーをタップで編集、上下ドラッグでスポット変更、左端ドラッグでETA変更（STA定刻は不変）、赤線・時刻ピルのドラッグで指定時刻の色確認ができます。"];
   return null;
 }
@@ -13185,14 +13190,11 @@ window.npFetchNextDaySpots=async()=>{
       const o=npState.ov[a.id]||(npState.ov[a.id]={});
       o.depSpot=gate;delete o.pinDepSpot;applied++;
     }
-    const hhmm=fmt(nowMin()%1440);
     if(applied>0){npSave();npMarkStale()}
     npState.nextGate={busy:false,err:applied===0,
-      msg:applied>0?target.label+" 翌日始発SPOT "+applied+"便反映 "+hhmm+"取得"+(confirmed?"":"（確定前）")
-        :target.label+" 公式SPOT未掲載 "+hhmm+"取得（20時以降確定・上書きなし）"};
+      msg:applied>0?"取得済み"+(confirmed?"":"（確定前）"):"未掲載"};
   }catch(e){
-    npState.nextGate={busy:false,err:true,
-      msg:target.label+" 翌日始発SPOTを取得できませんでした。前回表示を保持しています。"};
+    npState.nextGate={busy:false,err:true,msg:"取得失敗"};
   }
   renderNightPlan();
 };
@@ -13681,11 +13683,13 @@ function npHangarHtml(ac,departures,plan,calculated){
   // トーイング開始時刻、未開始時は実施順で最初のトーイング時刻。
   const firstTow=[...view.items].filter(x=>x.towAt!=null)
     .sort((a,b)=>a.seq-b.seq)[0];
-  const headTimeLabel=stepItem
-    ?(phase==="out"?"出庫":"入庫")+" トーイング "
-      +((phase==="out"?stepItem.morningTowAt:stepItem.towAt)!=null
+  const headTimePrefix=stepItem?(phase==="out"?"出庫":"入庫")+" トーイング"
+    :firstTow?"最初のトーイング":"トーイング";
+  const headTimeValue=stepItem
+    ?((phase==="out"?stepItem.morningTowAt:stepItem.towAt)!=null
         ?fmt(phase==="out"?stepItem.morningTowAt:stepItem.towAt):"--:--")
-    :firstTow?"最初のトーイング "+fmt(firstTow.towAt):"トーイング --:--";
+    :firstTow?fmt(firstTow.towAt):"--:--";
+  const headTimeLabel=headTimePrefix+" "+headTimeValue;
   // #1C使用時の理由（使わざるを得ない場合のみ表示する）
   const oneCItems=view.items.filter(x=>x.spot==="1C");
   const hangarSideCount=view.items.filter(x=>!NIGHT_PBB_SPOTS.includes(x.spot)).length;
@@ -13697,8 +13701,8 @@ function npHangarHtml(ac,departures,plan,calculated){
       :emptyHangarSpots.length
         ?`空き${emptyHangarSpots.map(sp=>"#"+sp).join("・")}へ移すと塞がれ・重なり等の競合になるため`
         :"他の駐機位置が埋まるため";
-  return `<div class="np-hangar${phase==="out"?" np-hangar-exit":""}" aria-label="ハンガー周辺配置図（${esc(view.label)}）">
-  <div class="np-hangar-head"><h4>ハンガー周辺 配置図</h4><span class="np-hangar-state">${esc(view.label)}</span><span class="np-hangar-time" role="status" aria-label="トーイング時刻 ${esc(headTimeLabel)}" data-first-tow="${firstTow?fmt(firstTow.towAt):""}">${esc(headTimeLabel)}</span><span class="np-hangar-note">夜間駐機位置</span><span class="np-hangar-ctrl"><button type="button" class="np-hangar-prev" aria-label="実施順ステップを1つ戻す" title="1つ前の機材へ戻ります（最初で押すと強調を解除）" ${npHangarIdx==null?"disabled":""} onclick="npHangarStepBy(-1)">◀ 戻る</button><button type="button" class="np-hangar-next" aria-label="実施順ステップを1つ進める" title="入庫（実施順）→出庫（翌朝STD順）の順に対象機材を強調します（済んだ機材には影が付きます）" ${!view.items.length||(npHangarIdx!=null&&npHangarIdx>=view.items.length*2-1)?"disabled":""} onclick="npHangarStepBy(1)">進む ▶</button></span></div>
+  return `<div class="np-hangar${phase==="out"?" np-hangar-exit":phase==="in"?" np-hangar-enter":""}" aria-label="ハンガー周辺配置図（${esc(view.label)}）">
+  <div class="np-hangar-head"><h4>ハンガー周辺 配置図</h4><span class="np-hangar-state">${esc(view.label)}</span><span class="np-hangar-time" role="status" aria-label="トーイング時刻 ${esc(headTimeLabel)}" data-first-tow="${firstTow?fmt(firstTow.towAt):""}"><span class="np-hangar-time-label">${esc(headTimePrefix)}</span><span class="np-hangar-time-value">${esc(headTimeValue)}</span></span><span class="np-hangar-note">夜間駐機位置</span><span class="np-hangar-ctrl"><button type="button" class="np-hangar-prev" aria-label="実施順ステップを1つ戻す" title="1つ前の機材へ戻ります（最初で押すと強調を解除）" ${npHangarIdx==null?"disabled":""} onclick="npHangarStepBy(-1)">◀ 戻る</button><button type="button" class="np-hangar-next" aria-label="実施順ステップを1つ進める" title="入庫（実施順）→出庫（翌朝STD順）の順に対象機材を強調します（済んだ機材には影が付きます）" ${!view.items.length||(npHangarIdx!=null&&npHangarIdx>=view.items.length*2-1)?"disabled":""} onclick="npHangarStepBy(1)">進む ▶</button></span></div>
   ${view.items.length?`<div class="np-hangar-flow" aria-label="${phase==="out"?"出庫順の便名フロー":"トーイング実施順の便名フロー"}"><span class="np-hangar-flow-label">${phase==="out"?"出庫順":"実施順"}</span>${[...view.items].sort((a,b)=>orderOf(a)-orderOf(b)).map((x,idx)=>`<span class="np-hangar-flow-wrap">${idx?'<span class="np-hangar-flow-arrow" aria-hidden="true">→</span>':""}<span class="np-hangar-flow-chip${stateCls(x)}${blockedIds.has(x.id)?" blocked":""}${crossIds.has(x.id)?" cross":""}" data-seq="${x.seq}" data-exit-seq="${x.exitSeq}" data-hover-id="${x.id}" data-arr="${esc(x.arr)}" data-dep="${esc(x.dep||"STAY")}" data-spot="${esc(x.spot)}" data-dep-spot="${esc(x.depSpot||x.spot)}" onmouseenter="npHangarHover(${x.id},true)" onmouseleave="npHangarHover(${x.id},false)" title="${phase==="out"?`出庫${idx+1}番目 ${esc(x.dep||"STAY")}`:`${x.seq+1}番目 ${esc(x.arr)}`} ${esc(x.reg)} #${esc(x.spot)}"><small>${idx+1}</small><span class="np-flow-flt">${esc(phase==="out"?(x.dep||"STAY"):x.arr)}</span><b>#${esc(phase==="out"?(x.depSpot||x.spot):x.spot)}</b></span></span>`).join("")}</div>`:""}
   <div class="np-hangar-step" role="status" ${stepItem?"":"hidden"}>${stepItem?esc(phase==="out"?stepTextOut(stepItem):stepText(stepItem)):""}</div>
   <div class="np-hangar-grid">${cells.map(([spot,zone,cls])=>{
@@ -13716,7 +13720,7 @@ function npHangarHtml(ac,departures,plan,calculated){
     return `<div class="np-hangar-cell ${cls} ${cellState}${here.length?" has-ac":""}${here.length>1?" dup":""}${here.some(x=>blockedIds.has(x.id))?" blocked":""}"
       data-cell-seqs="${here.map(x=>x.seq).join(",")}" data-cell-exit-seqs="${here.map(x=>x.exitSeq).join(",")}"
       ${first?itemAttrs(first):""} role="img" aria-label="${esc(detail)}" title="${esc(detail)}">
-      <span class="np-hangar-spot">#${esc(spot)}</span>${here.map(x=>`<span class="np-hangar-ac">${esc(x.reg)} ${esc(x.arr)}→${x.dep?esc(x.dep):"STAY"}</span>`).join("")}
+      <span class="np-hangar-spot">#${esc(spot)}</span>${here.map(x=>`<span class="np-hangar-ac">${esc(x.reg)} <span class="np-hangar-flt-arr">${esc(x.arr)}</span>→<span class="np-hangar-flt-dep">${x.dep?esc(x.dep):"STAY"}</span></span>`).join("")}
     </div>`}).join("")}</div>
   ${crossList.length?`<ul class="np-hangar-blocked" aria-label="対角経路の注意">${crossList.map(({deep,cross})=>
     `<li>対角経路注意：奥#${esc(deep.spot)} ${esc(deep.reg)}（${deep.dep?esc(deep.dep):"STAY"}${deep.depStd!=null?" "+fmt(deep.depStd):""}）の出庫は#${esc(cross)}経由のみです。急ハンドルでタイヤ摩耗が激しいため、必要な場合のみにしてください</li>`).join("")}</ul>`:""}
@@ -13725,7 +13729,7 @@ function npHangarHtml(ac,departures,plan,calculated){
   ${oneCItems.length?`<ul class="np-hangar-blocked" aria-label="#1C使用の理由">${oneCItems.map(x=>
     `<li>#1C使用：${esc(x.reg)}（${esc(x.arr)}→${x.dep?esc(x.dep):"STAY"}）は${oneCReason(x)}、#1Cに配置しています</li>`).join("")}</ul>`:""}
   <div class="np-hangar-others"><span class="np-hangar-others-label">その他駐機</span>${others.length
-    ?others.map(x=>`<span class="np-hangar-other${stateCls(x)}${phase!=null&&orderOf(x)===phaseStep?(phase==="in"?" current-in":" current-out"):""}" ${itemAttrs(x)} role="img" aria-label="${esc("#"+x.spot+" "+x.reg+" "+x.arr+"→"+(x.dep||"STAY"))}" title="${esc("#"+x.spot+" "+x.reg+" "+x.arr+"→"+(x.dep||"STAY"))}"><b>#${esc(x.spot)}</b><span>${esc(x.reg)} ${esc(x.arr)}→${x.dep?esc(x.dep):"STAY"}</span></span>`).join("")
+    ?others.map(x=>`<span class="np-hangar-other${stateCls(x)}${phase!=null&&orderOf(x)===phaseStep?(phase==="in"?" current-in":" current-out"):""}" ${itemAttrs(x)} role="img" aria-label="${esc("#"+x.spot+" "+x.reg+" "+x.arr+"→"+(x.dep||"STAY"))}" title="${esc("#"+x.spot+" "+x.reg+" "+x.arr+"→"+(x.dep||"STAY"))}"><b>#${esc(x.spot)}</b><span>${esc(x.reg)} <span class="np-hangar-flt-arr">${esc(x.arr)}</span>→<span class="np-hangar-flt-dep">${x.dep?esc(x.dep):"STAY"}</span></span></span>`).join("")
     :'<span class="np-hangar-other none">なし</span>'}</div>
   </div>`;
 }
@@ -13739,6 +13743,7 @@ function npHangarApplyStep(hg){
   const phase=npHangarIdx!=null&&n?(npHangarIdx<n?"in":"out"):null;
   const phaseStep=phase==="out"?npHangarIdx-n:npHangarIdx;
   hg.classList.toggle("np-hangar-exit",phase==="out");
+  hg.classList.toggle("np-hangar-enter",phase==="in");
   els.forEach(el=>{
     const ord=phase==="out"?+el.dataset.exitSeq:+el.dataset.seq;
     el.classList.toggle("current",phase!=null&&ord===phaseStep);
@@ -13790,12 +13795,15 @@ function npHangarApplyStep(hg){
   // 上部のトーイング時刻（HH:MM）を現在ステップへ連動させる
   const timeEl=hg.querySelector(".np-hangar-time");
   if(timeEl){
-    const label=current
-      ?(phase==="out"?"出庫":"入庫")+" トーイング "
-        +((phase==="out"?current.dataset.towOut:current.dataset.tow)||"--:--")
-      :timeEl.dataset.firstTow
-        ?"最初のトーイング "+timeEl.dataset.firstTow:"トーイング --:--";
-    timeEl.textContent=label;
+    const prefix=current?(phase==="out"?"出庫":"入庫")+" トーイング"
+      :timeEl.dataset.firstTow?"最初のトーイング":"トーイング";
+    const value=current
+      ?((phase==="out"?current.dataset.towOut:current.dataset.tow)||"--:--")
+      :timeEl.dataset.firstTow||"--:--";
+    const label=prefix+" "+value;
+    timeEl.innerHTML='<span class="np-hangar-time-label"></span><span class="np-hangar-time-value"></span>';
+    timeEl.children[0].textContent=prefix;
+    timeEl.children[1].textContent=value;
     timeEl.setAttribute("aria-label","トーイング時刻 "+label);
   }
   const stepEl=hg.querySelector(".np-hangar-step");
