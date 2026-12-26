@@ -1261,39 +1261,38 @@ body.dark .rotg-closed.prov{background:repeating-linear-gradient(45deg,rgba(180,
   background:var(--panel);color:var(--text);border:1px solid var(--border);
   display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .oi-table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--panel)}
-.oi-table th,.oi-table td{padding:4px 6px;border-bottom:1px solid var(--border);
-  text-align:left;vertical-align:top}
-.oi-table thead th{font-size:11px;color:var(--muted);white-space:nowrap}
+.oi-table th,.oi-table td{padding:3px 6px;border-bottom:1px solid var(--border);
+  text-align:left;vertical-align:middle;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.oi-table thead th{font-size:11px;color:var(--muted);white-space:nowrap;
+  background:var(--panel)}
+.oi-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--panel) 45%,transparent)}
 .oi-table tr.oi-delayed{background:color-mix(in srgb,#b25e09 13%,var(--panel))}
 .oi-table tr.oi-canceled{background:color-mix(in srgb,var(--red) 13%,var(--panel))}
 .oi-flight-no{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
-.oi-airline{display:block;font-size:10.5px;color:var(--muted);font-weight:700;white-space:nowrap}
-.oi-codeshare{display:block;font-size:10px;color:var(--muted);word-break:break-all}
-.oi-area{font-weight:700;min-width:0}
-.oi-via{display:block;font-size:10.5px;color:var(--muted);font-weight:400}
+.oi-area{font-weight:900;letter-spacing:.03em}
 .oi-time{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
-.oi-change{display:block;font-size:11.5px}
+.oi-change{font-size:12px}
 .oi-change.late{color:var(--red);font-weight:900}
 .oi-change.early{color:var(--accent)}
-.oi-diff{margin-left:4px;font-size:10.5px}
+.oi-diff{font-size:11px}
 .oi-gate{font-weight:900;text-align:center;white-space:nowrap}
 .oi-status{font-weight:700;white-space:nowrap}
 .oi-status-delayed{color:#b25e09;font-weight:900}
 body.dark .oi-status-delayed{color:#ffb74d}
+.oi-status-boarding{color:#b25e09;font-weight:900}
 .oi-status-canceled{color:var(--red);font-weight:900}
-.oi-reason{display:block;font-size:10.5px;color:var(--muted);font-weight:400;white-space:normal}
+.oi-reason{font-size:11px;color:var(--muted);font-weight:400}
 .oi-term{white-space:nowrap;font-weight:800;text-align:center}
-.oi-scope{display:block;font-size:10px;font-weight:800;color:var(--muted)}
+.oi-scope{font-size:11px;font-weight:800;color:var(--muted)}
 .oi-scope.intl{color:var(--accent)}
 .oi-table{table-layout:fixed}
-.oi-table th:nth-child(1){width:23%}
-.oi-table th:nth-child(2){width:18%}
-.oi-table th:nth-child(3){width:22%}
-.oi-table th:nth-child(4){width:10%}
-.oi-table th:nth-child(5){width:15%}
-.oi-table th:nth-child(6){width:12%}
-.oi-table td{overflow:hidden}
-.oi-airline{white-space:normal;word-break:break-all}
+.oi-table th:nth-child(1){width:15%}
+.oi-table th:nth-child(2){width:10%}
+.oi-table th:nth-child(3){width:31%}
+.oi-table th:nth-child(4){width:11%}
+.oi-table th:nth-child(5){width:20%}
+.oi-table th:nth-child(6){width:13%}
 /* JAL #21・#25 使用状況（他社情報タブ先頭・表示専用） */
 .oi-jal{margin:0 0 8px;padding:8px 10px;border-radius:12px;
   border:2px solid color-mix(in srgb,#b25e09 60%,transparent);
@@ -1302,48 +1301,76 @@ body.dark .oi-status-delayed{color:#ffb74d}
   display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .oi-jal-note{font-size:11px;font-weight:700;color:var(--muted)}
 .oi-jal-loading{font-size:12.5px;font-weight:700;color:var(--muted)}
-.oi-jal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(max-width:640px){.oi-jal-grid{grid-template-columns:1fr}}
-.oi-jal-card{min-width:0;padding:6px 8px;border-radius:10px;
+.oi-jal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  align-items:start}
+@media(max-width:760px){.oi-jal-grid{grid-template-columns:1fr}}
+.oi-jal-card{min-width:0;padding:7px 9px;border-radius:10px;
   background:var(--panel);border:1px solid var(--border)}
-.oi-jal-head{display:flex;align-items:center;gap:8px;margin:0 0 2px}
-.oi-jal-spot{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
-.oi-jal-status{padding:1px 10px;border-radius:999px;font-size:12px;
-  font-weight:900;color:#fff;background:#2e7d32}
+.oi-jal-head{display:flex;flex-wrap:wrap;align-items:center;
+  gap:3px 8px;margin:0 0 6px;font-variant-numeric:tabular-nums}
+.oi-jal-spot{font-size:17px;font-weight:900}
+.oi-jal-status{padding:1px 9px;border-radius:999px;font-size:12px;
+  font-weight:900;color:#fff;background:#2e7d32;white-space:nowrap}
 .oi-jal-status.busy{background:#b25e09}
 .oi-jal-status.soon{background:#1565c0}
-.oi-jal-count{font-size:11px;font-weight:700;color:var(--muted)}
-.oi-jal-now{font-size:12.5px;font-weight:800;line-height:1.45;margin:0 0 5px;
-  font-variant-numeric:tabular-nums}
-.oi-jal-axis{position:relative;height:14px;border-radius:4px;
-  background:var(--panel);border:1px solid var(--border)}
+.oi-jal-headmain{font-size:13px;font-weight:900;white-space:nowrap}
+.oi-jal-headsub{font-size:12px;font-weight:800;color:var(--muted);
+  white-space:nowrap}
+.oi-jal-count{margin-left:auto;font-size:11px;font-weight:700;
+  color:var(--muted);white-space:nowrap}
+.oi-jal-arr{color:var(--muted);font-weight:700}
+.oi-jal-arrow{color:var(--muted);font-weight:700;margin:0 1px}
+.oi-jal-axis{position:relative;height:16px;border-radius:4px;
+  background:color-mix(in srgb,#2e7d32 16%,var(--panel));
+  border:1px solid var(--border)}
 .oi-jal-seg{position:absolute;top:1px;bottom:1px;border-radius:3px;
-  background:color-mix(in srgb,#b25e09 75%,transparent);min-width:3px}
+  background:color-mix(in srgb,#b25e09 80%,transparent);min-width:3px}
 .oi-jal-seg.delayed{background:var(--red)}
-.oi-jal-seg.canceled{background:transparent;border:1px dashed var(--red)}
-.oi-jal-seg.active{outline:2px solid var(--text);outline-offset:-1px}
-.oi-jal-nowline{position:absolute;top:-2px;bottom:-2px;width:2px;
-  background:var(--red);transform:translateX(-1px)}
-.oi-jal-ticks{display:flex;justify-content:space-between;font-size:9.5px;
-  font-weight:700;color:var(--muted);margin:1px 0 4px;
+.oi-jal-seg.canceled{background:transparent;
+  border:1px dashed var(--red)}
+.oi-jal-seg.active{background:#b25e09;
+  outline:2px solid var(--text);outline-offset:-1px}
+.oi-jal-nowline{position:absolute;top:-3px;bottom:-3px;width:2px;
+  background:var(--red);transform:translateX(-1px);z-index:1}
+.oi-jal-nowline::before{content:"";position:absolute;top:-1px;left:50%;
+  transform:translateX(-50%);border:4px solid transparent;
+  border-top:5px solid var(--red);border-bottom:none}
+.oi-jal-ticks{position:relative;height:14px;font-size:11px;
+  font-weight:700;color:var(--muted);margin:1px 0 3px;
   font-variant-numeric:tabular-nums}
+.oi-jal-ticks span{position:absolute;transform:translateX(-50%)}
+.oi-jal-ticks span.first{transform:none}
+.oi-jal-ticks span.last{transform:translateX(-100%)}
 .oi-jal-list{list-style:none;margin:0;padding:0}
-.oi-jal-row{display:flex;flex-wrap:wrap;gap:2px 7px;align-items:baseline;
-  padding:2px 4px;border-radius:6px;font-size:12px;
+.oi-jal-row{display:grid;align-items:center;gap:2px 8px;
+  grid-template-columns:86px minmax(0,1fr) auto;
+  padding:3px 4px;border-radius:6px;font-size:12.5px;
   font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border)}
 .oi-jal-row:last-child{border-bottom:none}
-.oi-jal-row.past{opacity:.55}
-.oi-jal-row.active{background:color-mix(in srgb,#b25e09 16%,var(--panel));
-  font-weight:800}
-.oi-jal-row.delayed{background:color-mix(in srgb,#b25e09 13%,var(--panel))}
+.oi-jal-colhead{font-size:11px;font-weight:800;color:var(--muted);
+  padding:1px 4px;border-bottom:1px solid var(--border)}
+.oi-jal-row.past{opacity:.5}
+.oi-jal-row.active{background:color-mix(in srgb,#b25e09 18%,var(--panel))}
+.oi-jal-row.delayed{background:color-mix(in srgb,var(--red) 9%,var(--panel))}
 .oi-jal-row.canceled{background:color-mix(in srgb,var(--red) 13%,var(--panel))}
-.oi-jal-flight{font-weight:900;white-space:nowrap}
-.oi-jal-area{font-weight:700}
-.oi-jal-band{font-weight:800;white-space:nowrap}
-.oi-jal-basis{font-size:11px;color:var(--muted);font-weight:700}
-.oi-jal-dep{font-weight:700;white-space:nowrap}
-.oi-jal-delay{color:#b25e09;font-weight:900;white-space:nowrap}
-body.dark .oi-jal-delay{color:#ffb74d}
+.oi-jal-time{font-weight:700;white-space:nowrap}
+.oi-jal-flight{font-weight:900;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.oi-jal-state{display:flex;flex-wrap:wrap;gap:2px 5px;align-items:center;
+  justify-content:flex-end;text-align:right;white-space:nowrap;max-width:112px}
+.oi-jal-chip{padding:0 5px;border-radius:999px;font-size:11px;
+  font-weight:900;color:#fff;white-space:nowrap;line-height:1.7}
+.oi-jal-chip.now{background:#b25e09}
+.oi-jal-chip.delay,.oi-jal-chip.cancel{background:var(--red)}
+.oi-jal-gap{font-size:11.5px;font-weight:900;color:#1b5e20;
+  white-space:nowrap}
+.oi-jal-overlap{font-size:11.5px;font-weight:900;color:var(--red);
+  white-space:nowrap}
+.oi-jal-earlier summary{font-size:11.5px;font-weight:800;color:var(--muted);
+  cursor:pointer;padding:2px 4px;min-height:28px}
+@media(pointer:coarse){.oi-jal-earlier summary{min-height:44px;
+  display:flex;align-items:center}}
+body.dark .oi-jal-gap{color:#81c784}
 .oi-jal-cancel{color:var(--red);font-weight:900}
 .oi-jal-gap{font-size:11px;font-weight:900;color:#1b5e20;white-space:nowrap}
 body.dark .oi-jal-gap{color:#81c784}
@@ -11419,8 +11446,8 @@ TTW:"タイガーエア台湾",TWB:"ティーウェイ",UAE:"エミレーツ",UA
 VIR:"ヴァージン",VJC:"ベトジェット",VOZ:"ヴァージン・オーストラリア",
 XAX:"エアアジアX"};
 const OI_CACHE_KEY="hnd-other-info-v1";
-const oi={direction:"dep",scope:"all",terminal:"all",airline:"all",
-  preset:false,search:"",allDay:false,flights:[],at:0,date:"",extra:"",
+const oi={direction:"dep",scope:"all",terminal:"all",airline:"all",dest:"all",
+  preset:false,search:"",allDay:false,canceledOnly:false,delay30Only:false,flights:[],at:0,date:"",extra:"",
   displayDate:"",error:"",note:"",loading:false,loaded:false};
 const oiPad=n=>String(n).padStart(2,"0");
 function oiCalendarDate(){const q=jstParts(Date.now());
@@ -11557,6 +11584,9 @@ function oiRows(){
   const searching=oi.search.trim()!=="",needle=oiNorm(oi.search);
   return oi.flights.filter(f=>{
     if(f.direction!==oi.direction)return false;
+    if(oi.dest!=="all"&&oiAreaCode(f.area)!==oi.dest)return false;
+    if(oi.canceledOnly&&!oiIsCanceled(f))return false;
+    if(oi.delay30Only&&!oiIsDelay30(f))return false;
     if(oi.scope!=="all"&&f.scope!==oi.scope)return false;
     if(oi.preset){
       if(f.terminal!=="T1"||!["JAL","SFJ"].includes(f.airline))return false;
@@ -11565,7 +11595,7 @@ function oiRows(){
       if(oi.airline!=="all"&&f.airline!==oi.airline)return false;
     }
     if(searching){ // 便名検索中は時間帯で絞らない（当日全部から探す）
-      return oiNorm(f.flight+" "+f.codeshare+" "+f.airline+" "+f.area)
+      return oiNorm(f.flight+" "+f.airline+" "+f.area+" "+oiAreaCode(f.area))
         .includes(needle);
     }
     if(!oi.allDay){
@@ -11580,16 +11610,117 @@ function oiSeg(active,label,onclick,aria){
     +esc(aria||label)+'" class="oi-seg'+(active?" active":"")
     +'" onclick="'+onclick+'">'+esc(label)+"</button>";
 }
+const OI_AREA_CODE={
+  羽田: "HND", 東京: "HND", 成田: "NRT", 茨城: "IBR", 八丈島: "HAC",
+  大島: "OIM", 三宅島: "MYE", 神津島: "KZS",
+  稚内: "WKJ", 利尻: "RIS", 奥尻: "OIR", 旭川: "AKJ", 女満別: "MMB",
+  中標津: "SHB", 根室中標津: "SHB", 釧路: "KUH", 帯広: "OBO",
+  札幌: "CTS", 新千歳: "CTS", 丘珠: "OKD", 函館: "HKD",
+  青森: "AOJ", 三沢: "MSJ", 大館能代: "ONJ", 秋田: "AXT",
+  花巻: "HNA", いわて花巻: "HNA", 仙台: "SDJ", 山形: "GAJ",
+  庄内: "SYO", 福島: "FKS", 新潟: "KIJ", 松本: "MMJ",
+  小松: "KMQ", 能登: "NTQ", 富山: "TOY", 静岡: "FSZ",
+  名古屋: "NGO", 中部: "NGO", 大阪: "ITM", 伊丹: "ITM", 関西: "KIX",
+  神戸: "UKB", 南紀白浜: "SHM", 但馬: "TJH", 岡山: "OKJ",
+  広島: "HIJ", 岩国: "IWK", 山口宇部: "UBJ", 米子: "YGJ",
+  鳥取: "TTJ", 出雲: "IZO", "萩・石見": "IWJ", 石見: "IWJ", 隠岐: "OKI", 徳島: "TKS", 高松: "TAK",
+  松山: "MYJ", 高知: "KCZ", 福岡: "FUK", 北九州: "KKJ", 佐賀: "HSG",
+  長崎: "NGS", 対馬: "TSJ", 壱岐: "IKI", 五島福江: "FUJ",
+  大分: "OIT", 熊本: "KMJ", 宮崎: "KMI", 鹿児島: "KOJ",
+  種子島: "TNE", 屋久島: "KUM", 奄美: "ASJ", 奄美大島: "ASJ",
+  喜界島: "KKX", 徳之島: "TKN", 沖永良部: "OKE", 与論: "RNJ",
+  那覇: "OKA", 久米島: "UEO", 宮古: "MMY", 下地島: "SHI",
+  石垣: "ISG", 新石垣: "ISG", 与那国: "OGN", 北大東: "KTD",
+  南大東: "MMD", 多良間: "TRA", 粟国: "AGJ",
+  仁川: "ICN", 金浦: "GMP", ソウル: "ICN", 釜山: "PUS", 済州: "CJU",
+  大邱: "TAE", 清州: "CJJ", 光州: "KWJ", 蔚山: "USN", 麗水: "RSU",
+  浦項: "KPO", 襄陽: "YNY", 群山: "KUV", 務安: "MWX",
+  北京: "PEK", 首都: "PEK", 大興: "PKX", 上海: "PVG", 浦東: "PVG",
+  虹橋: "SHA", 広州: "CAN", 深圳: "SZX", 香港: "HKG", マカオ: "MFM",
+  台北: "TPE", 桃園: "TPE", 高雄: "KHH", 台中: "RMQ",
+  大連: "DLC", 青島: "TAO", 天津: "TSN", 杭州: "HGH", 南京: "NKG",
+  厦門: "XMN", 福州: "FOC", 重慶: "CKG", 成都: "TFU", 西安: "XIY",
+  瀋陽: "SHE", ハルビン: "HRB", 長春: "CGQ", 済南: "TNA",
+  煙台: "YNT", 威海: "WEH", 無錫: "WUX", 常州: "CZX", 南通: "NTG",
+  合肥: "HFE", 武漢: "WUH", 長沙: "CSX", 昆明: "KMG", 三亜: "SYX",
+  海口: "HAK", 桂林: "KWL", 寧波: "NGB", 温州: "WNZ", 鄭州: "CGO",
+  太原: "TYN", 石家荘: "SJW", フフホト: "HET", ウルムチ: "URC",
+  蘭州: "LHW", 貴陽: "KWE", 南寧: "NNG", 銀川: "INC", 西寧: "XNN",
+  マニラ: "MNL", セブ: "CEB", ダバオ: "DVO", クラーク: "CRK",
+  カリボ: "KLO", ハノイ: "HAN", ホーチミン: "SGN", ダナン: "DAD",
+  バンコク: "BKK", スワンナプーム: "BKK", ドンムアン: "DMK",
+  プーケット: "HKT", チェンマイ: "CNX", シンガポール: "SIN",
+  クアラルンプール: "KUL", ペナン: "PEN", コタキナバル: "BKI",
+  ジョホールバル: "JHB", ジャカルタ: "CGK", デンパサール: "DPS",
+  バリ: "DPS", スラバヤ: "SUB", メダン: "KNO", マカッサル: "UPG",
+  ヤンゴン: "RGN", マンダレー: "MDL", プノンペン: "PNH",
+  シェムリアップ: "REP", ビエンチャン: "VTE", ルアンパバーン: "LPQ",
+  デリー: "DEL", ムンバイ: "BOM", ベンガルール: "BLR",
+  チェンナイ: "MAA", コロンボ: "CMB", カトマンズ: "KTM",
+  ダッカ: "DAC", イスラマバード: "ISB", カラチ: "KHI",
+  ラホール: "LHE", マレ: "MLE", ウランバートル: "UBN",
+  シドニー: "SYD", メルボルン: "MEL", ブリスベン: "BNE",
+  パース: "PER", オークランド: "AKL", ホノルル: "HNL", コナ: "KOA",
+  グアム: "GUM", ロサンゼルス: "LAX", サンフランシスコ: "SFO",
+  サンノゼ: "SJC", シアトル: "SEA", ポートランド: "PDX",
+  バンクーバー: "YVR", トロント: "YYZ", シカゴ: "ORD",
+  ダラス: "DFW", ヒューストン: "IAH", デンバー: "DEN",
+  ニューヨーク: "JFK", ニューアーク: "EWR", ワシントン: "IAD",
+  ボストン: "BOS", アトランタ: "ATL", デトロイト: "DTW",
+  ミネアポリス: "MSP", ソルトレイクシティ: "SLC",
+  ラスベガス: "LAS", サンディエゴ: "SAN", フェニックス: "PHX",
+  ロンドン: "LHR", パリ: "CDG", フランクフルト: "FRA",
+  ミュンヘン: "MUC", アムステルダム: "AMS", ヘルシンキ: "HEL",
+  ウィーン: "VIE", チューリッヒ: "ZRH", マドリード: "MAD",
+  ローマ: "FCO", ミラノ: "MXP", イスタンブール: "IST",
+  ドーハ: "DOH", ドバイ: "DXB", アブダビ: "AUH", テルアビブ: "TLV",
+  カイロ: "CAI", モスクワ: "SVO", ウラジオストク: "VVO",
+  ハバロフスク: "KHV", ユジノサハリンスク: "UUS",
+  イルクーツク: "IKT", ノボシビルスク: "OVB", タシケント: "TAS",
+  アルマトイ: "ALA", アスタナ: "NQZ", バクー: "GYD",
+  トビリシ: "TBS", エレバン: "EVN", キエフ: "KBP",
+  ワルシャワ: "WAW", プラハ: "PRG", ブダペスト: "BUD",
+  ブリュッセル: "BRU", コペンハーゲン: "CPH", ストックホルム: "ARN",
+  オスロ: "OSL", ダブリン: "DUB", リスボン: "LIS",
+  バルセロナ: "BCN", ジュネーブ: "GVA", ベルリン: "BER",
+  ハンブルク: "HAM", デュッセルドルフ: "DUS", ニース: "NCE",
+  ベネチア: "VCE", ナポリ: "NAP", アテネ: "ATH", ラルナカ: "LCA",
+  マルタ: "MLA", ザグレブ: "ZAG", ベオグラード: "BEG",
+  ソフィア: "SOF", ブカレスト: "OTP", リガ: "RIX", タリン: "TLL",
+  ビリニュス: "VNO", レイキャビク: "KEF", エディンバラ: "EDI",
+  マンチェスター: "MAN", バーミンガム: "BHX", グラスゴー: "GLA",
+  アディスアベバ: "ADD", ナイロビ: "NBO", ヨハネスブルク: "JNB",
+  ケープタウン: "CPT",
+};
+const OI_SKY_DEST_ORDER=["CTS","SDJ","IBR","NGO","UKB","FUK","NGS","KOJ","ASJ","OKA","SHI"];
+function oiAreaCode(area){
+  const raw=String(area||"").trim();
+  if(!raw)return "—";
+  if(/^[A-Za-z]{3}$/.test(raw))return raw.toUpperCase();
+  const pm=raw.match(/[（(]([^）)]+)[）)]/);
+  const paren=pm?pm[1].trim():"";
+  const base=raw.replace(/[（(][^）)]*[）)]/g,"").trim();
+  if(base==="台北"&&paren==="松山")return "TSA";
+  for(const cand of [paren,base,raw]){
+    if(!cand)continue;
+    const key=cand.replace(/空港$/,"").replace(/\s/g,"");
+    const hit=OI_AREA_CODE[key]||OI_AREA_CODE[cand];
+    if(hit)return hit;
+  }
+  return raw;
+}
 /* JAL #21・#25 使用状況（表示専用・タブ先頭）。#21/#25はJALとの
    共用SPOT。羽田公式のJAL出発便（ゲート21/25）だけを抜き出し、
    使用帯・現在状態・次便・空き時間を見せる。出発便・時刻・ゲートは
-   公式、使用開始は到着SPOT非公開のため推定（~付き）: 既知前便が
+   公式、使用開始は到着SPOT非公開のため、 既知前便が
    あれば前便到着（公式到着時刻で追随、早着は定刻優先でSTAより前へ
    進めない）、無ければ出発35分前。保存便データ・競合判定・制限帯・
    変更テキスト・Undo・通知には一切混ぜない。 */
 const oiIsCanceled=r=>r.statusCategory==="canceled"
   ||/欠航|取消|運休/.test(r.statusText);
-const oiFmtDur=m=>m>=60?Math.floor(m/60)+"時間"+(m%60?m%60+"分":""):m+"分";
+const oiIsDelay30=r=>!oiIsCanceled(r)&&r.schedMin!=null
+  &&r.changeMin!=null&&r.changeMin-r.schedMin>=30;
+const oiFmtDur=m=>m>=60?Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"):m+"分";
 function oiJalBands(spot){
   const seen=new Set();
   const deps=oi.flights.filter(f=>{
@@ -11603,30 +11734,25 @@ function oiJalBands(spot){
     const sched=row.schedMin,canceled=oiIsCanceled(row);
     const no=row.flight.replace(/^(JAL|JL)/,"");
     const known=GATE_KNOWN_PREV[no];
-    let start=sched-35,basis="出発35分前";
+    let start=sched-35,arrFlight=null,arrArea="";
     if(known&&known.sta<sched){
-      const arrFlight="JL"+known.arr;
+      arrFlight="JL"+known.arr;
       const arrRow=oi.flights.filter(f=>f.direction==="arr"
         &&f.airline==="JAL"&&f.flight===arrFlight&&f.schedMin!=null
         &&f.schedMin<sched&&sched-f.schedMin<=360
         &&Math.abs(f.schedMin-known.sta)<=90&&!oiIsCanceled(f))
         .sort((a,b)=>Math.abs(a.schedMin-known.sta)
           -Math.abs(b.schedMin-known.sta))[0];
+      arrArea=arrRow?arrRow.area||"":"";
       const sta=arrRow?arrRow.schedMin:known.sta;
       const act=arrRow&&arrRow.changeMin!=null
         &&Math.abs(arrRow.changeMin-sta)<=360?arrRow.changeMin:null;
       start=act!=null?Math.max(act,sta):sta; // 定刻優先（早着はSTAから）
-      basis=act!=null&&act<sta
-        ?"前便"+arrFlight+" 早着"+(sta-act)+"分・定刻優先"
-        :act!=null&&act>sta
-          ?"前便"+arrFlight+" "+fmt(act)
-            +(arrRow.statusCategory==="arrived"?"着":"着見込み")
-          :"前便"+arrFlight+" STA"+fmt(sta);
     }else if(no==="377"){
-      basis="前便JL396（時刻未確認）・出発35分前";
+      arrFlight="JL396";
     }
     const end=canceled?sched:(row.changeMin!=null?row.changeMin:sched);
-    return{row,start,end:Math.max(end,start),basis,canceled,
+    return{row,start,end:Math.max(end,start),arrFlight,arrArea,canceled,
       delayed:!canceled&&(oiIsDelayed(row)
         ||(row.changeMin!=null&&row.changeMin-sched>=15)),
       gapAfter:null};
@@ -11644,61 +11770,71 @@ function oiJalCardHtml(spot,nowMin){
   const active=[...live].reverse()
     .find(b=>b.start<=nowMin&&nowMin<b.end);
   const next=live.find(b=>b.start>nowMin&&b!==active);
-  const status=active?"使用中推定"
+  const status=active?"使用中"
     :next&&next.start-nowMin<=60?"次便待ち":"空き";
-  const depLabel=b=>{
-    const diff=b.row.changeMin!=null?b.row.changeMin-b.row.schedMin:0;
-    return fmt(b.end)+"発"+(diff!==0?"（定刻"+fmt(b.row.schedMin)
-      +(diff>0?"+":"")+diff+"分）":"");
-  };
-  let now;
-  if(!bands.length)now="羽田公式にJAL出発便なし（ゲート未掲載の可能性）";
-  else if(active)now=esc(active.row.flight)+" "+esc(active.row.area||"—")
-    +" "+depLabel(active)+"（~"+fmt(active.start)+"推定〜）"
-    +(next?"・出発後 空き"+oiFmtDur(Math.max(0,next.start-active.end))
-      +" → 次 "+esc(next.row.flight)+" ~"+fmt(next.start)+"推定〜"
-      +fmt(next.end):"・本日この後のJAL使用なし");
-  else if(next)now="次 "+esc(next.row.flight)+" "+esc(next.row.area||"—")
-    +" "+depLabel(next)+"・使用開始 ~"+fmt(next.start)+"推定（あと"
-    +oiFmtDur(next.start-nowMin)+"／空き"+oiFmtDur(next.start-nowMin)+"）";
-  else now="本日この後のJAL使用なし";
+  const flow=b=>(b.arrFlight
+    ?'<span class="oi-jal-arr">'+esc(b.arrFlight)
+      +(b.arrArea?" "+esc(oiAreaCode(b.arrArea)):"")+"</span>"
+      +'<span class="oi-jal-arrow">→</span>':"")
+    +esc(b.row.flight)+" "+esc(oiAreaCode(b.row.area));
+  const flowText=b=>(b.arrFlight?b.arrFlight
+      +(b.arrArea?" "+oiAreaCode(b.arrArea):"")+"→":"")
+    +b.row.flight+" "+oiAreaCode(b.row.area);
+  const headMain=active?flow(active)+" "+fmt(active.end)+"発"
+    :next?"次 "+flow(next)+" "+fmt(next.end)+"発"
+    :bands.length?"本日この後のJAL使用なし":"本日JAL出発なし";
+  const headSub=active?(next?"次 "+flow(next)+" "+fmt(next.end)
+      +"発（空き"+oiFmtDur(Math.max(0,next.start-active.end))+"）":"次なし")
+    :next?"空き"+oiFmtDur(next.start-nowMin):"";
   let html='<section class="oi-jal-card" aria-label="JAL #'+spot+' 使用状況">'
-    +'<div class="oi-jal-head"><span class="oi-jal-spot">#'+spot+'</span>'
+    +'<div class="oi-jal-head"><span class="oi-jal-spot">#'+spot+"</span>"
     +'<span class="oi-jal-status'+(active?" busy":status==="次便待ち"?" soon":"")
-    +'">'+status+'</span><span class="oi-jal-count">本日'+bands.length
-    +'便</span></div><div class="oi-jal-now">'+now+"</div>";
+    +'">'+status+'</span><span class="oi-jal-headmain">'+headMain+"</span>"
+    +(headSub?'<span class="oi-jal-headsub">'+headSub+"</span>":"")
+    +(bands.length?'<span class="oi-jal-count">本日'+bands.length+"便</span>":"")
+    +"</div>";
   if(bands.length){
     const axisFrom=300,axisTo=Math.max(1440,...bands.map(b=>b.end));
-    const pct=m=>Math.min(100,Math.max(0,
-      (m-axisFrom)/(axisTo-axisFrom)*100));
-    html+='<div class="oi-jal-axis" aria-hidden="true">'
+    const pct=m=>Math.min(100,Math.max(0,(m-axisFrom)/(axisTo-axisFrom)*100));
+    html+='<div class="oi-jal-axis">'
       +bands.map(b=>'<span class="oi-jal-seg'
         +(b.canceled?" canceled":b.delayed?" delayed":"")
-        +(b===active?" active":"")+'" style="left:'+pct(b.start)
-        +"%;width:"+Math.max(0.8,pct(b.end)-pct(b.start))+'%"></span>')
-        .join("")
+        +(b===active?" active":"")+'" title="'
+        +esc(flowText(b)+" "+fmt(b.start)+"–"+fmt(b.end))
+        +'" style="left:'+pct(b.start)+"%;width:"
+        +Math.max(0.8,pct(b.end)-pct(b.start))+'%"></span>').join("")
       +(nowMin>=axisFrom&&nowMin<=axisTo
-        ?'<span class="oi-jal-nowline" style="left:'+pct(nowMin)
-          +'%"></span>':"")
-      +'</div><div class="oi-jal-ticks" aria-hidden="true"><span>05</span>'
-      +"<span>09</span><span>13</span><span>17</span><span>21</span>"
-      +"<span>24</span></div>";
-    const rowHtml=b=>'<li class="oi-jal-row'
-      +(b.canceled?" canceled":b.delayed?" delayed":"")
-      +(!b.canceled&&b.end<=nowMin?" past":"")
-      +(b===active?" active":"")+'">'
-      +'<span class="oi-jal-flight">'+esc(b.row.flight)+"</span>"
-      +'<span class="oi-jal-area">'+esc(b.row.area||"—")+"</span>"
-      +'<span class="oi-jal-band">~'+fmt(b.start)+"推定〜"+fmt(b.end)
-      +"</span>"
-      +'<span class="oi-jal-basis">'+esc(b.basis)+"</span>"
-      +(b.canceled?'<span class="oi-jal-cancel">欠航</span>'
-        :b.delayed?'<span class="oi-jal-delay">遅延 '+depLabel(b)+"</span>"
-        :'<span class="oi-jal-dep">'+depLabel(b)+"</span>")
-      +(b.gapAfter!=null?'<span class="oi-jal-gap">'
-        +(b.gapAfter>=0?"→ 空き"+oiFmtDur(b.gapAfter)
-          :"→ 次便と"+oiFmtDur(-b.gapAfter)+"重なり推定")+"</span>":"")
-      +"</li>";
+        ?'<span class="oi-jal-nowline" title="現在 '+fmt(nowMin)
+          +'" style="left:'+pct(nowMin)+'%"></span>':"")
+      +'</div><div class="oi-jal-ticks" aria-hidden="true">'
+      +[[300,"05"],[540,"09"],[780,"13"],[1020,"17"],[1260,"21"],[1440,"24"]]
+        .map(([m,label])=>'<span style="left:'+pct(m)+'%"'
+          +(m===axisFrom?' class="first"':m===1440?' class="last"':"")
+          +">"+label+"</span>").join("")
+      +"</div>"
+      +'<div class="oi-jal-row oi-jal-colhead" aria-hidden="true">'
+      +"<span>使用時間</span><span>到着（出発地）→出発（行先）</span>"
+      +'<span class="oi-jal-state">空き</span></div>';
+    const rowHtml=b=>{
+      const diff=b.row.changeMin!=null?b.row.changeMin-b.row.schedMin:0;
+      return '<li class="oi-jal-row'
+        +(b.canceled?" canceled":b.delayed?" delayed":"")
+        +(!b.canceled&&b.end<=nowMin?" past":"")
+        +(b===active?" active":"")+'">'
+        +'<span class="oi-jal-time">'+fmt(b.start)+"–"+fmt(b.end)+"</span>"
+        +'<span class="oi-jal-flight" title="'+esc(flowText(b))+'">'
+        +flow(b)+"</span>"
+        +'<span class="oi-jal-state">'
+        +(b===active?'<span class="oi-jal-chip now">使用中</span>':"")
+        +(b.canceled?'<span class="oi-jal-chip cancel">欠航</span>'
+          :b.delayed?'<span class="oi-jal-chip delay">'
+            +(diff>0?"ETD "+fmt(b.end)+" (+"+diff+")":"遅延")+"</span>":"")
+        +(b.gapAfter!=null?(b.gapAfter>=0
+          ?'<span class="oi-jal-gap">空き'+oiFmtDur(b.gapAfter)+"</span>"
+          :'<span class="oi-jal-overlap">重なり'
+            +oiFmtDur(-b.gapAfter)+"</span>"):"")
+        +"</span></li>";
+    };
     const firstLiveIdx=bands.findIndex(b=>b.end>nowMin);
     const split=firstLiveIdx===-1?Math.max(0,bands.length-3)
       :Math.max(0,firstLiveIdx-1);
@@ -11715,9 +11851,8 @@ function oiJalHtml(fetched){
   const q=jstParts(Date.now()),nowMin=q.h*60+q.mi;
   return '<div class="oi-jal" aria-label="JAL #21・#25 使用状況（表示専用）">'
     +'<div class="oi-jal-title">JAL #21・#25 使用状況'
-    +'<span class="oi-jal-note">出発便・時刻・ゲートは羽田公式／'
-    +"使用開始は推定（到着SPOT非公開）"
-    +(fetched?"・取得"+fetched:"")+"</span></div>"
+    +(fetched?'<span class="oi-jal-note">取得'+fetched+"</span>":"")
+    +"</div>"
     +(oi.loading&&!oi.flights.length
       ?'<div class="oi-jal-loading">羽田公式フライト検索から取得中…</div>'
       :'<div class="oi-jal-grid">'+oiJalCardHtml("21",nowMin)
@@ -11747,6 +11882,31 @@ function renderOtherInfo(){
       +(!oi.preset&&oi.airline===code?" selected":"")+">"+esc(code)
       +(OI_AIRLINE_NAME[code]?" "+esc(OI_AIRLINE_NAME[code]):"")
       +"（"+n+"）</option>").join("");
+  const destCounts=new Map(),skyCodes=new Set();
+  for(const f of oi.flights){
+    if(f.direction!==oi.direction)continue;
+    const code=oiAreaCode(f.area);
+    destCounts.set(code,(destCounts.get(code)||0)+1);
+    if(f.airline==="SKY")skyCodes.add(code);
+  }
+  const skyDest=[...OI_SKY_DEST_ORDER.filter(c=>destCounts.has(c)),
+    ...[...skyCodes].filter(c=>!OI_SKY_DEST_ORDER.includes(c)).sort()];
+  const otherDest=[...destCounts.keys()].filter(c=>!skyDest.includes(c))
+    .sort((a,b)=>(destCounts.get(b)||0)-(destCounts.get(a)||0)
+      ||a.localeCompare(b));
+  const destOpt=c=>'<option value="'+esc(c)+'"'
+    +(oi.dest===c?" selected":"")+">"+esc(c)
+    +"（"+destCounts.get(c)+"）</option>";
+  const destOpts='<option value="all"'+(oi.dest==="all"?" selected":"")+">"
+    +(oi.direction==="dep"?"行き先: 全部":"出発地: 全部")+"</option>"
+    +(skyDest.length?'<optgroup label="スカイマーク就航地">'
+      +skyDest.map(destOpt).join("")+"</optgroup>":"")
+    +(otherDest.length?'<optgroup label="その他">'
+      +otherDest.map(destOpt).join("")+"</optgroup>":"");
+  const canceledTotal=oi.flights.filter(f=>f.direction===oi.direction
+    &&oiIsCanceled(f)).length;
+  const delay30Total=oi.flights.filter(f=>f.direction===oi.direction
+    &&oiIsDelay30(f)).length;
   const fetched=oi.at?oiPad(jstParts(oi.at).h)+":"+oiPad(jstParts(oi.at).mi):"";
   let html=oiJalHtml(fetched)
     +'<div class="oi-tools">'
@@ -11764,7 +11924,16 @@ function renderOtherInfo(){
     +'<span class="oi-group" role="group" aria-label="時間帯">'
     +oiSeg(!oi.allDay,"現在-1〜+3時間","oiSet('allDay',false)","他社情報: 現在-1時間から+3時間")
     +oiSeg(oi.allDay,"当日全部","oiSet('allDay',true)","他社情報: 当日全部")
-    +"</span></div>"
+    +'</span><button type="button" aria-pressed="'+oi.canceledOnly+'" '
+    +'aria-label="他社情報: 欠航便だけを表示" class="oi-preset'
+    +(oi.canceledOnly?" active":"")
+    +'" onclick="oiSet(\'canceledOnly\','+(!oi.canceledOnly)+')">欠航のみ（'
+    +canceledTotal+"）</button>"
+    +'<button type="button" aria-pressed="'+oi.delay30Only+'" '
+    +'aria-label="他社情報: 30分以上遅延した便だけを表示" class="oi-preset'
+    +(oi.delay30Only?" active":"")
+    +'" onclick="oiSet(\'delay30Only\','+(!oi.delay30Only)
+    +')">30分以上遅延（'+delay30Total+"）</button></div>"
     +'<div class="oi-tools">'
     +'<input class="oi-search" id="oiSearch" type="search" value="'+esc(oi.search)
     +'" aria-label="他社情報 便名検索" placeholder="便名検索（例 JL303・7G70）" '
@@ -11812,10 +11981,10 @@ function renderOtherInfo(){
   if(rows.length){
     html+='<table class="oi-table" aria-label="他社情報 '
       +(oi.direction==="dep"?"出発":"到着")+'一覧"><thead><tr>'
-      +"<th scope=\"col\">便名・会社</th><th scope=\"col\">"
+      +"<th scope=\"col\">便名</th><th scope=\"col\">"
       +(oi.direction==="dep"?"行き先":"出発地")+"</th>"
       +'<th scope="col">定刻→変更</th><th scope="col">ゲート</th>'
-      +'<th scope="col">状態</th><th scope="col">T・区分</th>'
+      +'<th scope="col">状態</th><th scope="col">T</th>'
       +"</tr></thead><tbody>"
       +rows.map(r=>{
         const diff=r.schedMin!=null&&r.changeMin!=null
@@ -11823,30 +11992,28 @@ function renderOtherInfo(){
         const isCanceled=r.statusCategory==="canceled"
           ||/欠航|取消|運休/.test(r.statusText);
         const isDelayed=!isCanceled&&oiIsDelayed(r);
-        const name=OI_AIRLINE_NAME[r.airline];
+        const boarding=/搭乗/.test(r.statusText);
         return '<tr class="'+(isCanceled?"oi-canceled":isDelayed?"oi-delayed":"")+'">'
-          +'<td><span class="oi-flight-no">'+esc(r.flight)+"</span>"
-          +'<span class="oi-airline">'+esc(r.airline)
-          +(name?" "+esc(name):"")+"</span>"
-          +(r.codeshare?'<span class="oi-codeshare" title="コードシェア便名">'
-            +esc(r.codeshare)+"</span>":"")+"</td>"
-          +'<td class="oi-area">'+esc(r.area||"—")
-          +(r.via?'<span class="oi-via">（'+esc(r.via)+"経由）</span>":"")+"</td>"
+          +'<td class="oi-flight-no">'+esc(r.flight)+"</td>"
+          +'<td class="oi-area"'
+          +(r.via?' title="via '+esc(oiAreaCode(r.via))+'"':"")+">"
+          +esc(oiAreaCode(r.area))+"</td>"
           +'<td class="oi-time"><span>'+oiDayMark(r.schedMin)+fmt(r.schedMin)+"</span>"
           +(r.changeMin!=null&&diff!==0
             ?'<span class="oi-change '+(diff!=null&&diff>0?"late":"early")+'">→'
               +oiDayMark(r.changeMin)+fmt(r.changeMin)
               +(diff!=null?'<span class="oi-diff">'
-                +(diff>0?"+"+diff+"分":diff+"分")+"</span>":"")+"</span>":"")
+                +(diff>0?" +"+diff:" "+diff)+"</span>":"")+"</span>":"")
           +"</td>"
-          +'<td class="oi-gate">'+esc(r.gate||"—")+"</td>"
+          +'<td class="oi-gate">'+(r.gate?"#"+esc(r.gate):"—")+"</td>"
           +'<td class="oi-status"><span class="'
-          +(isCanceled?"oi-status-canceled":isDelayed?"oi-status-delayed":"")
+          +(isCanceled?"oi-status-canceled":boarding?"oi-status-boarding"
+            :isDelayed?"oi-status-delayed":"")
           +'">'+esc(r.statusText||"—")+"</span>"
-          +(r.reason?'<span class="oi-reason">'+esc(r.reason)+"</span>":"")+"</td>"
+          +(r.reason?'<span class="oi-reason"> '+esc(r.reason)+"</span>":"")+"</td>"
           +'<td class="oi-term">'+esc(r.terminal||"—")
-          +'<span class="oi-scope'+(r.scope==="intl"?" intl":"")+'">'
-          +(r.scope==="intl"?"国際":"国内")+"</span></td></tr>";
+          +(r.scope==="intl"?'<span class="oi-scope intl"> 国際</span>':"")
+          +"</td></tr>";
       }).join("")
       +"</tbody></table>";
   }
@@ -11865,7 +12032,7 @@ function oiPresetToggle(){
 function oiClearPreset(){oi.preset=false;oi.airline="all";oi.terminal="all";
   renderOtherInfo()}
 function oiReset(){oi.preset=false;oi.airline="all";oi.terminal="all";
-  oi.scope="all";oi.search="";oi.allDay=false;renderOtherInfo()}
+  oi.scope="all";oi.dest="all";oi.canceledOnly=false;oi.delay30Only=false;oi.search="";oi.allDay=false;renderOtherInfo()}
 setInterval(()=>{ // 表示中だけ10分ごとに追随（窓も1分ごとに寄せる）
   if(typeof listTab==="undefined"||listTab!=="otherinfo"||document.hidden)return;
   if(Date.now()-oi.at>=10*60*1000){oiFetch(false);return}
